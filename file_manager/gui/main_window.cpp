@@ -3,6 +3,7 @@
 #include "ui_mainwindow.h"
 
 #include <QDir>
+#include <QMenu>
 #include <QSplitter>
 #include <QStatusBar>
 #include <QString>
@@ -72,9 +73,29 @@ void MainWindow::setupConnections() {
     connect(ui->actionUp,      &QAction::triggered, fv, &FileView::goUp);
     connect(ui->actionRefresh, &QAction::triggered, fv, &FileView::refresh);
 
+    // File menu actions → FileView file actions (they act on the current
+    // selection and folder).
+    connect(ui->actionNewFolder, &QAction::triggered, fv, &FileView::onNewFolder);
+    connect(ui->actionCopy,      &QAction::triggered, fv, &FileView::onCopy);
+    connect(ui->actionPaste,     &QAction::triggered, fv, &FileView::onPaste);
+    connect(ui->actionDelete,    &QAction::triggered, fv, &FileView::onDelete);
+
+    // Enable File menu items from the same rules as the context menu, each
+    // time the menu opens. Without this, Copy with nothing selected would
+    // overwrite the clipboard with an empty selection.
+    connect(ui->menuFile, &QMenu::aboutToShow, this, &MainWindow::updateFileMenuActions);
+
     // Sidebar navigation
     connect(ui->navigationTreeWidget, &QTreeWidget::itemClicked,
             this, &MainWindow::onSidebarItemClicked);
+}
+
+void MainWindow::updateFileMenuActions() {
+    const ContextMenuActionState state = ui->fileView->currentActionState();
+    ui->actionNewFolder->setEnabled(state.newFolder);
+    ui->actionCopy->setEnabled(state.copy);
+    ui->actionPaste->setEnabled(state.paste);
+    ui->actionDelete->setEnabled(state.del);
 }
 
 void MainWindow::updateStatusBar(int dirCount, int fileCount) {

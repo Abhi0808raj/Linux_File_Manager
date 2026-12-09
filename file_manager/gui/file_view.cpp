@@ -554,7 +554,7 @@ void FileView::resolveSelectionForContextMenu(const QPoint& pos)
     }
 }
 
-void FileView::updateActionStates()
+ContextMenuActionState FileView::currentActionState() const
 {
     const QStringList paths = selectedPaths();
     const int selectionCount = paths.size();
@@ -567,8 +567,12 @@ void FileView::updateActionStates()
         selectionIsFile = QFileInfo(paths.first()).isFile();
     }
 
-    const ContextMenuActionState state =
-        ContextMenuActionState::compute(selectionCount, isWritable, clipboardEmpty, selectionIsFile);
+    return ContextMenuActionState::compute(selectionCount, isWritable, clipboardEmpty, selectionIsFile);
+}
+
+void FileView::updateActionStates()
+{
+    const ContextMenuActionState state = currentActionState();
 
     actOpen_->setEnabled(state.open);
     actOpenWith_->setEnabled(state.openWith);

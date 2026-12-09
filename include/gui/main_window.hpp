@@ -22,6 +22,7 @@ public:
 private slots:
     void onSidebarItemClicked(QTreeWidgetItem* item, int column);
     void updateStatusBar(int dirCount, int fileCount);
+    void updateFileMenuActions();
 
 private:
     void setupModernUI();

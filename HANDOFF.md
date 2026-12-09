@@ -70,12 +70,12 @@ Product requirements are FM-01…FM-12 in [`docs/design/PRD.md`](docs/design/PRD
 | Check | Result |
 |---|---|
 | Local build | ✅ **Passes on macOS** (2026-12-10). macOS 27.2.1 arm64, Apple clang 21.0.0, Qt 6.12.1 (Homebrew), CMake 4.5.1, Ninja, Debug. |
-| Local tests | ✅ **143/143 pass on macOS** (2026-12-10, `QT_QPA_PLATFORM=offscreen ctest`). The first run was 141/144: the plugin loader only accepted `.so` outside Windows, so it skipped the `.dylib` plugins on macOS (6 test cases in `PluginManagerTests` and `CopyPluginIntegration` failed). That is now fixed. The 144th entry, `test_workspace_NOT_BUILT`, was a stale build-folder entry and disappeared after a reconfigure. |
+| Local tests | ✅ **146/146 pass on macOS** (2026-12-10, after the M5 and M6 fixes; 143/143 before them; `QT_QPA_PLATFORM=offscreen ctest`). The first run was 141/144: the plugin loader only accepted `.so` outside Windows, so it skipped the `.dylib` plugins on macOS (6 test cases in `PluginManagerTests` and `CopyPluginIntegration` failed). That is now fixed. The 144th entry, `test_workspace_NOT_BUILT`, was a stale build-folder entry and disappeared after a reconfigure. |
 | Local build/tests on Linux and Windows | ❓ **Not run locally.** Linux is covered by CI only. |
 | CI status | ❓ **Unknown.** The GitHub Actions results for recent commits have not been checked. |
 | Figma file | ❓ **Not opened live.** The connected Figma account could not access file `qNyVuZx39G2xR9wX65e380`. All Figma facts come from the repo's own records (`docs/design/figma-state.json`, `figma-validation.json`, `validation.md`), which were written after a visual review on 2026-09-30. |
 | Bugs M5–M9 | Found by **reading the code**; not reproduced at runtime. M5 (sidebar handler connected twice) follows from Qt's documented `connectSlotsByName` behaviour and the explicit `connect` at `main_window.cpp:76-77`. |
-| Test count | 143 ctest entries (counted by `ctest -N`, 2026-12-10). |
+| Test count | 146 ctest entries (2026-12-10). |
 
 **To re-verify:**
 ```bash
@@ -91,7 +91,7 @@ Still to do: check the latest Actions run at https://github.com/Abhi0808raj/Linu
 | ID | Where | Problem | Suggested fix |
 |---|---|---|---|
 | ~~M5~~ | `file_manager/gui/main_window.cpp` | ~~The sidebar click handler was connected twice, so each click pushed two identical history entries.~~ | ✅ **Fixed 2026-12-10.** Slot renamed to `onSidebarItemClicked`; test `SidebarClickAddsOneHistoryEntry` (failed before the fix, passes after). |
-| **M6** | `mainwindow.ui` (File menu) | New Folder, Copy, Paste and Delete in the menu bar are not connected to anything, so they do nothing. | Make the `FileView` handlers (`onNewFolder`, `onCopy`, …) public slots and connect them; give them `QKeySequence` shortcuts at the same time (Phase 2.4). |
+| ~~M6~~ | `file_manager/gui/main_window.cpp` (File menu) | ~~New Folder, Copy, Paste and Delete in the menu bar did nothing.~~ | ✅ **Fixed 2026-12-10.** Connected to the `FileView` handlers (now public slots); the menu items are enabled from `FileView::currentActionState()` each time the menu opens. Tests `FileMenuStatesWithNoSelection` and `FileMenuCopyThenPasteCopiesFile`. Keyboard shortcuts are still to do (Phase 2.4); they will need the enabled state to update on selection change, not only when the menu opens. |
 | **M7** | `file_manager/core/file_system.cpp:86-106` | `move()` uses `fs::rename`, which fails across devices or mounts. | On `std::errc::cross_device_link`, copy and then remove. |
 | **M8** | `FileView::onPaste` | Pasting where the name already exists fails, including paste into the same folder. | Add a conflict dialog (keep both / replace / skip) following the Figma *Dialog → Conflict* variant. Never replace when the dialog is dismissed (PRD). |
 | **M9** | `FileView::onOpenWith` | Uses `xdg-open`, which is Linux-only and opens the default app instead of offering a choice. | Per-platform implementation; keep the typed-command prompt only as a fallback. |
@@ -107,7 +107,7 @@ Minor items m1–m15 are listed in [CodeBaseAnalysis.md §6](CodeBaseAnalysis.md
 ## 5. Recommended next steps
 
 1. **Verify:** ✅ Done on macOS, 143/143 pass (see §3). Still to do: check CI.
-2. **Fix M5 and M6,** each with a test. These are small, visible bugs.
+2. ✅ **Fix M5 and M6,** each with a test. Done 2026-12-10. These are small, visible bugs.
 3. **Phase 2.4, keyboard shortcuts:** F2, Del, Ctrl+C/X/V, F5, Alt+←/→/↑, Ctrl+H. Use `QKeySequence::StandardKey` where available.
 4. **Phase 2.5, address bar:** a `QLineEdit` (Figma *Field*) synced with `FileView::pathChanged`; Enter navigates.
 5. **Phase 2.11, theme adapter:** generate QPalette + QSS from `docs/design/tokens.json` with Light/Dark and Comfortable/Compact. This is where the Figma work enters the app.

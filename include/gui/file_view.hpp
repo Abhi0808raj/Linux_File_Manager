@@ -12,6 +12,7 @@
 #include <QWidget>
 
 #include "gui/clipboard_manager.hpp"
+#include "gui/context_menu_action_state.hpp"
 #include "gui/cut_state_proxy_model.hpp"
 
 class QMenu;
@@ -44,11 +45,22 @@ public:
     // Sorting (table mode only; no-op in list mode)
     void setSortColumn(int column, Qt::SortOrder order);
 
+    // Which file actions are allowed for the current selection, folder and
+    // clipboard. Shared by the context menu and MainWindow's File menu.
+    ContextMenuActionState currentActionState() const;
+
 public slots:
     void goBack();
     void goForward();
     void goUp();
     void refresh();
+
+    // File actions. Public so MainWindow's File menu can trigger them;
+    // they act on the current selection and folder.
+    void onCopy();
+    void onPaste();
+    void onDelete();
+    void onNewFolder();
 
 signals:
     void pathChanged(const QString& newPath);
@@ -91,12 +103,8 @@ private slots:
     void onContextMenuRequested(const QPoint& pos);
     void onOpen();
     void onOpenWith();
-    void onCopy();
     void onCut();
-    void onPaste();
     void onRename();
-    void onDelete();
-    void onNewFolder();
     void onProperties();
 
 private:

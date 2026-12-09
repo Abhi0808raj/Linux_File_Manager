@@ -25,8 +25,11 @@
 #include <QApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QMenu>
 #include <QSignalSpy>
 #include <QString>
+#include <QTableView>
 #include <QTemporaryDir>
 #include <QTextStream>
 #include <QTreeWidget>
@@ -250,4 +253,123 @@ TEST_F(FileViewIntegrationTest, SidebarClickAddsOneHistoryEntry) {
     EXPECT_EQ(QDir(fileView->currentPath()).canonicalPath().toStdString(),
               QDir(homePath).canonicalPath().toStdString())
         << "A single Back after one sidebar click should return to the previous folder";
+}
+
+// ---------------------------------------------------------------------------
+// Helpers for the File menu tests (bug M6).
+// ---------------------------------------------------------------------------
+namespace {
+
+// Wait until the file view's model has loaded the current folder.
+void waitForFolderLoad(FileView* view) {
+    QSignalSpy spy(view, &FileView::statusChanged);
+    spy.wait(2000);
+    while (spy.wait(100)) {}
+}
+
+// Select the row whose name is `fileName` in the file view's table.
+// Returns false if the row never appears.
+bool selectByName(FileView* view, const QString& fileName) {
+    auto* table = view->findChild<QTableView*>();
+    if (!table || !table->model() || !table->selectionModel())
+        return false;
+
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        const QModelIndex root = table->rootIndex();
+        for (int row = 0; row < table->model()->rowCount(root); ++row) {
+            const QModelIndex idx = table->model()->index(row, 0, root);
+            if (idx.data().toString() == fileName) {
+                table->selectionModel()->select(
+                    idx, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+                return true;
+            }
+        }
+        QSignalSpy spy(view, &FileView::statusChanged);
+        spy.wait(100);
+    }
+    return false;
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------------------
+// Test 5 (bug M6): File menu items are enabled from the same rules as the
+// context menu. With nothing selected and an empty clipboard, Copy, Paste
+// and Delete are disabled; New Folder is enabled in a writable folder.
+// ---------------------------------------------------------------------------
+TEST_F(FileViewIntegrationTest, FileMenuStatesWithNoSelection) {
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    populate(tempDir.path(), /*numDirs=*/0, /*numFiles=*/1);
+
+    MainWindow mainWindow;
+    auto* fileView        = mainWindow.findChild<FileView*>("fileView");
+    auto* menuFile        = mainWindow.findChild<QMenu*>("menuFile");
+    auto* actionNewFolder = mainWindow.findChild<QAction*>("actionNewFolder");
+    auto* actionCopy      = mainWindow.findChild<QAction*>("actionCopy");
+    auto* actionPaste     = mainWindow.findChild<QAction*>("actionPaste");
+    auto* actionDelete    = mainWindow.findChild<QAction*>("actionDelete");
+    ASSERT_NE(fileView, nullptr);
+    ASSERT_NE(menuFile, nullptr);
+    ASSERT_NE(actionNewFolder, nullptr);
+    ASSERT_NE(actionCopy, nullptr);
+    ASSERT_NE(actionPaste, nullptr);
+    ASSERT_NE(actionDelete, nullptr);
+
+    fileView->navigateTo(tempDir.path());
+    waitForFolderLoad(fileView);
+
+    emit menuFile->aboutToShow();
+
+    EXPECT_TRUE(actionNewFolder->isEnabled()) << "New Folder should be enabled in a writable folder";
+    EXPECT_FALSE(actionCopy->isEnabled())     << "Copy needs a selection";
+    EXPECT_FALSE(actionDelete->isEnabled())   << "Delete needs a selection";
+    EXPECT_FALSE(actionPaste->isEnabled())    << "Paste needs something on the clipboard";
+}
+
+// ---------------------------------------------------------------------------
+// Test 6 (bug M6): File -> Copy, then File -> Paste in another folder,
+// copies the selected file. Pastes into a different folder on purpose:
+// pasting into the same folder is bug M8 (no name-conflict handling).
+// ---------------------------------------------------------------------------
+TEST_F(FileViewIntegrationTest, FileMenuCopyThenPasteCopiesFile) {
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    const QString dirA = tempDir.path() + "/A";
+    const QString dirB = tempDir.path() + "/B";
+    ASSERT_TRUE(QDir().mkpath(dirA));
+    ASSERT_TRUE(QDir().mkpath(dirB));
+    {
+        QFile f(dirA + "/a.txt");
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly | QIODevice::Text));
+        QTextStream(&f) << "payload";
+    }
+
+    MainWindow mainWindow;
+    auto* fileView    = mainWindow.findChild<FileView*>("fileView");
+    auto* menuFile    = mainWindow.findChild<QMenu*>("menuFile");
+    auto* actionCopy  = mainWindow.findChild<QAction*>("actionCopy");
+    auto* actionPaste = mainWindow.findChild<QAction*>("actionPaste");
+    ASSERT_NE(fileView, nullptr);
+    ASSERT_NE(menuFile, nullptr);
+    ASSERT_NE(actionCopy, nullptr);
+    ASSERT_NE(actionPaste, nullptr);
+
+    fileView->navigateTo(dirA);
+    waitForFolderLoad(fileView);
+    ASSERT_TRUE(selectByName(fileView, "a.txt")) << "a.txt never appeared in the file view";
+
+    emit menuFile->aboutToShow();
+    ASSERT_TRUE(actionCopy->isEnabled()) << "Copy should be enabled with a file selected";
+    actionCopy->trigger();
+
+    fileView->navigateTo(dirB);
+    waitForFolderLoad(fileView);
+
+    emit menuFile->aboutToShow();
+    ASSERT_TRUE(actionPaste->isEnabled()) << "Paste should be enabled after Copy";
+    actionPaste->trigger();
+
+    EXPECT_TRUE(QFileInfo::exists(dirB + "/a.txt")) << "File -> Paste should copy a.txt into B";
+    EXPECT_TRUE(QFileInfo::exists(dirA + "/a.txt")) << "Copy must leave the original in place";
 }

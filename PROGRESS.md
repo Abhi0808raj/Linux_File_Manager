@@ -163,11 +163,9 @@ How this file manager was built, stage by stage, from the commit history. For th
 - double-click to open a folder or file;
 - use the full right-click menu.
 
-**Verification (2026-12-10):** the app builds on macOS and all 143 tests pass, after a fix that lets the plugin loader find `.dylib` plugins on macOS. CI results for the latest commits have not been checked. See [HANDOFF.md §3](HANDOFF.md#3-verification-status-read-before-trusting-anything-above).
+**Verification (2026-12-10):** the app builds on macOS and all tests pass (146 after the M5 and M6 fixes), after a fix that lets the plugin loader find `.dylib` plugins on macOS. CI results for the latest commits have not been checked. See [HANDOFF.md §3](HANDOFF.md#3-verification-status-read-before-trusting-anything-above).
 
-**Open bugs:** M5–M9 in [HANDOFF.md §4](HANDOFF.md#4-known-open-bugs-priority-order). These include:
-- a duplicate history entry on each sidebar click;
-- File menu items that do nothing;
+**Open bugs:** M7–M9 in [HANDOFF.md §4](HANDOFF.md#4-known-open-bugs-priority-order). M5 (duplicate history entry on each sidebar click) and M6 (File menu items did nothing) were fixed on 2026-12-10. The open ones are:
 - moves that fail between drives;
 - paste that fails when the name already exists;
 - "Open With" that only works on Linux.
@@ -175,7 +173,7 @@ How this file manager was built, stage by stage, from the commit history. For th
 ## Next milestones
 
 1. ~~Build the app and run `ctest`; record the results.~~ Done on macOS, 2026-12-10 (143/143). Check CI.
-2. Fix M5 and M6, each with a test.
+2. ~~Fix M5 and M6, each with a test.~~ Done 2026-12-10.
 3. Add keyboard shortcuts (Phase 2.4).
 4. Add an address bar (Phase 2.5).
 5. Add a theme adapter that turns `tokens.json` into Qt styling (Phase 2.11). This is the step that brings the design into the app.

@@ -187,7 +187,7 @@ Thread-safe, with `localtime_r`/`localtime_s`, an `INFO` level and its path reso
 | Issue | Status |
 |---|---|
 | **Sidebar click handler runs twice per click.** The slot is named `on_navigationTreeWidget_itemClicked`, so uic's `setupUi()` → `connectSlotsByName()` auto-connects it, and `setupConnections()` *also* connects it explicitly. Each click calls `navigateTo()` twice and pushes a duplicate history entry, so Back appears to do nothing on the first press. | **Fixed 2026-12-10 (M5):** slot renamed to `onSidebarItemClicked`; covered by `SidebarClickAddsOneHistoryEntry`. |
-| **File-menu actions are not connected.** `actionNewFolder`, `actionCopy`, `actionPaste` and `actionDelete` exist in `mainwindow.ui` but have no handler and no shortcut. The View menu is empty. | **Open: bug M6** |
+| **File-menu actions are not connected.** `actionNewFolder`, `actionCopy`, `actionPaste` and `actionDelete` exist in `mainwindow.ui` but have no handler and no shortcut. The View menu is empty. | **Fixed 2026-12-10 (M6):** connected to `FileView`; enabled state comes from `FileView::currentActionState()` when the menu opens. Still no shortcuts; View menu still empty. |
 | Sidebar locations matched by display-string comparison; "Bookmarks" opens `$HOME`; Desktop/Downloads use hardcoded `/Desktop` and `/Downloads` instead of `QStandardPaths`. | Open (Phase 2.7) |
 | No toolbar control to switch table/list view (`FileView::setViewMode` exists but nothing in the UI calls it). | Open |
 | No keyboard shortcuts. | Open (Phase 2.4) |
@@ -356,7 +356,7 @@ Gaps:
 | ~~M1–M4~~ | various | create_directories, recursive copy, info severity, localtime | **Fixed** (Phase 1) |
 | ~~M5 (old)~~ | `CMakeLists.txt` | `test.cpp` in core library | **Fixed** (Phase 1) |
 | **M5** | `main_window.cpp:76-77,85` | Sidebar slot is auto-connected by `connectSlotsByName` *and* explicitly connected. It fires twice per click and pushes duplicate history entries. **Fix:** rename the slot (e.g. `onSidebarItemClicked`) or delete the explicit `connect`. | **Fixed** (2026-12-10, slot renamed) |
-| **M6** | `mainwindow.ui` / `main_window.cpp` | File menu → New Folder / Copy / Paste / Delete do nothing when clicked. **Fix:** route them to `FileView` (expose the action handlers as public slots) or remove them until they are connected. | **Open** |
+| **M6** | `mainwindow.ui` / `main_window.cpp` | File menu → New Folder / Copy / Paste / Delete do nothing when clicked. **Fix:** route them to `FileView` (expose the action handlers as public slots) or remove them until they are connected. | **Fixed** (2026-12-10, connected to `FileView`) |
 | **M7** | `file_system.cpp:86-106` | `FileSystem::move` → `fs::rename` fails across filesystems. Cut-paste to another drive or mount fails with an error. **Fix:** on `EXDEV`/`cross_device_link`, fall back to copy-then-remove. | **Open** |
 | **M8** | `file_view.cpp` `onPaste` | No name-conflict handling. Pasting where the name already exists (including the same folder) fails rather than offering keep-both / replace / skip. | **Open** |
 | **M9** | `file_view.cpp` `onOpenWith` | Uses `xdg-open`, which is Linux-only and does not offer a choice of app. | **Open** |
