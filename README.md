@@ -45,7 +45,7 @@ Exact node IDs are recorded in [docs/design/figma-state.json](docs/design/figma-
 - **Properties dialog:** full path, type, human-readable size, modified date and octal permissions.
 - **Core layer:**
   - `FileSystem` utility for copy (recursive), move, remove, create directories, read/write and metadata.
-  - `PluginManager` loads `.so`/`.dll` plugins at runtime and is thread-safe.
+  - `PluginManager` loads plugins at runtime (`.so` on Linux, `.dylib` on macOS, `.dll` on Windows) and is thread-safe.
   - Typed exceptions, a `Result<T>` type and `FM_*` logging macros, connected to a thread-safe file logger.
 - **Plugins:** Copy, Move and Delete plugins, plus a documented example plugin template.
 - **Tests:** about 130 GoogleTest cases, including RapidCheck property-based tests. GitHub Actions runs CI on Linux.
@@ -85,7 +85,7 @@ cmake --build build --parallel
 ./build/bin/file_manager
 ```
 
-Plugins are built to `build/plugins/` (`libcopy_plugin.so`, `libmove_plugin.so`, `libdelete_plugin.so`, `libexample_plugin.so`).
+Plugins are built to `build/plugins/` (`libcopy_plugin.so`, `libmove_plugin.so`, `libdelete_plugin.so`, `libexample_plugin.so` on Linux; `.dylib` on macOS, `.dll` on Windows).
 
 ### Running tests
 

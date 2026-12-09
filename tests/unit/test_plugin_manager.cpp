@@ -54,9 +54,16 @@ TEST_F(PluginManagerTest, GetPluginByNameReturnsNullptrForUnknown) {
 }
 
 TEST_F(PluginManagerTest, InvalidSharedLibraryIsSkippedNotLoaded) {
-    // Write garbage bytes — dlopen will fail on non-ELF content
+    // Use the platform's extension so the loader actually attempts to load
+    // the file; the garbage bytes make the load fail.
+#if defined(_WIN32)
+    fs::path fakeLib = tmpDir / "fake_plugin.dll";
+#elif defined(__APPLE__)
+    fs::path fakeLib = tmpDir / "fake_plugin.dylib";
+#else
     fs::path fakeLib = tmpDir / "fake_plugin.so";
-    std::ofstream(fakeLib) << "not a real ELF shared library";
+#endif
+    std::ofstream(fakeLib) << "not a real shared library";
     bool traversed = manager.loadPlugins(tmpDir.string());
     EXPECT_TRUE(traversed);           // directory was accessible
     EXPECT_EQ(manager.pluginCount(), 0u);  // invalid file not registered

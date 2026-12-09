@@ -1,6 +1,6 @@
 # Project Handoff — Qt C++ File Manager
 
-> **As of:** 2026-12-09 · **Branch:** `main` · **HEAD:** `9392fea` (in sync with `origin/main`)
+> **As of:** 2026-12-10 · **Branch:** `main`
 > **Repo:** https://github.com/Abhi0808raj/Linux_File_Manager
 > **Design:** [Figma: File Manager](https://www.figma.com/design/qNyVuZx39G2xR9wX65e380/File-Manager?node-id=4-3) · local mirror in [`docs/design/`](docs/design/README.md)
 > **Deeper detail:** [CodeBaseAnalysis.md](CodeBaseAnalysis.md) (full audit, bug list, roadmap) · [README.md](README.md) (build, usage, API)
@@ -69,19 +69,20 @@ Product requirements are FM-01…FM-12 in [`docs/design/PRD.md`](docs/design/PRD
 
 | Check | Result |
 |---|---|
-| Local build | ❌ **Not run.** The machine used (macOS) has no CMake or Qt installed. |
-| Local tests | ❌ **Not run** (same reason). |
-| CI status of `9392fea` | ❓ **Unknown.** The `gh` CLI is not installed, so the GitHub Actions results were not checked. |
+| Local build | ✅ **Passes on macOS** (2026-12-10). macOS 27.2.1 arm64, Apple clang 21.0.0, Qt 6.12.1 (Homebrew), CMake 4.5.1, Ninja, Debug. |
+| Local tests | ✅ **143/143 pass on macOS** (2026-12-10, `QT_QPA_PLATFORM=offscreen ctest`). The first run was 141/144: the plugin loader only accepted `.so` outside Windows, so it skipped the `.dylib` plugins on macOS (6 test cases in `PluginManagerTests` and `CopyPluginIntegration` failed). That is now fixed. The 144th entry, `test_workspace_NOT_BUILT`, was a stale build-folder entry and disappeared after a reconfigure. |
+| Local build/tests on Linux and Windows | ❓ **Not run locally.** Linux is covered by CI only. |
+| CI status | ❓ **Unknown.** The GitHub Actions results for recent commits have not been checked. |
 | Figma file | ❓ **Not opened live.** The connected Figma account could not access file `qNyVuZx39G2xR9wX65e380`. All Figma facts come from the repo's own records (`docs/design/figma-state.json`, `figma-validation.json`, `validation.md`), which were written after a visual review on 2026-09-30. |
 | Bugs M5–M9 | Found by **reading the code**; not reproduced at runtime. M5 (sidebar handler connected twice) follows from Qt's documented `connectSlotsByName` behaviour and the explicit `connect` at `main_window.cpp:76-77`. |
-| Test counts (~128) | Approximate: a `grep` count of `TEST`/`TEST_F`/`RC_GTEST_PROP` macros. |
+| Test count | 143 ctest entries (counted by `ctest -N`, 2026-12-10). |
 
-**First thing to do next time:**
+**To re-verify:**
 ```bash
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug && cmake --build build --parallel
 cd build && QT_QPA_PLATFORM=offscreen ctest --output-on-failure
 ```
-Also check the latest Actions run at https://github.com/Abhi0808raj/Linux_File_Manager/actions.
+Still to do: check the latest Actions run at https://github.com/Abhi0808raj/Linux_File_Manager/actions.
 
 ---
 
@@ -105,7 +106,7 @@ Minor items m1–m15 are listed in [CodeBaseAnalysis.md §6](CodeBaseAnalysis.md
 
 ## 5. Recommended next steps
 
-1. **Verify:** build and run `ctest` (see §3). Record the results here.
+1. **Verify:** ✅ Done on macOS, 143/143 pass (see §3). Still to do: check CI.
 2. **Fix M5 and M6,** each with a test. These are small, visible bugs.
 3. **Phase 2.4, keyboard shortcuts:** F2, Del, Ctrl+C/X/V, F5, Alt+←/→/↑, Ctrl+H. Use `QKeySequence::StandardKey` where available.
 4. **Phase 2.5, address bar:** a `QLineEdit` (Figma *Field*) synced with `FileView::pathChanged`; Enter navigates.

@@ -163,7 +163,7 @@ How this file manager was built, stage by stage, from the commit history. For th
 - double-click to open a folder or file;
 - use the full right-click menu.
 
-**Not yet verified:** no local build or test run has been done since May 2026, and CI results for the latest commits have not been checked. See [HANDOFF.md §3](HANDOFF.md#3-verification-status-read-before-trusting-anything-above).
+**Verification (2026-12-10):** the app builds on macOS and all 143 tests pass, after a fix that lets the plugin loader find `.dylib` plugins on macOS. CI results for the latest commits have not been checked. See [HANDOFF.md §3](HANDOFF.md#3-verification-status-read-before-trusting-anything-above).
 
 **Open bugs:** M5–M9 in [HANDOFF.md §4](HANDOFF.md#4-known-open-bugs-priority-order). These include:
 - a duplicate history entry on each sidebar click;
@@ -174,7 +174,7 @@ How this file manager was built, stage by stage, from the commit history. For th
 
 ## Next milestones
 
-1. Build the app and run `ctest`; record the results.
+1. ~~Build the app and run `ctest`; record the results.~~ Done on macOS, 2026-12-10 (143/143). Check CI.
 2. Fix M5 and M6, each with a test.
 3. Add keyboard shortcuts (Phase 2.4).
 4. Add an address bar (Phase 2.5).

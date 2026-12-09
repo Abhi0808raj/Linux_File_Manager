@@ -19,7 +19,7 @@ bool PluginManager::loadPlugins(const std::string& directory) {
     try {
         //Iterate through all files in given directory of plugin
         for (const auto& entry : fs::directory_iterator(directory)) {
-            // If its a file and has shared library extension(.dll/.so)
+            // If its a file and has shared library extension (.dll/.dylib/.so)
             if (entry.is_regular_file()&& is_shared_library(entry.path())) {
                 loadPluginFile(entry.path()); //try loading the plugin
             }
@@ -70,6 +70,8 @@ size_t PluginManager::pluginCount() const {
 bool PluginManager::is_shared_library(const std::filesystem::path& path) const{
     #ifdef _WIN32
         return path.extension() == ".dll";
+    #elif defined(__APPLE__)
+        return path.extension() == ".dylib";
     #else
         return path.extension() == ".so";
     #endif
