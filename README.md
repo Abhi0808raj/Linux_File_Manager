@@ -2,7 +2,7 @@
 
 A cross-platform desktop file manager built with **Qt 6 and C++17**, with a plugin architecture for extensible file operations and a Material 3–based design system.
 
-> **Status (December 2026):** early development, about 50% of the way to v1.0. You can browse and manage files from the right-click menu. The plugin system is built and tested but not yet connected to the UI. The design system exists in Figma and `docs/design/` but is not yet applied to the Qt app. See [CodeBaseAnalysis.md](CodeBaseAnalysis.md) for the full audit and [HANDOFF.md](HANDOFF.md) for where work stands now.
+> **Status (December 2026):** early development, about 50% of the way to v1.0. You can browse and manage files from the right-click menu. The plugin system is built and tested but not yet connected to the UI. The design system exists in Figma and `docs/design/` but is not yet applied to the Qt app. See [CodeBaseAnalysis.md](CodeBaseAnalysis.md) for the full audit, [HANDOFF.md](HANDOFF.md) for where work stands now, and [PROGRESS.md](PROGRESS.md) for how the project got here.
 
 ---
 
@@ -154,7 +154,8 @@ PluginManager ─► IFileManagerPlugin (.so/.dll)   ← built and tested, not y
 ├── cmake/PluginConfig.cmake         # Plugin output dir + add_plugin() macro
 ├── .github/workflows/ci.yml         # Linux build + ctest
 ├── CodeBaseAnalysis.md              # Audit and phased roadmap
-└── HANDOFF.md                       # Current status and next steps
+├── HANDOFF.md                       # Current status and next steps
+└── PROGRESS.md                      # Stage-by-stage build history
 ```
 
 ---
