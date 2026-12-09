@@ -62,7 +62,7 @@ Linux_File_Manager/            (tracked source tree as of 9392fea, 2026-12-09)
 │   │                                    # test_context_menu_integration
 │   └── {Error_Handler,File_system,Logger,Plugin_Manager}_Test/   # legacy, -DTEST_*_ONLY=ON
 │
-├── docs/design/                         # Design system v0.1 (mirrors Figma file qNyVuZx39G2xR9wX65e380)
+├── docs/design/                         # Design system 0.3 (mirrors Figma file qNyVuZx39G2xR9wX65e380)
 │   ├── README.md · PRD.md · design-system.md · process.md · validation.md
 │   ├── tokens.json · contrast-report.json · figma-state.json · figma-validation.json
 │   ├── index.html                       # interactive preview (sample data)

@@ -1,56 +1,511 @@
 {
   "fileKey": "qNyVuZx39G2xR9wX65e380",
+  "designSystemVersion": "0.3",
+  "updated": "2026-12-09",
   "phase": "static-design-reviewed",
   "library": {
     "pages": {
       "01 · Foundations & components": "4:3"
     },
-    "components": {
-      "FM / Icon / Folder / Light": "7:97",
-      "FM / Icon / Document / Light": "7:100",
-      "FM / Icon / Search / Light": "7:103",
-      "FM / Icon / Back / Light": "7:106",
-      "FM / Icon / Forward / Light": "7:109",
-      "FM / Icon / Up / Light": "7:112",
-      "FM / Icon / Plus / Light": "7:115",
-      "FM / Icon / Close / Light": "7:118",
-      "FM / Icon / Check / Light": "7:121",
-      "FM / Icon / Grid / Light": "7:124",
-      "FM / Icon / Split / Light": "7:127",
-      "FM / Icon / More / Light": "7:130",
-      "FM / Icon / Folder / Dark": "7:133",
-      "FM / Icon / Document / Dark": "7:136",
-      "FM / Icon / Search / Dark": "7:139",
-      "FM / Icon / Back / Dark": "7:142",
-      "FM / Icon / Forward / Dark": "7:145",
-      "FM / Icon / Up / Dark": "7:148",
-      "FM / Icon / Plus / Dark": "7:151",
-      "FM / Icon / Close / Dark": "7:154",
-      "FM / Icon / Check / Dark": "7:157",
-      "FM / Icon / Grid / Dark": "7:160",
-      "FM / Icon / Split / Dark": "7:163",
-      "FM / Icon / More / Dark": "7:166",
-      "Button / Filled": "7:209",
-      "Button / Tonal": "7:250",
-      "Button / Outlined": "7:291",
-      "Button / Text": "7:332",
-      "Icon button": "7:373",
-      "Field": "7:426",
-      "Navigation item": "7:507",
-      "Tab": "7:572",
-      "Menu item": "7:637",
-      "File row": "7:778",
-      "Checkbox": "7:795",
-      "Switch": "7:812",
-      "Status badge": "7:829",
-      "Progress": "7:854",
-      "Plugin card": "7:897",
-      "Dialog": "7:934",
-      "State panel": "7:971"
-    },
     "frames": {
       "Foundations": "7:972",
-      "Components": "7:1021"
+      "Component review · Light": "7:1021",
+      "Component review · Dark": "70:2597"
+    },
+    "sections": {
+      "Icons": "65:770",
+      "Actions": "65:803",
+      "Inputs & selection": "65:804",
+      "Navigation": "65:805",
+      "Files": "65:806",
+      "Menus & overlays": "65:807",
+      "Feedback & status": "65:808"
+    },
+    "componentSets": {
+      "FM / Button / Filled": {
+        "id": "7:209",
+        "section": "Actions",
+        "variants": 20,
+        "axes": {
+          "Tone": [
+            "Primary",
+            "Danger"
+          ],
+          "Density": [
+            "comfortable",
+            "compact"
+          ],
+          "State": [
+            "Default",
+            "Hover",
+            "Pressed",
+            "Focus",
+            "Disabled"
+          ]
+        }
+      },
+      "FM / Button / Tonal": {
+        "id": "7:250",
+        "section": "Actions",
+        "variants": 10,
+        "axes": {
+          "Density": [
+            "comfortable",
+            "compact"
+          ],
+          "State": [
+            "Default",
+            "Hover",
+            "Pressed",
+            "Focus",
+            "Disabled"
+          ]
+        }
+      },
+      "FM / Button / Outlined": {
+        "id": "7:291",
+        "section": "Actions",
+        "variants": 10,
+        "axes": {
+          "Density": [
+            "comfortable",
+            "compact"
+          ],
+          "State": [
+            "Default",
+            "Hover",
+            "Pressed",
+            "Focus",
+            "Disabled"
+          ]
+        }
+      },
+      "FM / Button / Text": {
+        "id": "7:332",
+        "section": "Actions",
+        "variants": 10,
+        "axes": {
+          "Density": [
+            "comfortable",
+            "compact"
+          ],
+          "State": [
+            "Default",
+            "Hover",
+            "Pressed",
+            "Focus",
+            "Disabled"
+          ]
+        }
+      },
+      "FM / Icon button": {
+        "id": "7:373",
+        "section": "Actions",
+        "variants": 10,
+        "axes": {
+          "Density": [
+            "comfortable",
+            "compact"
+          ],
+          "State": [
+            "Default",
+            "Hover",
+            "Pressed",
+            "Focus",
+            "Disabled"
+          ]
+        }
+      },
+      "FM / Field": {
+        "id": "7:426",
+        "section": "Inputs & selection",
+        "variants": 10,
+        "axes": {
+          "Density": [
+            "comfortable",
+            "compact"
+          ],
+          "State": [
+            "Default",
+            "Hover",
+            "Focus",
+            "Error",
+            "Disabled"
+          ]
+        }
+      },
+      "FM / Select": {
+        "id": "21:640",
+        "section": "Inputs & selection",
+        "variants": 10,
+        "axes": {
+          "Density": [
+            "comfortable",
+            "compact"
+          ],
+          "State": [
+            "Default",
+            "Focus",
+            "Disabled",
+            "Hover",
+            "Open"
+          ]
+        }
+      },
+      "FM / Checkbox": {
+        "id": "7:795",
+        "section": "Inputs & selection",
+        "variants": 8,
+        "axes": {
+          "State": [
+            "Off",
+            "On",
+            "Mixed",
+            "Disabled",
+            "Off + Focus",
+            "On + Focus",
+            "Mixed + Focus",
+            "On + Disabled"
+          ]
+        }
+      },
+      "FM / Radio option": {
+        "id": "21:665",
+        "section": "Inputs & selection",
+        "variants": 5,
+        "axes": {
+          "State": [
+            "Off",
+            "On",
+            "On + Focus",
+            "Disabled",
+            "Off + Focus"
+          ]
+        }
+      },
+      "FM / Switch": {
+        "id": "7:812",
+        "section": "Inputs & selection",
+        "variants": 6,
+        "axes": {
+          "State": [
+            "Off",
+            "On",
+            "Disabled",
+            "Off + Focus",
+            "On + Focus",
+            "On + Disabled"
+          ]
+        }
+      },
+      "FM / Setting row": {
+        "id": "21:832",
+        "section": "Inputs & selection",
+        "variants": 2,
+        "axes": {
+          "State": [
+            "Switch",
+            "Select"
+          ]
+        }
+      },
+      "FM / Navigation item": {
+        "id": "7:507",
+        "section": "Navigation",
+        "variants": 12,
+        "axes": {
+          "Density": [
+            "comfortable",
+            "compact"
+          ],
+          "State": [
+            "Default",
+            "Hover",
+            "Selected",
+            "Focus",
+            "Selected + Focus",
+            "Drop target"
+          ]
+        }
+      },
+      "FM / Tab": {
+        "id": "7:572",
+        "section": "Navigation",
+        "variants": 10,
+        "axes": {
+          "Density": [
+            "comfortable",
+            "compact"
+          ],
+          "State": [
+            "Default",
+            "Active",
+            "Hover",
+            "Focus",
+            "Active + Focus"
+          ]
+        }
+      },
+      "FM / Breadcrumb": {
+        "id": "21:796",
+        "section": "Navigation",
+        "variants": 3,
+        "axes": {
+          "State": [
+            "Default",
+            "Editing",
+            "Error"
+          ]
+        }
+      },
+      "FM / Pane divider": {
+        "id": "21:805",
+        "section": "Navigation",
+        "variants": 4,
+        "axes": {
+          "State": [
+            "Default",
+            "Focus",
+            "Hover",
+            "Dragging"
+          ]
+        }
+      },
+      "FM / File row": {
+        "id": "7:778",
+        "section": "Files",
+        "variants": 20,
+        "axes": {
+          "Density": [
+            "comfortable",
+            "compact"
+          ],
+          "State": [
+            "Default",
+            "Hover",
+            "Selected",
+            "Focus",
+            "Cut",
+            "Selected + Focus",
+            "Selected + Unfocused",
+            "Cut + Selected",
+            "Drop target",
+            "Rename"
+          ]
+        }
+      },
+      "FM / File tile": {
+        "id": "21:762",
+        "section": "Files",
+        "variants": 7,
+        "axes": {
+          "State": [
+            "Default",
+            "Hover",
+            "Selected",
+            "Selected + Focus",
+            "Cut",
+            "Focus",
+            "Drop target"
+          ]
+        }
+      },
+      "FM / Column header": {
+        "id": "21:781",
+        "section": "Files",
+        "variants": 9,
+        "axes": {
+          "Sort": [
+            "None",
+            "Ascending",
+            "Descending"
+          ],
+          "State": [
+            "Default",
+            "Hover",
+            "Focus"
+          ]
+        }
+      },
+      "FM / Menu item": {
+        "id": "21:362",
+        "section": "Menus & overlays",
+        "variants": 20,
+        "axes": {
+          "Type": [
+            "Action",
+            "Destructive",
+            "Submenu",
+            "Checkbox",
+            "Radio"
+          ],
+          "State": [
+            "Default",
+            "Hover",
+            "Focus",
+            "Disabled"
+          ]
+        }
+      },
+      "FM / Context menu": {
+        "id": "21:621",
+        "section": "Menus & overlays",
+        "variants": 6,
+        "axes": {
+          "State": [
+            "File",
+            "Folder",
+            "Selection",
+            "Background",
+            "Location",
+            "Tab"
+          ]
+        }
+      },
+      "FM / Tooltip": {
+        "id": "21:670",
+        "section": "Menus & overlays",
+        "variants": 1,
+        "axes": {
+          "State": [
+            "Default"
+          ]
+        }
+      },
+      "FM / Toast": {
+        "id": "21:701",
+        "section": "Menus & overlays",
+        "variants": 3,
+        "axes": {
+          "State": [
+            "Undo",
+            "Success",
+            "Error"
+          ]
+        }
+      },
+      "FM / Dialog": {
+        "id": "7:934",
+        "section": "Menus & overlays",
+        "variants": 3,
+        "axes": {
+          "State": [
+            "Conflict",
+            "Destructive",
+            "Input"
+          ]
+        }
+      },
+      "FM / Status badge": {
+        "id": "7:829",
+        "section": "Feedback & status",
+        "variants": 4,
+        "axes": {
+          "State": [
+            "Neutral",
+            "Success",
+            "Warning",
+            "Error"
+          ]
+        }
+      },
+      "FM / Progress": {
+        "id": "7:854",
+        "section": "Feedback & status",
+        "variants": 5,
+        "axes": {
+          "State": [
+            "Running",
+            "Complete",
+            "Error",
+            "Preparing",
+            "Paused"
+          ]
+        }
+      },
+      "FM / State panel": {
+        "id": "7:971",
+        "section": "Feedback & status",
+        "variants": 4,
+        "axes": {
+          "State": [
+            "Empty",
+            "No results",
+            "Access error",
+            "Loading"
+          ]
+        }
+      },
+      "FM / Plugin card": {
+        "id": "7:897",
+        "section": "Feedback & status",
+        "variants": 3,
+        "axes": {
+          "State": [
+            "Enabled",
+            "Disabled",
+            "Incompatible"
+          ]
+        }
+      }
+    },
+    "icons": {
+      "FM / Icon / Folder": "7:97",
+      "FM / Icon / Document": "7:100",
+      "FM / Icon / Search": "7:103",
+      "FM / Icon / Back": "7:106",
+      "FM / Icon / Forward": "7:109",
+      "FM / Icon / Up": "7:112",
+      "FM / Icon / Plus": "7:115",
+      "FM / Icon / Close": "7:118",
+      "FM / Icon / Check": "7:121",
+      "FM / Icon / Grid": "7:124",
+      "FM / Icon / Split": "7:127",
+      "FM / Icon / More": "7:130",
+      "FM / Icon / Settings": "25:643",
+      "FM / Icon / Trash": "25:647",
+      "FM / Icon / Home": "25:650",
+      "FM / Icon / Downloads": "25:653",
+      "FM / Icon / Pictures": "25:656",
+      "FM / Icon / Plugins": "25:661",
+      "FM / Icon / Drive": "25:664",
+      "FM / Icon / Chevron Down": "51:2432",
+      "FM / Icon / Chevron Right": "51:2435",
+      "FM / Icon / Chevron Up": "51:2438",
+      "FM / Icon / Arrow Up": "51:2441",
+      "FM / Icon / Arrow Down": "51:2445",
+      "FM / Icon / Lock": "51:2449",
+      "FM / Icon / Error": "51:2453",
+      "FM / Icon / Warning": "51:2458",
+      "FM / Icon / Info": "51:2463",
+      "FM / Icon / Pause": "51:2468",
+      "FM / Icon / Play": "51:2472",
+      "FM / Icon / Refresh": "51:2475",
+      "FM / Icon / Minus": "51:2479"
+    },
+    "collections": {
+      "FM / Primitives": {
+        "id": "VariableCollectionId:7:2",
+        "modes": {
+          "Value": "7:0"
+        },
+        "variables": 43
+      },
+      "FM / Color": {
+        "id": "VariableCollectionId:7:3",
+        "modes": {
+          "Light": "7:1",
+          "Dark": "7:3"
+        },
+        "variables": 26
+      },
+      "FM / Metrics": {
+        "id": "VariableCollectionId:7:4",
+        "modes": {
+          "Value": "7:2"
+        },
+        "variables": 33
+      }
     },
     "variables": {
       "palette/f7f9ff": "VariableID:7:5",
@@ -137,7 +592,49 @@
       "density/comfortable/navHeight": "VariableID:7:86",
       "density/compact/rowHeight": "VariableID:7:87",
       "density/compact/controlHeight": "VariableID:7:88",
-      "density/compact/navHeight": "VariableID:7:89"
+      "density/compact/navHeight": "VariableID:7:89",
+      "palette/2e3036": "VariableID:50:643",
+      "color/inverse-surface": "VariableID:50:644",
+      "palette/eff0f7": "VariableID:50:645",
+      "color/inverse-on-surface": "VariableID:50:646",
+      "color/inverse-primary": "VariableID:50:647",
+      "palette/690005": "VariableID:50:648",
+      "color/on-error": "VariableID:50:649",
+      "palette/000000": "VariableID:50:650",
+      "color/scrim": "VariableID:50:651",
+      "focus/ring-width": "VariableID:50:652",
+      "focus/ring-offset": "VariableID:50:653",
+      "selection/indicator-width": "VariableID:50:654",
+      "motion/duration/short": "VariableID:50:655",
+      "motion/duration/medium": "VariableID:50:656",
+      "motion/duration/long": "VariableID:50:657",
+      "motion/easing/standard": "VariableID:50:658",
+      "motion/easing/exit": "VariableID:50:659"
+    },
+    "textStyles": {
+      "FM / Display": "S:cfa91f373cd2812ab2c1d83d0cf8cb9f7477755d,",
+      "FM / Headline": "S:5288ab38edadf7437a18b3ddd5592c84e934a898,",
+      "FM / Title": "S:f4eb2f8a94c3628db4d03ece0b2871bc2554aa84,",
+      "FM / Subtitle": "S:50accef92e229a848ed6739a57def1e2d6425eba,",
+      "FM / Body": "S:3e3029c1ec06d38ab99b35462278d00c5bd893aa,",
+      "FM / Label": "S:a6d2c96fc9fc1377a004a1e5d3d18a76bce0afd9,",
+      "FM / Caption": "S:a6d28e009cce6520347213f46bc12793d52cddcf,"
+    },
+    "effectStyles": {
+      "FM / Elevation / Overlay": "S:26558276ac192b3144c3019d06d1301ce3f4f42a,"
+    },
+    "retired": {
+      "FM / Menu item (v0.1)": "7:637",
+      "Theme variant axis and Dark icon components (7:133–7:166)": "replaced by FM / Color modes",
+      "FM / Completion components · v0.2": "21:889"
+    },
+    "counts": {
+      "componentSets": 27,
+      "variants": 215,
+      "icons": 32,
+      "variables": 102,
+      "textStyles": 7,
+      "effectStyles": 1
     }
   },
   "patterns": {
@@ -145,360 +642,20 @@
       "02 · Workspace patterns": "8:325"
     },
     "frames": {
-      "Light workspace": "8:326",
-      "Dark workspace · split": "8:459",
-      "Plugins and settings": "8:625",
-      "Operations and recovery": "8:671"
+      "FM / Light workspace": "8:326",
+      "FM / Dark workspace · split": "8:459",
+      "FM / Plugins and settings": "8:625",
+      "FM / Operations and recovery": "8:671"
     },
-    "createdNodeIds": [
-      "8:326",
-      "8:327",
-      "8:328",
-      "8:329",
-      "8:334",
-      "8:335",
-      "8:336",
-      "8:337",
-      "8:338",
-      "8:343",
-      "8:348",
-      "8:353",
-      "8:358",
-      "8:359",
-      "8:364",
-      "8:369",
-      "8:370",
-      "8:371",
-      "8:379",
-      "8:387",
-      "8:388",
-      "8:391",
-      "8:394",
-      "8:397",
-      "8:398",
-      "8:400",
-      "8:401",
-      "8:402",
-      "8:403",
-      "8:404",
-      "8:411",
-      "8:418",
-      "8:425",
-      "8:432",
-      "8:439",
-      "8:446",
-      "8:447",
-      "8:448",
-      "8:451",
-      "8:452",
-      "8:453",
-      "8:455",
-      "8:456",
-      "8:458",
-      "8:459",
-      "8:460",
-      "8:461",
-      "8:462",
-      "8:467",
-      "8:468",
-      "8:469",
-      "8:470",
-      "8:471",
-      "8:476",
-      "8:481",
-      "8:486",
-      "8:491",
-      "8:492",
-      "8:497",
-      "8:502",
-      "8:503",
-      "8:504",
-      "8:512",
-      "8:520",
-      "8:521",
-      "8:524",
-      "8:527",
-      "8:530",
-      "8:531",
-      "8:533",
-      "8:534",
-      "8:535",
-      "8:536",
-      "8:537",
-      "8:544",
-      "8:551",
-      "8:558",
-      "8:565",
-      "8:572",
-      "8:579",
-      "8:580",
-      "8:581",
-      "8:582",
-      "8:589",
-      "8:596",
-      "8:603",
-      "8:610",
-      "8:617",
-      "8:624",
-      "8:625",
-      "8:626",
-      "8:627",
-      "8:628",
-      "8:633",
-      "8:634",
-      "8:635",
-      "8:636",
-      "8:637",
-      "8:644",
-      "8:651",
-      "8:658",
-      "8:659",
-      "8:660",
-      "8:662",
-      "8:664",
-      "8:666",
-      "8:667",
-      "8:669",
-      "8:671",
-      "8:672",
-      "8:673",
-      "8:674",
-      "8:679",
-      "8:680",
-      "8:681",
-      "8:682",
-      "8:692",
-      "8:700",
-      "8:701",
-      "8:705",
-      "8:709",
-      "8:713",
-      "8:719",
-      "8:725",
-      "13:618",
-      "13:619",
-      "13:620",
-      "13:621",
-      "13:634",
-      "13:635",
-      "13:636",
-      "13:649",
-      "13:650",
-      "13:651"
-    ],
-    "warnings": [],
-    "libraryAudit": [
-      {
-        "name": "Button / Filled",
-        "variants": 20,
-        "properties": [
-          "Label#7:20",
-          "Theme",
-          "Density",
-          "State"
-        ]
-      },
-      {
-        "name": "Button / Tonal",
-        "variants": 20,
-        "properties": [
-          "Label#7:41",
-          "Theme",
-          "Density",
-          "State"
-        ]
-      },
-      {
-        "name": "Button / Outlined",
-        "variants": 20,
-        "properties": [
-          "Label#7:62",
-          "Theme",
-          "Density",
-          "State"
-        ]
-      },
-      {
-        "name": "Button / Text",
-        "variants": 20,
-        "properties": [
-          "Label#7:83",
-          "Theme",
-          "Density",
-          "State"
-        ]
-      },
-      {
-        "name": "Icon button",
-        "variants": 10,
-        "properties": [
-          "Icon#7:94",
-          "Theme",
-          "Density",
-          "State"
-        ]
-      },
-      {
-        "name": "Field",
-        "variants": 10,
-        "properties": [
-          "Value#7:105",
-          "Theme",
-          "Density",
-          "State"
-        ]
-      },
-      {
-        "name": "Navigation item",
-        "variants": 16,
-        "properties": [
-          "Icon#7:138",
-          "Label#7:139",
-          "Theme",
-          "Density",
-          "State"
-        ]
-      },
-      {
-        "name": "Tab",
-        "variants": 8,
-        "properties": [
-          "Icon#7:156",
-          "Label#7:157",
-          "Theme",
-          "Density",
-          "State"
-        ]
-      },
-      {
-        "name": "Menu item",
-        "variants": 8,
-        "properties": [
-          "Icon#7:182",
-          "Label#7:183",
-          "Shortcut#7:184",
-          "Theme",
-          "Density",
-          "State"
-        ]
-      },
-      {
-        "name": "File row",
-        "variants": 20,
-        "properties": [
-          "Icon#7:265",
-          "Name#7:266",
-          "Kind#7:267",
-          "Modified#7:268",
-          "Theme",
-          "Density",
-          "State"
-        ]
-      },
-      {
-        "name": "Checkbox",
-        "variants": 8,
-        "properties": [
-          "Theme",
-          "Density",
-          "State"
-        ]
-      },
-      {
-        "name": "Switch",
-        "variants": 8,
-        "properties": [
-          "Theme",
-          "Density",
-          "State"
-        ]
-      },
-      {
-        "name": "Status badge",
-        "variants": 8,
-        "properties": [
-          "Theme",
-          "Density",
-          "State"
-        ]
-      },
-      {
-        "name": "Progress",
-        "variants": 6,
-        "properties": [
-          "Theme",
-          "Density",
-          "State"
-        ]
-      },
-      {
-        "name": "Plugin card",
-        "variants": 6,
-        "properties": [
-          "Name#7:297",
-          "Description#7:298",
-          "Theme",
-          "Density",
-          "State"
-        ]
-      },
-      {
-        "name": "Dialog",
-        "variants": 4,
-        "properties": [
-          "Theme",
-          "Density",
-          "State"
-        ]
-      },
-      {
-        "name": "State panel",
-        "variants": 6,
-        "properties": [
-          "Theme",
-          "Density",
-          "State"
-        ]
-      }
-    ],
-    "counts": {
-      "screens": 4,
-      "instances": 121,
-      "componentSets": 17,
-      "variants": 198,
-      "icons": 24,
-      "variables": 85
+    "instances": 143
+  },
+  "flows": {
+    "pages": {
+      "03 · Complete flows & preferences": "23:643"
     },
-    "bounds": [
-      {
-        "id": "8:326",
-        "width": 1280,
-        "height": 656,
-        "x": 0,
-        "y": 0
-      },
-      {
-        "id": "8:459",
-        "width": 1280,
-        "height": 552,
-        "x": 1440,
-        "y": 0
-      },
-      {
-        "id": "8:625",
-        "width": 1280,
-        "height": 604,
-        "x": 0,
-        "y": 736
-      },
-      {
-        "id": "8:671",
-        "width": 1280,
-        "height": 1006,
-        "x": 1440,
-        "y": 736
-      }
-    ]
+    "startHere": "26:2391",
+    "frames": 36,
+    "instances": 758
   },
   "validation": "figma-validation.json"
 }

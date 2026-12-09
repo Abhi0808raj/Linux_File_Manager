@@ -1,261 +1,336 @@
 {
   "fileKey": "qNyVuZx39G2xR9wX65e380",
-  "reviewed": "2026-09-30",
+  "reviewed": "2026-12-09",
+  "designSystemVersion": "0.3",
   "status": "static-design-reviewed",
-  "library": {
-    "mutatedNodeIds": [
-      "7:901",
-      "7:911",
-      "7:919",
-      "7:929",
-      "7:979",
-      "7:997",
-      "7:1025",
-      "7:1047",
-      "7:1069",
-      "7:1091",
-      "7:1113",
-      "7:1145",
-      "7:1162",
-      "7:1179",
-      "7:1205",
-      "7:1215",
-      "7:1225",
-      "7:1235"
-    ],
-    "bounds": [
-      {
-        "id": "7:972",
-        "width": 1280,
-        "height": 936
-      },
-      {
-        "id": "7:1021",
-        "width": 1280,
-        "height": 1516
-      }
-    ],
-    "variables": 85,
-    "collections": [
-      {
-        "name": "FM / Primitives",
-        "modes": [
-          {
-            "name": "Mode 1",
-            "modeId": "7:0"
-          }
-        ]
-      },
-      {
-        "name": "FM / Color",
-        "modes": [
-          {
-            "name": "Light",
-            "modeId": "7:1"
-          },
-          {
-            "name": "Dark",
-            "modeId": "7:3"
-          }
-        ]
-      },
-      {
-        "name": "FM / Metrics",
-        "modes": [
-          {
-            "name": "Mode 1",
-            "modeId": "7:2"
-          }
-        ]
-      }
-    ],
-    "textStyles": 7
+  "checks": {
+    "inventory": {
+      "componentSets": 27,
+      "variants": 215,
+      "icons": 32,
+      "variables": 102,
+      "collections": 3,
+      "colorModes": [
+        "Light",
+        "Dark"
+      ],
+      "textStyles": 7,
+      "effectStyles": 1,
+      "result": "pass"
+    },
+    "themeAsMode": {
+      "detail": "No component has a Theme variant; screens and review boards set FM / Color mode explicitly. Dark frames: 8:459, 24:1233, 26:2210, 70:2597.",
+      "result": "pass"
+    },
+    "colorBindings": {
+      "detail": "Every visible solid fill and stroke on component-owned layers is bound to an FM / Color variable; every text layer uses an FM text style.",
+      "unbound": 0,
+      "result": "pass"
+    },
+    "radiusBindings": {
+      "bound": 265,
+      "normalised": 47,
+      "detail": "Off-scale radii (2, 3, 10, 20) replaced by radius tokens; fully rounded shapes use radius/pill.",
+      "result": "pass"
+    },
+    "spacingBindings": {
+      "bound": 704,
+      "offScaleRemaining": 0,
+      "detail": "Tooltip vertical padding 6 -> space/4; Status badge horizontal padding 10 -> space/8.",
+      "result": "pass"
+    },
+    "stateLayerPropagation": {
+      "detail": "Paint opacity on variable-bound paints did not propagate to instances. Rebuilt as layer opacity (29 leaf nodes) and absolute State layer (56) / Border layer (7) children. Instance-vs-main fill mismatches on page 01 after fix: 0.",
+      "result": "pass"
+    },
+    "layout": {
+      "detail": "strokesIncludedInLayout disabled on 174 auto-layout frames; 19 non-content frames unclipped so focus rings render; page 01 top-level nodes overlap: 0.",
+      "result": "pass"
+    },
+    "contrast": {
+      "pairs": 21,
+      "checks": 42,
+      "failures": 0,
+      "minimumTextRatio": 5.47,
+      "report": "contrast-report.json",
+      "result": "pass"
+    },
+    "dependentPages": {
+      "detail": "Pages 02 (143 instances) and 03 (758 instances): 0 missing main components, 0 fill/stroke overrides colliding with the new state layers; Light and Dark screens visually reviewed.",
+      "result": "pass"
+    },
+    "visualReview": {
+      "detail": "Screenshots reviewed: Foundations sections 01-08, every group of Component review Light, Actions and Feedback groups of Component review Dark, all component sections, pages 02 and 03 (context menus, dark Appearance settings).",
+      "result": "pass"
+    }
   },
-  "libraryCorrections": {
-    "mutatedNodeIds": [
-      "7:97",
-      "7:100",
-      "7:103",
-      "7:106",
-      "7:109",
-      "7:112",
-      "7:115",
-      "7:118",
-      "7:121",
-      "7:124",
-      "7:127",
-      "7:130",
-      "7:133",
-      "7:136",
-      "7:139",
-      "7:142",
-      "7:145",
-      "7:148",
-      "7:151",
-      "7:154",
-      "7:157",
-      "7:160",
-      "7:163",
-      "7:166",
-      "7:814",
-      "7:816",
-      "7:818",
-      "7:820",
-      "7:822",
-      "7:824",
-      "7:826",
-      "7:828",
-      "7:829",
-      "7:831",
-      "7:835",
-      "7:839",
-      "7:843",
-      "7:847",
-      "7:851",
-      "7:854",
-      "7:899",
-      "7:900",
-      "7:909",
-      "7:910",
-      "7:917",
-      "7:918",
-      "7:927",
-      "7:928",
-      "7:934",
-      "7:395",
-      "7:420",
-      "7:175",
-      "7:185",
-      "7:195",
-      "7:205",
-      "7:216",
-      "7:226",
-      "7:236",
-      "7:246"
-    ],
-    "fixed": "State-dependent labels remain variant content; icon colors inherit host theme; focus outlines use primary."
-  },
-  "screens": {
-    "mutatedNodeIds": [
-      "8:404",
-      "8:411",
-      "8:418",
-      "8:425",
-      "8:432",
-      "8:439",
-      "8:401",
-      "8:537",
-      "8:544",
-      "8:551",
-      "8:558",
-      "8:565",
-      "8:572",
-      "8:534",
-      "8:582",
-      "8:589",
-      "8:596",
-      "8:603",
-      "8:610",
-      "8:617",
-      "8:579"
-    ],
-    "createdNodeIds": [
-      "13:618",
-      "13:619",
-      "13:620",
-      "13:621",
-      "13:634",
-      "13:635",
-      "13:636",
-      "13:649",
-      "13:650",
-      "13:651"
-    ],
-    "columns": [
-      {
-        "panel": "8:401",
-        "row": "8:404",
-        "cells": [
+  "notVerified": [
+    "Interactive prototype behaviour, keyboard traversal and screen-reader output (static design only).",
+    "index.html preview and figma-builder still generate the v0.1 library; they were not updated to 0.3.",
+    "Detached, page-specific compositions on page 03 (e.g. the inline Rename field) were not rebuilt from library instances.",
+    "Library not published as a team library."
+  ],
+  "history": {
+    "v0.1": {
+      "fileKey": "qNyVuZx39G2xR9wX65e380",
+      "reviewed": "2026-09-30",
+      "status": "static-design-reviewed",
+      "library": {
+        "mutatedNodeIds": [
+          "7:901",
+          "7:911",
+          "7:919",
+          "7:929",
+          "7:979",
+          "7:997",
+          "7:1025",
+          "7:1047",
+          "7:1069",
+          "7:1091",
+          "7:1113",
+          "7:1145",
+          "7:1162",
+          "7:1179",
+          "7:1205",
+          "7:1215",
+          "7:1225",
+          "7:1235"
+        ],
+        "bounds": [
           {
-            "text": "Design assets",
-            "x": 40,
-            "width": 270
+            "id": "7:972",
+            "width": 1280,
+            "height": 936
           },
           {
-            "text": "Folder",
-            "x": 318,
-            "width": 104
-          },
-          {
-            "text": "Today, 10:42",
-            "x": 430,
-            "width": 130
+            "id": "7:1021",
+            "width": 1280,
+            "height": 1516
           }
-        ]
+        ],
+        "variables": 85,
+        "collections": [
+          {
+            "name": "FM / Primitives",
+            "modes": [
+              {
+                "name": "Mode 1",
+                "modeId": "7:0"
+              }
+            ]
+          },
+          {
+            "name": "FM / Color",
+            "modes": [
+              {
+                "name": "Light",
+                "modeId": "7:1"
+              },
+              {
+                "name": "Dark",
+                "modeId": "7:3"
+              }
+            ]
+          },
+          {
+            "name": "FM / Metrics",
+            "modes": [
+              {
+                "name": "Mode 1",
+                "modeId": "7:2"
+              }
+            ]
+          }
+        ],
+        "textStyles": 7
       },
-      {
-        "panel": "8:534",
-        "row": "8:537",
-        "cells": [
-          {
-            "text": "Design assets",
-            "x": 40,
-            "width": 270
-          },
-          {
-            "text": "Today, 10:42",
-            "x": 318,
-            "width": 130
-          }
-        ]
+      "libraryCorrections": {
+        "mutatedNodeIds": [
+          "7:97",
+          "7:100",
+          "7:103",
+          "7:106",
+          "7:109",
+          "7:112",
+          "7:115",
+          "7:118",
+          "7:121",
+          "7:124",
+          "7:127",
+          "7:130",
+          "7:133",
+          "7:136",
+          "7:139",
+          "7:142",
+          "7:145",
+          "7:148",
+          "7:151",
+          "7:154",
+          "7:157",
+          "7:160",
+          "7:163",
+          "7:166",
+          "7:814",
+          "7:816",
+          "7:818",
+          "7:820",
+          "7:822",
+          "7:824",
+          "7:826",
+          "7:828",
+          "7:829",
+          "7:831",
+          "7:835",
+          "7:839",
+          "7:843",
+          "7:847",
+          "7:851",
+          "7:854",
+          "7:899",
+          "7:900",
+          "7:909",
+          "7:910",
+          "7:917",
+          "7:918",
+          "7:927",
+          "7:928",
+          "7:934",
+          "7:395",
+          "7:420",
+          "7:175",
+          "7:185",
+          "7:195",
+          "7:205",
+          "7:216",
+          "7:226",
+          "7:236",
+          "7:246"
+        ],
+        "fixed": "State-dependent labels remain variant content; icon colors inherit host theme; focus outlines use primary."
       },
-      {
-        "panel": "8:579",
-        "row": "8:582",
-        "cells": [
+      "screens": {
+        "mutatedNodeIds": [
+          "8:404",
+          "8:411",
+          "8:418",
+          "8:425",
+          "8:432",
+          "8:439",
+          "8:401",
+          "8:537",
+          "8:544",
+          "8:551",
+          "8:558",
+          "8:565",
+          "8:572",
+          "8:534",
+          "8:582",
+          "8:589",
+          "8:596",
+          "8:603",
+          "8:610",
+          "8:617",
+          "8:579"
+        ],
+        "createdNodeIds": [
+          "13:618",
+          "13:619",
+          "13:620",
+          "13:621",
+          "13:634",
+          "13:635",
+          "13:636",
+          "13:649",
+          "13:650",
+          "13:651"
+        ],
+        "columns": [
           {
-            "text": "Design assets",
-            "x": 40,
-            "width": 270
+            "panel": "8:401",
+            "row": "8:404",
+            "cells": [
+              {
+                "text": "Design assets",
+                "x": 40,
+                "width": 270
+              },
+              {
+                "text": "Folder",
+                "x": 318,
+                "width": 104
+              },
+              {
+                "text": "Today, 10:42",
+                "x": 430,
+                "width": 130
+              }
+            ]
           },
           {
-            "text": "Today, 10:42",
-            "x": 318,
-            "width": 130
+            "panel": "8:534",
+            "row": "8:537",
+            "cells": [
+              {
+                "text": "Design assets",
+                "x": 40,
+                "width": 270
+              },
+              {
+                "text": "Today, 10:42",
+                "x": 318,
+                "width": 130
+              }
+            ]
+          },
+          {
+            "panel": "8:579",
+            "row": "8:582",
+            "cells": [
+              {
+                "text": "Design assets",
+                "x": 40,
+                "width": 270
+              },
+              {
+                "text": "Today, 10:42",
+                "x": 318,
+                "width": 130
+              }
+            ]
           }
-        ]
+        ],
+        "bounds": [
+          {
+            "id": "8:326",
+            "width": 1280,
+            "height": 656,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "8:459",
+            "width": 1280,
+            "height": 552,
+            "x": 1440,
+            "y": 0
+          },
+          {
+            "id": "8:625",
+            "width": 1280,
+            "height": 604,
+            "x": 0,
+            "y": 736
+          },
+          {
+            "id": "8:671",
+            "width": 1280,
+            "height": 1006,
+            "x": 1440,
+            "y": 736
+          }
+        ],
+        "instances": 121
       }
-    ],
-    "bounds": [
-      {
-        "id": "8:326",
-        "width": 1280,
-        "height": 656,
-        "x": 0,
-        "y": 0
-      },
-      {
-        "id": "8:459",
-        "width": 1280,
-        "height": 552,
-        "x": 1440,
-        "y": 0
-      },
-      {
-        "id": "8:625",
-        "width": 1280,
-        "height": 604,
-        "x": 0,
-        "y": 736
-      },
-      {
-        "id": "8:671",
-        "width": 1280,
-        "height": 1006,
-        "x": 1440,
-        "y": 736
-      }
-    ],
-    "instances": 121
+    }
   }
 }

@@ -1,7 +1,7 @@
 # Codebase Analysis & Production Roadmap
 ## Qt C++ Cross-Platform File Manager
 
-> **Document Date:** 2026-12-09 (Phase 1 complete · Phase 2 in progress · Design system v0.1 complete)
+> **Document Date:** 2026-12-09 (Phase 1 complete · Phase 2 in progress · Design system 0.3 complete)
 > **Analyzed Revision:** `9392fea` (branch: `main`)
 > **Previous Revision Analyzed:** `4b0702b` (2026-05-25)
 > **Analyst:** Claude Code (Opus 5.5)
@@ -51,7 +51,7 @@ This project is a **Qt6/C++17 cross-platform file manager** with a plugin archit
 | Copy, Move, Delete, Example plugins | Working (not used by the GUI) |
 | GoogleTest + RapidCheck suite (~130 test cases) | Present |
 | GitHub Actions CI (Ubuntu 22.04, build + ctest) | Configured |
-| Design system v0.1 (Figma + `docs/design/`) | Complete as a static design; not applied to Qt |
+| Design system 0.3 (Figma + `docs/design/`) | Complete as a static design; not applied to Qt |
 
 ### What Is Broken or Missing
 
@@ -273,10 +273,11 @@ Gaps:
 
 | Page | Node | Contents |
 |---|---|---|
-| 01 · Foundations & components | `4:3` | Frames *Foundations* (`7:972`) and *Components* (`7:1021`); 85 variables in `FM / Primitives`, `FM / Color` (Light/Dark modes) and `FM / Metrics`; 7 text styles; 17 component sets / 198 variants; 24 icons (light + dark) |
-| 02 · Workspace patterns | `8:325` | *Light workspace* (`8:326`), *Dark workspace · split* (`8:459`), *Plugins and settings* (`8:625`), *Operations and recovery* (`8:671`), 121 linked instances in total |
+| 01 · Foundations & components | `4:3` | Frames *Foundations* (`7:972`), *Component review · Light* (`7:1021`) and *Component review · Dark* (`70:2597`); 102 variables in `FM / Primitives`, `FM / Color` (Light/Dark modes) and `FM / Metrics`; 7 text styles; 27 component sets / 215 variants; 32 icons (theme comes from the variable mode) |
+| 02 · Workspace patterns | `8:325` | *Light workspace* (`8:326`), *Dark workspace · split* (`8:459`), *Plugins and settings* (`8:625`), *Operations and recovery* (`8:671`), 143 linked instances in total |
+| 03 · Complete flows & preferences | `23:643` | 36 flow and settings frames, 758 linked instances; start at *START HERE · v0.3* (`26:2391`) |
 
-**Component families:** Button (filled/tonal/outlined/text), Icon button, Field, Navigation item, Tab, Menu item, File row (including a *cut* state), Checkbox, Switch, Status badge, Progress, Plugin card, Dialog (conflict / destructive), State panel (empty / no results / access error).
+**Component sets (27):** Button Filled (Primary/Danger), Tonal, Outlined, Text; Icon button; Field; Select; Checkbox; Radio option; Switch; Setting row; Navigation item; Tab; Breadcrumb; Pane divider; File row; File tile; Column header; Menu item; Context menu; Tooltip; Toast; Dialog (conflict / destructive / input); Status badge; Progress; State panel (loading / empty / no results / access error); Plugin card. Full inventory: [`docs/design/design-system.md`](docs/design/design-system.md).
 
 **Repository artifacts:**
 
@@ -473,7 +474,8 @@ All items done; see git history `0fdfd1b…d82a942`. Summary: fixed critical and
 
 - [x] PRD with confirmed direction and requirements FM-01…FM-12
 - [x] Material 3–based design specification, token contract, accessibility rules
-- [x] Figma library: 85 variables, 7 text styles, 17 component sets / 198 variants, 24 icons
+- [x] Figma library: 85 variables, 7 text styles, 17 component sets / 198 variants, 24 icons (v0.1)
+- [x] Design system 0.3 (2026-12-09): 102 variables, 27 component sets / 215 variants, 32 icons; theme as variable mode; Foundations sheet and Light/Dark review boards
 - [x] Four workspace pattern screens (light, dark split, plugins/settings, operations/recovery)
 - [x] Token export, contrast report, HTML preview, standalone Figma builder
 - [ ] Usability test of the three key journeys (PRD §Validation)

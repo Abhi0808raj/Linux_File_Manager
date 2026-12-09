@@ -17,10 +17,11 @@ A cross-platform desktop file manager built with **Qt 6 and C++17**, with a plug
 | Design tokens (light/dark, comfortable/compact) | [docs/design/tokens.json](docs/design/tokens.json) |
 | Validation status | [docs/design/validation.md](docs/design/validation.md) |
 
-The Figma file has two pages:
+The Figma file (design system 0.3) has three pages:
 
-- **01 · Foundations & components** (`4:3`): 85 variables across three collections (Light/Dark modes), 7 text styles, 17 component sets with 198 variants, and 24 icons.
+- **01 · Foundations & components** (`4:3`): 102 variables across three collections (Light/Dark modes), 7 text styles, 27 component sets with 215 variants, and 32 icons, plus the Foundations sheet and Light/Dark component review boards.
 - **02 · Workspace patterns** (`8:325`): a light single-pane workspace, a dark compact split view, plugin and settings screens, and operations/recovery states.
+- **03 · Complete flows & preferences** (`23:643`): 36 flow and settings frames; start at *START HERE · v0.3*.
 
 Exact node IDs are recorded in [docs/design/figma-state.json](docs/design/figma-state.json). The Qt app still uses the older stylesheet in `resources/stylesheet.qss`. Applying the design tokens to Qt (a QPalette/QSS theme adapter) is planned work.
 

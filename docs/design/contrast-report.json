@@ -1,126 +1,351 @@
 {
-  "method": "WCAG relative luminance of solid sRGB pairs",
-  "scope": "Selected semantic color pairs; not a complete accessibility audit",
+  "version": "0.3.0",
+  "checked": "2026-12-09",
+  "method": "WCAG 2.x relative luminance of solid sRGB pairs, recomputed from tokens.json and cross-checked against the ratios computed inside Figma (Foundations > 08 Contrast); all agree within 0.01.",
+  "scope": "Semantic pairs that carry text or essential boundaries in the components. outline-variant is decorative and exempt. Disabled content (38%) is exempt under WCAG 1.4.3. Not a complete accessibility audit.",
+  "summary": {
+    "pairs": 21,
+    "checks": 42,
+    "failures": 0,
+    "minimumTextRatio": 5.47,
+    "minimumNonTextRatio": 4.18
+  },
   "pairs": [
     {
       "foreground": "on-surface",
       "background": "surface",
       "mode": "Light",
-      "ratio": 16.24
+      "ratio": 16.24,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
     },
     {
       "foreground": "on-surface",
       "background": "surface",
       "mode": "Dark",
-      "ratio": 14.86
-    },
-    {
-      "foreground": "on-surface-variant",
-      "background": "surface",
-      "mode": "Light",
-      "ratio": 8.35
-    },
-    {
-      "foreground": "on-surface-variant",
-      "background": "surface",
-      "mode": "Dark",
-      "ratio": 10.81
+      "ratio": 14.86,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
     },
     {
       "foreground": "on-surface",
       "background": "surface-container",
       "mode": "Light",
-      "ratio": 15.1
+      "ratio": 15.1,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
     },
     {
       "foreground": "on-surface",
       "background": "surface-container",
       "mode": "Dark",
-      "ratio": 13.05
+      "ratio": 13.05,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
     },
     {
-      "foreground": "on-primary",
-      "background": "primary",
+      "foreground": "on-surface",
+      "background": "surface-container-high",
       "mode": "Light",
-      "ratio": 7.85
+      "ratio": 14.02,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
     },
     {
-      "foreground": "on-primary",
-      "background": "primary",
+      "foreground": "on-surface",
+      "background": "surface-container-high",
       "mode": "Dark",
-      "ratio": 7.66
+      "ratio": 11.2,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
     },
     {
-      "foreground": "on-primary-container",
-      "background": "primary-container",
+      "foreground": "on-surface-variant",
+      "background": "surface",
       "mode": "Light",
-      "ratio": 13.28
+      "ratio": 8.35,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
     },
     {
-      "foreground": "on-primary-container",
-      "background": "primary-container",
+      "foreground": "on-surface-variant",
+      "background": "surface",
       "mode": "Dark",
-      "ratio": 8.3
+      "ratio": 10.81,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
     },
     {
-      "foreground": "on-error-container",
-      "background": "error-container",
+      "foreground": "on-surface-variant",
+      "background": "surface-container",
       "mode": "Light",
-      "ratio": 13.26
+      "ratio": 7.76,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
     },
     {
-      "foreground": "on-error-container",
-      "background": "error-container",
+      "foreground": "on-surface-variant",
+      "background": "surface-container",
       "mode": "Dark",
-      "ratio": 10.05
+      "ratio": 9.49,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
     },
     {
-      "foreground": "success",
-      "background": "success-container",
+      "foreground": "on-surface-variant",
+      "background": "surface-container-high",
       "mode": "Light",
-      "ratio": 5.47
+      "ratio": 7.2,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
     },
     {
-      "foreground": "success",
-      "background": "success-container",
+      "foreground": "on-surface-variant",
+      "background": "surface-container-high",
       "mode": "Dark",
-      "ratio": 7.5
-    },
-    {
-      "foreground": "on-warning-container",
-      "background": "warning-container",
-      "mode": "Light",
-      "ratio": 13.02
-    },
-    {
-      "foreground": "on-warning-container",
-      "background": "warning-container",
-      "mode": "Dark",
-      "ratio": 10.63
+      "ratio": 8.14,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
     },
     {
       "foreground": "primary",
       "background": "surface",
       "mode": "Light",
-      "ratio": 7.45
+      "ratio": 7.45,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
     },
     {
       "foreground": "primary",
       "background": "surface",
       "mode": "Dark",
-      "ratio": 10.81
+      "ratio": 10.81,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "primary",
+      "background": "surface-container",
+      "mode": "Light",
+      "ratio": 6.93,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "primary",
+      "background": "surface-container",
+      "mode": "Dark",
+      "ratio": 9.49,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "on-primary",
+      "background": "primary",
+      "mode": "Light",
+      "ratio": 7.85,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "on-primary",
+      "background": "primary",
+      "mode": "Dark",
+      "ratio": 7.66,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "on-primary-container",
+      "background": "primary-container",
+      "mode": "Light",
+      "ratio": 13.28,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "on-primary-container",
+      "background": "primary-container",
+      "mode": "Dark",
+      "ratio": 8.3,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "error",
+      "background": "surface",
+      "mode": "Light",
+      "ratio": 6.14,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "error",
+      "background": "surface",
+      "mode": "Dark",
+      "ratio": 10.94,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "on-error",
+      "background": "error",
+      "mode": "Light",
+      "ratio": 6.46,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "on-error",
+      "background": "error",
+      "mode": "Dark",
+      "ratio": 7.72,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "on-error-container",
+      "background": "error-container",
+      "mode": "Light",
+      "ratio": 13.26,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "on-error-container",
+      "background": "error-container",
+      "mode": "Dark",
+      "ratio": 10.05,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "success",
+      "background": "surface",
+      "mode": "Light",
+      "ratio": 6.13,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "success",
+      "background": "surface",
+      "mode": "Dark",
+      "ratio": 11.18,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "success",
+      "background": "success-container",
+      "mode": "Light",
+      "ratio": 5.47,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "success",
+      "background": "success-container",
+      "mode": "Dark",
+      "ratio": 7.5,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "warning",
+      "background": "surface",
+      "mode": "Light",
+      "ratio": 6.3,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "warning",
+      "background": "surface",
+      "mode": "Dark",
+      "ratio": 12.26,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "on-warning-container",
+      "background": "warning-container",
+      "mode": "Light",
+      "ratio": 13.02,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "on-warning-container",
+      "background": "warning-container",
+      "mode": "Dark",
+      "ratio": 10.63,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "inverse-on-surface",
+      "background": "inverse-surface",
+      "mode": "Light",
+      "ratio": 11.6,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "inverse-on-surface",
+      "background": "inverse-surface",
+      "mode": "Dark",
+      "ratio": 10.55,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "inverse-primary",
+      "background": "inverse-surface",
+      "mode": "Light",
+      "ratio": 7.67,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
+    },
+    {
+      "foreground": "inverse-primary",
+      "background": "inverse-surface",
+      "mode": "Dark",
+      "ratio": 6.28,
+      "requirement": "text 4.5:1 (WCAG AA)",
+      "pass": true
     },
     {
       "foreground": "outline",
       "background": "surface",
       "mode": "Light",
-      "ratio": 4.18
+      "ratio": 4.18,
+      "requirement": "non-text 3:1 (WCAG 1.4.11)",
+      "pass": true
     },
     {
       "foreground": "outline",
       "background": "surface",
       "mode": "Dark",
-      "ratio": 5.99
+      "ratio": 5.99,
+      "requirement": "non-text 3:1 (WCAG 1.4.11)",
+      "pass": true
+    },
+    {
+      "foreground": "primary",
+      "background": "primary-container",
+      "mode": "Light",
+      "ratio": 6.09,
+      "requirement": "non-text 3:1 (WCAG 1.4.11)",
+      "pass": true
+    },
+    {
+      "foreground": "primary",
+      "background": "primary-container",
+      "mode": "Dark",
+      "ratio": 6.22,
+      "requirement": "non-text 3:1 (WCAG 1.4.11)",
+      "pass": true
     }
   ]
 }

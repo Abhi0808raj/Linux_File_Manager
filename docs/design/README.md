@@ -1,31 +1,28 @@
-# File Manager — design package v0.1
+# File Manager — design package
 
-Start with [the Figma design system](https://www.figma.com/design/qNyVuZx39G2xR9wX65e380/File-Manager?node-id=7-972) or [the interactive preview](index.html). Open the preview in a desktop browser directly, or serve this directory with `python -m http.server 8765 --bind 127.0.0.1` and visit http://127.0.0.1:8765/.
+Design system 0.3. Start with [the Figma foundations](https://www.figma.com/design/qNyVuZx39G2xR9wX65e380/File-Manager?node-id=7-972), then the [Light](https://www.figma.com/design/qNyVuZx39G2xR9wX65e380/File-Manager?node-id=7-1021) and [Dark](https://www.figma.com/design/qNyVuZx39G2xR9wX65e380/File-Manager?node-id=70-2597) component review boards.
 
 ## Contents
 
-- [PRD](PRD.md): confirmed direction, proposed requirements, user journeys, and release acceptance.
-- [Design specification](design-system.md): components, states, tokens, accessibility, and plugin rules.
-- [Delivery process](process.md): review, implementation milestones, and contribution process.
-- [Token export](tokens.json): theme, typography, density, space, and shape definitions.
-- [Palette contrast results](contrast-report.json): checked enabled-text and boundary pairs.
-- [Figma builder instructions](figma-builder/README.md): local development-plugin setup and limitations.
-- [Validation status](validation.md): what was checked and what remains unverified.
-
-## Review the preview
-
-1. Switch light/dark appearance and comfortable/compact density.
-2. Toggle split view, select files in each pane, and search for a missing filename.
-3. Open Plugins and Settings from the sidebar; reset appearance/layout.
-4. Inspect Components and Foundations; open the conflict example.
-
-Everything uses example data. The preview does not interact with the real filesystem. The displayed controls are design demonstrations, not a completed application.
+- [PRD](PRD.md): confirmed direction, proposed requirements, user journeys and release acceptance.
+- [Design specification](design-system.md): tokens, components, states, construction rules, accessibility and plugin rules (0.3).
+- [Delivery process](process.md): review, implementation milestones and contribution process.
+- [Token export](tokens.json): colors (Light/Dark), typography, spacing, radius, density, focus, selection, state layers, motion and elevation (0.3.0).
+- [Contrast results](contrast-report.json): 21 semantic pairs in both modes, all passing.
+- [Figma state](figma-state.json): page, frame, section, component-set, icon, style and variable IDs.
+- [Figma validation](figma-validation.json) and [validation status](validation.md): what was checked and what remains unverified.
+- [Interactive preview](index.html) and [Figma builder](figma-builder/README.md): **still v0.1** (see below).
 
 ## Current Figma status
 
-Created and visually reviewed in the new student-account file:
+The [Figma file](https://www.figma.com/design/qNyVuZx39G2xR9wX65e380/File-Manager) has three pages:
 
-- [Foundations and components](https://www.figma.com/design/qNyVuZx39G2xR9wX65e380/File-Manager?node-id=7-972): 85 variables across three collections, Light/Dark semantic modes, seven text styles, 17 component sets with 198 variants, and 24 icon components.
-- [Workspace patterns](https://www.figma.com/design/qNyVuZx39G2xR9wX65e380/File-Manager?node-id=8-326): light single-pane workspace, dark compact split view, plugin/settings examples, and operations/recovery states. These screens contain 121 linked instances, including nested icons and controls.
+- **01 · Foundations & components:** 102 variables in three collections (Light/Dark color modes), seven text styles, one effect style, 27 component sets with 215 variants, and 32 icons. Also on this page: the Foundations sheet and the Light and Dark component review boards.
+- **02 · Workspace patterns:** four screens (Light workspace, Dark split workspace, plugins and settings, operations and recovery) with 143 linked instances.
+- **03 · Complete flows & preferences:** 36 flow and settings frames with 758 linked instances. Start at `FM / START HERE · v0.3`.
 
-The library is local to this file; it has not been published as a team library. Figma screens are static design examples, while the HTML preview supplies limited interactions with sample data. The standalone builder incorporates the canvas corrections; it has not been rerun end-to-end as a desktop plugin. See [validation](validation.md) and the exact node IDs in [figma-state.json](figma-state.json).
+The library is local to this file; it has not been published as a team library. Figma screens are static design examples.
+
+## Preview and builder are behind
+
+[index.html](index.html) and [figma-builder/](figma-builder/README.md) were written for v0.1. They still produce a Theme variant, 24 icons and 17 component sets, and they do not include the 0.3 tokens. The Figma file and the documents above are the source of truth until they are updated. To view the v0.1 preview, open it in a desktop browser or serve this directory with `python -m http.server 8765 --bind 127.0.0.1`.
