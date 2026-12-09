@@ -20,7 +20,7 @@ public:
     ~MainWindow();
 
 private slots:
-    void on_navigationTreeWidget_itemClicked(QTreeWidgetItem* item, int column);
+    void onSidebarItemClicked(QTreeWidgetItem* item, int column);
     void updateStatusBar(int dirCount, int fileCount);
 
 private:

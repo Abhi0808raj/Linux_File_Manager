@@ -90,7 +90,7 @@ Still to do: check the latest Actions run at https://github.com/Abhi0808raj/Linu
 
 | ID | Where | Problem | Suggested fix |
 |---|---|---|---|
-| **M5** | `file_manager/gui/main_window.cpp:76-77,85` | The sidebar click handler is connected twice: uic auto-connects the `on_navigationTreeWidget_itemClicked` slot, and `setupConnections()` also connects it explicitly. Each click pushes two identical history entries. | Rename the slot to `onSidebarItemClicked`, or delete the explicit `connect`. Add an integration test that checks the history length after one click. |
+| ~~M5~~ | `file_manager/gui/main_window.cpp` | ~~The sidebar click handler was connected twice, so each click pushed two identical history entries.~~ | ✅ **Fixed 2026-12-10.** Slot renamed to `onSidebarItemClicked`; test `SidebarClickAddsOneHistoryEntry` (failed before the fix, passes after). |
 | **M6** | `mainwindow.ui` (File menu) | New Folder, Copy, Paste and Delete in the menu bar are not connected to anything, so they do nothing. | Make the `FileView` handlers (`onNewFolder`, `onCopy`, …) public slots and connect them; give them `QKeySequence` shortcuts at the same time (Phase 2.4). |
 | **M7** | `file_manager/core/file_system.cpp:86-106` | `move()` uses `fs::rename`, which fails across devices or mounts. | On `std::errc::cross_device_link`, copy and then remove. |
 | **M8** | `FileView::onPaste` | Pasting where the name already exists fails, including paste into the same folder. | Add a conflict dialog (keep both / replace / skip) following the Figma *Dialog → Conflict* variant. Never replace when the dialog is dismissed (PRD). |

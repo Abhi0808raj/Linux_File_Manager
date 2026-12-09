@@ -29,6 +29,8 @@
 #include <QString>
 #include <QTemporaryDir>
 #include <QTextStream>
+#include <QTreeWidget>
+#include <QTreeWidgetItem>
 
 #include "gui/file_view.hpp"
 #include "gui/main_window.hpp"
@@ -203,4 +205,49 @@ TEST_F(FileViewIntegrationTest, MainWindowActionForwardWiring) {
     fileView->goBack();
     EXPECT_TRUE(actionForward->isEnabled())
         << "actionForward should be enabled after goBack() moves off the end";
+}
+
+// ---------------------------------------------------------------------------
+// Test 4 (bug M5): one sidebar click adds exactly one history entry.
+//
+// The sidebar slot used to be named on_navigationTreeWidget_itemClicked, so
+// setupUi()'s connectSlotsByName() auto-connected it on top of the explicit
+// connect() in setupConnections(). Each click then navigated twice, pushing
+// two identical history entries, and the first Back press appeared to do
+// nothing.
+//
+// Click "Filesystem" once (navigates home -> "/"), then check that
+// pathChanged fired once and that a single Back returns to home.
+// ---------------------------------------------------------------------------
+TEST_F(FileViewIntegrationTest, SidebarClickAddsOneHistoryEntry) {
+    MainWindow mainWindow;
+
+    auto* tree       = mainWindow.findChild<QTreeWidget*>("navigationTreeWidget");
+    auto* fileView   = mainWindow.findChild<FileView*>("fileView");
+    auto* actionBack = mainWindow.findChild<QAction*>("actionBack");
+    ASSERT_NE(tree,       nullptr) << "navigationTreeWidget not found in MainWindow";
+    ASSERT_NE(fileView,   nullptr) << "fileView not found in MainWindow";
+    ASSERT_NE(actionBack, nullptr) << "actionBack not found in MainWindow";
+
+    const QList<QTreeWidgetItem*> matches =
+        tree->findItems("Filesystem", Qt::MatchExactly | Qt::MatchRecursive);
+    ASSERT_EQ(matches.size(), 1) << "Expected exactly one 'Filesystem' sidebar item";
+
+    const QString homePath = fileView->currentPath();
+    ASSERT_NE(QDir(homePath), QDir("/")) << "Test needs home to differ from /";
+
+    QSignalSpy spy(fileView, &FileView::pathChanged);
+    ASSERT_TRUE(spy.isValid());
+
+    emit tree->itemClicked(matches.first(), 0);
+
+    EXPECT_EQ(spy.count(), 1) << "One sidebar click should navigate exactly once";
+    EXPECT_EQ(QDir(fileView->currentPath()).canonicalPath().toStdString(),
+              QDir("/").canonicalPath().toStdString());
+
+    // One Back must return to home. With a duplicated entry it would stay on "/".
+    actionBack->trigger();
+    EXPECT_EQ(QDir(fileView->currentPath()).canonicalPath().toStdString(),
+              QDir(homePath).canonicalPath().toStdString())
+        << "A single Back after one sidebar click should return to the previous folder";
 }

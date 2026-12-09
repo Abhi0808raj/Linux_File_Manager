@@ -74,7 +74,7 @@ void MainWindow::setupConnections() {
 
     // Sidebar navigation
     connect(ui->navigationTreeWidget, &QTreeWidget::itemClicked,
-            this, &MainWindow::on_navigationTreeWidget_itemClicked);
+            this, &MainWindow::onSidebarItemClicked);
 }
 
 void MainWindow::updateStatusBar(int dirCount, int fileCount) {
@@ -82,7 +82,7 @@ void MainWindow::updateStatusBar(int dirCount, int fileCount) {
         QString("%1 dir(s), %2 file(s)").arg(dirCount).arg(fileCount));
 }
 
-void MainWindow::on_navigationTreeWidget_itemClicked(QTreeWidgetItem* item, int column) {
+void MainWindow::onSidebarItemClicked(QTreeWidgetItem* item, int column) {
     Q_UNUSED(column)
 
     if (!item) return;
