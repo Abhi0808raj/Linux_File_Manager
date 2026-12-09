@@ -1,35 +1,36 @@
-# Validation status — v0.1
+# Validation status — design system 0.3
 
-## Passed locally
-
-- JavaScript syntax: local Figma builder and preview inline script.
-- JSON parsing: token export, contrast report, and manifest fields.
-- Token consistency: the preview/builder embedded definitions match tokens.json.
-- Palette contrast: all 18 checked text combinations exceed 4.5:1; the two checked outline/surface combinations exceed 3:1. Minimum checked text ratio is 5.47:1. Disabled text is outside this check.
-- Eleven detached-DOM checks: initial six rows; one selected row; dark theme; compact row/control heights; two panes; selection confined to one pane; no-results selection/status reset; three plugin states; appearance/layout reset; component section navigation; semantic color specimens.
-
-The DOM checks ran against the actual preview script using LinkeDOM 0.18.12 in a temporary validation directory. They do not prove CSS layout, browser-native dialog behavior, screen-reader behavior, or visual quality. The validation dependency is not part of the application or design package.
+Reviewed 2026-12-09 in Figma file `qNyVuZx39G2xR9wX65e380`. Machine-readable results: [figma-validation.json](figma-validation.json).
 
 ## Verified in Figma
 
-- New student-account file: `qNyVuZx39G2xR9wX65e380`; the earlier Starter file was not reused.
-- Two pages: foundations/components and workspace patterns.
-- 85 variables in three collections; Light and Dark semantic color modes; seven text styles.
-- 17 component sets, 198 variants, and 24 icon components. Four workspace pattern frames contain 121 instances, including nested controls/icons.
-- Reviewed rendered screenshots of foundations, component specimens, light workspace, dark split workspace, plugins/settings, and operations/recovery.
-- Corrected container heights, shared state-label defaults, dark icon contrast, file-type examples, and header/row alignment. Reviewed post-fix screenshots of affected compositions.
-- Final screen bounds: 1280 × 656 (light), 1280 × 552 (dark split), 1280 × 604 (plugins/settings), 1280 × 1006 (operations/recovery).
+- **Inventory:** 27 component sets, 215 variants, 32 icons; 102 variables (43 primitives, 26 semantic colors with Light and Dark modes, 33 metrics); 7 text styles; 1 effect style. Each set's variant count equals the product of its variant axes.
+- **Theme as a mode:** no component has a Theme variant. Screens and boards set the `FM / Color` mode explicitly (Dark frames 8:459, 24:1233, 26:2210 and 70:2597).
+- **Bindings:** every visible solid fill and stroke on component-owned layers is bound to a color variable, and every text layer uses an `FM /` text style. 265 corner radii and 704 paddings/gaps are bound to tokens. 47 off-scale radii and two off-scale paddings were normalised; none remain.
+- **State layers propagate to instances.** Paint opacity on variable-bound paints did not reach instances: hover rows, for example, rendered solid black. The fix moved opacity to the layer: 29 leaf nodes, plus 56 `State layer` and 7 `Border layer` children. After the fix, 0 instances on page 01 differ from their main component's fill.
+- **Layout:** strokes are excluded from layout in 174 auto-layout frames; 19 non-content frames are unclipped so focus rings render. No top-level nodes on page 01 overlap. Breadcrumb Error now contains its message.
+- **Contrast:** 21 pairs × 2 modes pass ([contrast-report.json](contrast-report.json)). Minimum text ratio is 5.47:1; outline on surface is 4.18:1 against a 3:1 target. Ratios were computed in Figma and recomputed independently from tokens.json; they agree within 0.01.
+- **Dependent pages:** page 02 (143 instances) and page 03 (758 instances) have 0 missing main components and 0 overrides colliding with the new state layers.
+- **Visual review:** screenshots of the following were reviewed after the final changes:
+  - Foundations sections 01–08;
+  - every group on Component review · Light;
+  - the Actions and Feedback groups on Component review · Dark;
+  - all component sections;
+  - page 02;
+  - page 03's context-menu and Dark Appearance screens.
 
-This is a static design review, not an exhaustive audit of every variant or a tested interactive Figma prototype. State labels are variant content; common control labels, file metadata, and plugin identity retain editable properties. The standalone builder incorporates the fixes but has not been rerun end-to-end as a desktop plugin.
+## Passed locally
 
-## Still required
+- tokens.json, contrast-report.json, figma-state.json and figma-validation.json parse as JSON. They are generated from the Figma export by one script that asserts the counts above.
 
-- Browser visual review at representative desktop sizes. No browser surface was available to the agent.
-- Responsive layout and long-content checks beyond these desktop specimens.
-- Keyboard traversal and focus-return review in a real browser/Figma prototype and ultimately Qt.
-- Cross-platform Qt implementation and accessibility testing.
-- Usability testing with representative users and external plugin authors.
+## Not verified
+
+- Interactive prototype behaviour, keyboard traversal and screen-reader output. The library is a static design; the keyboard rules are specifications.
+- **index.html and figma-builder are still v0.1.** The earlier DOM checks (LinkeDOM, eleven checks on the preview script) and the "preview matches tokens.json" check apply to v0.1 and were not re-run. The preview does not contain the 0.3 tokens or components.
+- Page 03 contains some detached, page-specific compositions, such as the inline Rename field in the Rename flow. They were not rebuilt from library instances.
+- Browser visual review, responsive and long-content checks, and cross-platform Qt implementation and accessibility testing.
+- Usability testing with representative users and plugin authors.
 
 ## Implementation boundary
 
-The Qt application was not modified. New files are design artifacts and a local builder. The existing user edits in application/build files were preserved. The .gitignore change permits docs/design to be versioned while retaining the ignore rule for other docs content.
+The Qt application was not modified. These are design artifacts.

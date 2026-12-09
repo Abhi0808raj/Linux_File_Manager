@@ -31,7 +31,7 @@ Product requirements are FM-01…FM-12 in [`docs/design/PRD.md`](docs/design/PRD
 | Area | State |
 |---|---|
 | **Phase 1 — Stability & tests** | ✅ Complete (May 2026) |
-| **Design system v0.1** | ✅ Complete as a static design (Sept 2026). Not yet applied to Qt. |
+| **Design system 0.3** | ✅ Complete as a static design (v0.1 Sept 2026, 0.3 Dec 2026). Not yet applied to Qt. The `docs/design` preview and Figma builder are still v0.1. |
 | **Phase 2 — Core UX** | 🟡 About 35%. FileView and the context menu are done; file operations are mostly done. |
 | **Phase 3 — Plugin integration** | ⬜ Not started. Plugins are built and tested but not loaded by the app. |
 | **Phase 4 — Packaging & release** | ⬜ Not started. No LICENSE file. |

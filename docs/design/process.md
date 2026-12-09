@@ -3,7 +3,7 @@
 ## 1. Product definition
 Maintain PRD.md as the product source of truth. Mark confirmed decisions, proposals, implementation status, and open questions separately. Scope changes should identify the affected requirement IDs.
 
-## 2. Design system v0.1
+## 2. Design system (current: 0.3)
 Create foundations before dependent components. Name semantic roles consistently in Figma and tokens.json. Validate state coverage, variable bindings, typography, layout, and contrast. Keep the original test page for reference.
 
 ## 3. Workflow review
