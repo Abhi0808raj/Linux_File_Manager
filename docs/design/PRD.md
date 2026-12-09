@@ -85,5 +85,5 @@ Open product questions for implementation planning: supported OS versions, distr
 
 - [Design system specification](design-system.md)
 - [Delivery and validation process](process.md)
-- [Current Figma design file](https://www.figma.com/design/qNyVuZx39G2xR9wX65e380/Untitled?node-id=7-972)
+- [Current Figma design file](https://www.figma.com/design/qNyVuZx39G2xR9wX65e380/File-Manager?node-id=7-972)
 

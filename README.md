@@ -1,378 +1,242 @@
 # Qt C++ File Manager
 
-A modern, extensible file manager built with Qt and C++17, featuring a plugin architecture for enhanced functionality.
+A cross-platform desktop file manager built with **Qt 6 and C++17**, with a plugin architecture for extensible file operations and a Material 3–based design system.
+
+> **Status (December 2026):** early development, about 50% of the way to v1.0. You can browse and manage files from the right-click menu. The plugin system is built and tested but not yet connected to the UI. The design system exists in Figma and `docs/design/` but is not yet applied to the Qt app. See [CodeBaseAnalysis.md](CodeBaseAnalysis.md) for the full audit and [HANDOFF.md](HANDOFF.md) for where work stands now.
+
+---
+
+## Design
+
+| Resource | Link |
+|---|---|
+| Figma design file (foundations, components, workspace patterns) | [File Manager — Figma](https://www.figma.com/design/qNyVuZx39G2xR9wX65e380/File-Manager?node-id=4-3) |
+| Interactive HTML preview (sample data only) | [docs/design/index.html](docs/design/index.html) |
+| Product requirements (PRD v0.1) | [docs/design/PRD.md](docs/design/PRD.md) |
+| Design system specification | [docs/design/design-system.md](docs/design/design-system.md) |
+| Design tokens (light/dark, comfortable/compact) | [docs/design/tokens.json](docs/design/tokens.json) |
+| Validation status | [docs/design/validation.md](docs/design/validation.md) |
+
+The Figma file has two pages:
+
+- **01 · Foundations & components** (`4:3`): 85 variables across three collections (Light/Dark modes), 7 text styles, 17 component sets with 198 variants, and 24 icons.
+- **02 · Workspace patterns** (`8:325`): a light single-pane workspace, a dark compact split view, plugin and settings screens, and operations/recovery states.
+
+Exact node IDs are recorded in [docs/design/figma-state.json](docs/design/figma-state.json). The Qt app still uses the older stylesheet in `resources/stylesheet.qss`. Applying the design tokens to Qt (a QPalette/QSS theme adapter) is planned work.
+
+---
 
 ## Features
 
-- **Cross-platform GUI** - Built with Qt for Windows, Linux, and macOS support
-- **Plugin Architecture** - Extensible design allowing custom file operations through plugins
-- **File System Operations** - Complete file and directory management capabilities
-- **Robust Error Handling** - Comprehensive error handling and logging system
-- **Thread-Safe Design** - Multi-threaded operations with proper synchronization
+### Working today
 
-## Architecture
+- **Browsing:** directory listing through `QFileSystemModel`, including hidden files, with table and list view modes. Columns are sortable and resizable.
+- **Navigation:** Back, Forward, Up and Refresh buttons, with history handled inside `FileView`. Toolbar buttons are enabled only when the action is possible.
+- **Sidebar:** Home, Desktop, Downloads and Filesystem (`/`). "Bookmarks" is a placeholder that opens Home.
+- **Opening files:** double-clicking a folder opens it; double-clicking a file opens it in the system's default application.
+- **Right-click menu:** Open, Open With…, Copy, Cut, Paste, Rename, Delete, New Folder and Properties. Each item is enabled only when it applies (based on the selection, whether the folder is writable, and the clipboard state).
+- **File operations from the menu:**
+  - Copy and cut use an internal clipboard. Cut items are shown dimmed until they are pasted.
+  - Paste and Rename go through the `FileSystem` layer.
+  - Delete asks for confirmation first. Deletion is permanent; there is no trash.
+  - New Folder asks for a name.
+  - Failures are reported in an error dialog that lists the affected paths.
+- **Properties dialog:** full path, type, human-readable size, modified date and octal permissions.
+- **Core layer:**
+  - `FileSystem` utility for copy (recursive), move, remove, create directories, read/write and metadata.
+  - `PluginManager` loads `.so`/`.dll` plugins at runtime and is thread-safe.
+  - Typed exceptions, a `Result<T>` type and `FM_*` logging macros, connected to a thread-safe file logger.
+- **Plugins:** Copy, Move and Delete plugins, plus a documented example plugin template.
+- **Tests:** about 130 GoogleTest cases, including RapidCheck property-based tests. GitHub Actions runs CI on Linux.
 
-### Core Components
+### Not yet implemented
 
-- **File System Layer** (`file_manager/core/file_system.cpp`)
-    - File and directory operations (create, copy, move, delete)
-    - Path validation and file metadata retrieval
-    - Cross-platform filesystem abstraction
+Keyboard shortcuts · editable address bar / breadcrumbs · search and filter · tabs and split view · bookmarks · drive and volume detection · per-file-type icons · undo/redo · progress and cancellation for long operations · conflict handling (keep both / replace / skip) · trash · plugin actions in the UI · dark mode and density switching · packaging for any platform.
 
-- **Plugin System** (`file_manager/core/plugin_manager.cpp`)
-    - Dynamic plugin loading from shared libraries (.dll/.so)
-    - Plugin lifecycle management
-    - Operation execution framework
+See the [Phased Roadmap](CodeBaseAnalysis.md#7-phased-roadmap) for the plan.
 
-- **GUI Layer** (`file_manager/gui/`)
-    - Qt-based main window with file tree view
-    - Menu and toolbar integration
-    - Status bar for user feedback
+---
 
-- **Utilities** (`file_manager/utilities/`)
-    - Error handling and custom exceptions
-    - Thread-safe logging system
-    - Result wrapper for safe operations
-
-## Building the Project
+## Building
 
 ### Prerequisites
 
-- **Qt 5.15+** or **Qt 6.0+**
-- **CMake 3.16+**
-- **C++17 compatible compiler**
-    - GCC 7+
-    - Clang 6+
-    - MSVC 2019+
+- **Qt 6** (Widgets and Test modules). Qt 5 is **not** supported, because `CMakeLists.txt` requires `Qt6`.
+- **CMake 3.16+** (3.18+ recommended for test discovery)
+- **A C++17 compiler:** GCC 9+, Clang 10+ or MSVC 2019+
+- **Network access on first configure.** GoogleTest v1.14.0 and RapidCheck are downloaded with `FetchContent`.
 
-### Build Instructions
+On Ubuntu 22.04 (matches CI):
 
 ```bash
-# Clone the repository
-git clone https://github.com/Abhi0808raj/Linux_File_Manager
-cd file-manager
+sudo apt-get install -y qt6-base-dev qt6-base-private-dev libgl1-mesa-dev cmake ninja-build git
+```
 
-# Create build directory
-mkdir build
+### Build and run
+
+```bash
+git clone https://github.com/Abhi0808raj/Linux_File_Manager.git
+cd Linux_File_Manager
+
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build --parallel
+
+./build/bin/file_manager
+```
+
+Plugins are built to `build/plugins/` (`libcopy_plugin.so`, `libmove_plugin.so`, `libdelete_plugin.so`, `libexample_plugin.so`).
+
+### Running tests
+
+```bash
 cd build
-
-# Configure with CMake
-cmake ..
-
-# Build the project
-make -j$(nproc)  # Linux/macOS
-# or
-cmake --build . --config Release  # Windows
+QT_QPA_PLATFORM=offscreen ctest --output-on-failure --parallel 4
 ```
 
-### Running the Application
+| Target | Scope |
+|---|---|
+| `test_filesystem`, `test_error_handler`, `test_logger`, `test_plugin_manager` | Core and utility unit tests |
+| `test_file_view` | FileView navigation, view mode and history (unit + property-based) |
+| `test_clipboard_manager`, `test_context_menu_action_state`, `test_cut_state_proxy_model`, `test_properties_dialog` | Context-menu building blocks |
+| `test_file_view_integration` | Signal wiring between MainWindow and FileView |
+| `test_context_menu_integration` | End-to-end right-click menu behaviour |
+| `test_copy_plugin_integration` | Loads `copy_plugin` and checks that a file is copied on disk |
 
-```bash
-# From build directory
-./bin/file_manager
+The older standalone suites under `tests/*_Test/` are built only when you pass a flag such as `-DTEST_FILE_SYSTEM_ONLY=ON`.
+
+---
+
+## Architecture
+
+```
+app/main.cpp ─► MainWindow  (toolbar, sidebar, status bar; thin host)
+                   └─► FileView  (model, table/list views, history, context menu)
+                         ├─► ClipboardManager · CutStateProxyModel · ContextMenuActionState
+                         ├─► PropertiesDialog
+                         └─► FileSystem  (std::filesystem wrapper)
+                                └─► ErrorHandler ─► Logger
+
+PluginManager ─► IFileManagerPlugin (.so/.dll)   ← built and tested, not yet used by the GUI
 ```
 
-## Plugin Development
+- **Core** (`file_manager/core/`): `FileSystem` is a static wrapper over `std::filesystem` that uses `std::error_code` and `std::optional`. `PluginManager` handles `dlopen`/`LoadLibraryW` loading, lifetime and name lookup.
+- **GUI** (`file_manager/gui/`):
+  - `MainWindow` connects toolbar and sidebar actions to `FileView`.
+  - `FileView` is a self-contained browsing widget.
+  - The helper classes are kept small and Qt-light so they can be unit-tested on their own.
+- **Utilities** (`file_manager/utilities/`): `ErrorHandler` is a singleton providing typed exceptions, `Result<T>`, `safeExecute` and the `FM_*` macros. `Logger` is a mutex-guarded log file in `QStandardPaths::AppDataLocation`.
 
-### Creating a Plugin
+### Project structure
 
-1. **Inherit from IFileManagerPlugin**:
-
-```cpp
-#include <core/plugin_interface.hpp>
-
-class MyPlugin : public IFileManagerPlugin {
-public:
-    std::string name() const override { return "My Plugin"; }
-    std::string version() const override { return "1.0"; }
-    std::string description() const override { return "Description"; }
-    std::vector<std::string> operations() const override { return {"my_op"}; }
-    
-    bool execute(const std::string& operation, 
-                const std::vector<std::string>& args) override {
-        // Implementation
-        return true;
-    }
-};
+```
+.
+├── app/main.cpp                     # Entry point (QApplication, stylesheet)
+├── include/                         # Headers
+│   ├── core/                        # file_system, plugin_interface, plugin_manager
+│   ├── gui/                         # main_window, file_view, clipboard_manager,
+│   │                                # context_menu_action_state, cut_state_proxy_model,
+│   │                                # properties_dialog
+│   └── utilities/                   # error_handler, logger
+├── file_manager/                    # Sources (mirror include/)
+│   ├── core/
+│   ├── gui/                         # …plus mainwindow.ui
+│   └── utilities/
+├── plugins/
+│   ├── basic_operations/            # copy / move / delete plugins + metadata.json
+│   └── example_plugin/              # Template plugin ("file_info" operation)
+├── resources/                       # stylesheet.qss, icons/*.svg, resources.qrc
+├── tests/
+│   ├── unit/                        # GoogleTest + RapidCheck unit/property tests
+│   ├── integration/                 # GUI and plugin integration tests
+│   └── *_Test/                      # Legacy flag-gated suites
+├── docs/design/                     # PRD, design system, tokens, HTML preview, Figma builder
+├── cmake/PluginConfig.cmake         # Plugin output dir + add_plugin() macro
+├── .github/workflows/ci.yml         # Linux build + ctest
+├── CodeBaseAnalysis.md              # Audit and phased roadmap
+└── HANDOFF.md                       # Current status and next steps
 ```
 
-2. **Export the factory function**:
+---
 
-```cpp
-extern "C" IFileManagerPlugin* create_plugin() {
-    return new MyPlugin();
-}
-```
-
-3. **Build as shared library**:
-
-```cmake
-add_library(my_plugin SHARED src/my_plugin.cpp)
-target_include_directories(my_plugin PRIVATE ${PROJECT_SOURCE_DIR}/include)
-target_link_libraries(my_plugin PRIVATE file_manager_core)
-```
-
-### Available Plugins
-
-The project includes several built-in plugins:
-
-- **Copy Plugin** - File and directory copying
-- **Move Plugin** - File and directory moving/renaming
-- **Delete Plugin** - File and directory deletion
-- **Example Plugin** - Template for plugin development
-
-## File System Operations
-
-### Basic Operations
+## Using the core API
 
 ```cpp
 #include <core/file_system.hpp>
 
-// Check if file exists
-bool exists = FileSystem::exists("/path/to/file");
+FileSystem::copy("/src/dir", "/dst/dir", /*overwrite=*/false);  // recursive
+FileSystem::move("/old/path", "/new/path");                     // rename; same filesystem only
+FileSystem::remove("/path");                                    // recursive, permanent
+FileSystem::createDirectory("/a/b/c");                          // creates parents
 
-// Copy file
-bool success = FileSystem::copy("/source", "/destination", true);
-
-// Move file
-bool success = FileSystem::move("/old/path", "/new/path");
-
-// Delete file/directory
-bool success = FileSystem::remove("/path/to/delete");
-
-// Read file contents
-auto content = FileSystem::readFile("/path/to/file");
-if (content) {
-    std::cout << *content << std::endl;
-}
+if (auto size = FileSystem::fileSize("/path/file")) { /* *size bytes */ }
+if (auto text = FileSystem::readFile("/path/file")) { /* *text */ }
 ```
-
-### Directory Operations
-
-```cpp
-// List directory contents
-auto entries = FileSystem::listDirectory("/path/to/directory");
-for (const auto& entry : entries) {
-    std::cout << entry.path() << std::endl;
-}
-
-// Create directory
-bool success = FileSystem::createDirectory("/new/directory");
-
-// Get file size
-auto size = FileSystem::fileSize("/path/to/file");
-if (size) {
-    std::cout << "File size: " << *size << " bytes" << std::endl;
-}
-```
-
-## Error Handling
-
-The project uses a comprehensive error handling system:
-
-### Exception Types
-
-- `FileManagerException` - Base exception class
-- `FileSystemException` - File system related errors
-- `PluginException` - Plugin loading/execution errors
-- `GuiException` - GUI related errors
-
-### Error Handling Macros
 
 ```cpp
 #include <utilities/error_handler.hpp>
 
-// Assertions
-FM_ASSERT(condition, "Error message");
-FM_REQUIRE(condition, "Requirement failed");
+FM_INFO("Loaded ", count, " entries");
+FM_WARNING("Slow operation");
+FM_ERROR("Copy failed: ", ec.message());
 
-// Logging
-FM_INFO("Information message");
-FM_WARNING("Warning message");
-FM_ERROR("Error message");
-FM_CRITICAL("Critical error");
-
-// Throwing exceptions
-FM_THROW("General error");
-FM_THROW_FS("Filesystem error");
-FM_THROW_PLUGIN("Plugin error");
+auto result = ErrorHandler::safeExecute([] { return riskyOperation(); }, "risky op");
+if (result.isSuccess()) use(result.value());
+else                    report(result.errorMessage());
 ```
 
-### Safe Execution
+Exception types: `FileManagerException`, `FileSystemException`, `PluginException`, `GuiException`.
+
+---
+
+## Plugin development
+
+1. Implement `IFileManagerPlugin` (in `include/core/plugin_interface.hpp`):
 
 ```cpp
-auto result = ErrorHandler::safeExecute([]() {
-    return riskyOperation();
-}, "Operation description");
+class MyPlugin : public IFileManagerPlugin {
+public:
+    std::string name() const override        { return "My Plugin"; }
+    std::string version() const override     { return "1.0.0"; }
+    std::string description() const override { return "Does something useful"; }
+    std::vector<std::string> operations() const override { return {"my_op"}; }
+    bool execute(const std::string& op, const std::vector<std::string>& args) override;
+};
 
-if (result.isSuccess()) {
-    auto value = result.value();
-    // Use value
-} else {
-    std::cout << "Error: " << result.errorMessage() << std::endl;
-}
+extern "C" IFileManagerPlugin* create_plugin() { return new MyPlugin(); }
 ```
 
-## Project Structure
+2. Build it as a `SHARED` library whose output goes to `${CMAKE_BINARY_DIR}/plugins`. Copy `plugins/example_plugin/CMakeLists.txt` as the starting point. (`cmake/PluginConfig.cmake` also defines an `add_plugin()` macro, but the bundled plugins don't use it yet.)
 
-```
-file_manager/
-│
-├── structure/
-│   └── structure.txt
-│
-├── include/                              # All public/project headers
-│   ├── core/
-│   │   ├── file_system.hpp
-│   │   ├── plugin_interface.hpp
-│   │   └── plugin_manager.hpp
-│   │
-│   ├── gui/
-│   │   ├── main_window.hpp
-│   │   └── file_view.hpp
-│   │
-│   └── utilities/
-│       ├── logger.hpp
-│       └── error_handler.hpp
-│
-├── file_manager/                         # Core application code (sources only)
-│   ├── core/
-│   │   ├── file_system.cpp
-│   │   ├── plugin_manager.cpp
-│   │
-│   ├── gui/
-│   │   ├── main_window.cpp
-│   │   └── file_view.cpp
-│   │
-│   └── utilities/
-│       ├── logger.cpp
-│       └── error_handler.cpp
-│
-├── plugins/
-│   ├── basic_operations/
-│   │   ├── include/
-│   │   │   ├── copy_plugin.hpp
-│   │   │   ├── delete_plugin.hpp
-│   │   │   └── move_plugin.hpp
-│   │   ├── src/
-│   │   │   ├── copy_plugin.cpp
-│   │   │   ├── delete_plugin.cpp
-│   │   │   └── move_plugin.cpp
-│   │   ├── metadata.json
-│   │   └── CMakeLists.txt
-│   │
-│   └── example_plugin/
-│       ├── include/
-│       │   └── example_plugin.hpp
-│       ├── src/
-│       │   └── example_plugin.cpp
-│       ├── metadata.json
-│       └── CMakeLists.txt
-├── app/
-│   └── main.cpp
-│
-├── resources/
-│   └── icons/
-│
-├── tests/
-│   ├── Error_Handler_Test/
-│   │   ├── CMakeLists.txt
-│   │   └── error_handler_test.cpp
-│   ├── File_system_Test/
-│   │   ├── CMakeLists.txt
-│   │   └── test_file_system_only.cpp
-│   ├── Logger_Test/
-│   │   ├── CMakeLists.txt
-│   │   └── test_logger.cpp
-│   ├── Plugin_Manager_Test/
-│        ├── CMakeLists.txt
-│        └── test_plugin_manager.cpp
-│
-├── CMakeLists.txt
-│
-└── cmake/
-    └── PluginConfig.cmake
-
-```
-
-## Configuration
-
-### Plugin Directory
-
-By default, plugins are loaded from the `plugins/` directory. This can be configured programmatically:
+3. Load it:
 
 ```cpp
-PluginManager manager;
-manager.loadPlugins("/custom/plugin/path");
+PluginManager pm;
+pm.loadPlugins("build/plugins");
+if (auto* p = pm.getPluginByName("My Plugin")) p->execute("my_op", {"/some/file"});
 ```
 
-### Logging
+> The plugin ABI has no version check yet, `metadata.json` is not read at load time, and the GUI does not load plugins. All three are planned for Phase 3. Native plugins run with the application's full permissions.
 
-Logging is configured through the `Logger` class:
-
-```cpp
-Logger logger("custom_log.txt");
-logger.log(ErrorSeverity::INFO, "Custom message");
-```
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests for new functionality
-5. Submit a pull request
-
-### Code Style
-
-- Follow C++17 best practices
-- Use RAII for resource management
-- Prefer const correctness
-- Use meaningful variable names
-- Add comprehensive comments
-
-## License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## Dependencies
-
-- **Qt** - GUI framework
-- **C++17 Standard Library** - Core functionality
-- **CMake** - Build system
-- **Platform-specific libraries**:
-    - Windows: `windows.h` for plugin loading
-    - Linux/macOS: `dlfcn.h` for plugin loading
+---
 
 ## Troubleshooting
 
-### Plugin Loading Issues
+- **`Could not find a package configuration file provided by "Qt6"`:** install Qt 6 and point CMake at it, for example `-DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/gcc_64`.
+- **The first configure is slow or fails offline:** GoogleTest and RapidCheck are downloaded during configure, so network access is needed once.
+- **GUI tests fail on a headless machine:** set `QT_QPA_PLATFORM=offscreen`.
+- **Logs:** `file_manager.log`, written to `QStandardPaths::AppDataLocation`. On Linux that is usually `~/.local/share/Abhi0808raj/File Manager/`.
 
-1. Ensure plugins are in the correct directory
-2. Check that plugins export the `create_plugin()` function
-3. Verify plugin dependencies are satisfied
-4. Check error logs for specific loading failures
+---
 
-### Build Issues
+## Contributing
 
-1. Ensure Qt is properly installed and configured
-2. Check CMake version compatibility
-3. Verify C++17 compiler support
-4. Check for missing dependencies
+1. Create a feature branch from `main`.
+2. Add tests next to the existing ones in `tests/unit` or `tests/integration`.
+3. Make sure `ctest` passes and CI is green.
+4. Open a pull request.
 
-### Runtime Issues
+For UI work, match the Figma components and `docs/design/tokens.json`. Use C++17 and RAII, keep `const` correctness, and route errors through `FM_*` macros rather than `std::cerr`.
 
-1. Check log files for error messages
-2. Verify file permissions
-3. Ensure plugins are compatible with the current version
-4. Check for system-specific path issues
+## License
 
-## Future Enhancements
-
-- Network file operations
-- Archive handling (ZIP, TAR)
-- File preview capabilities
-- Advanced search functionality
-- Bookmarks and favorites
-- Multi-tab interface
-- Theme support
+No `LICENSE` file has been added yet. A license still needs to be chosen before the first public release.

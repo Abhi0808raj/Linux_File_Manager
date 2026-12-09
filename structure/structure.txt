@@ -1,76 +1,77 @@
-file_manager/
+Linux_File_Manager/            (tracked source tree as of 9392fea, 2026-12-09)
 │
-├── structure/
-│   └── structure.txt
+├── app/
+│   └── main.cpp                         # QApplication entry point, loads :/stylesheet.qss
 │
-├── include/                              # All public/project headers
+├── include/                             # Headers
 │   ├── core/
 │   │   ├── file_system.hpp
-│   │   ├── plugin_interface.hpp
+│   │   ├── plugin_interface.hpp         # IFileManagerPlugin ABI + create_plugin()
 │   │   └── plugin_manager.hpp
-│   │
 │   ├── gui/
 │   │   ├── main_window.hpp
-│   │   └── file_view.hpp
-│   │
+│   │   ├── file_view.hpp
+│   │   ├── clipboard_manager.hpp
+│   │   ├── context_menu_action_state.hpp
+│   │   ├── cut_state_proxy_model.hpp
+│   │   └── properties_dialog.hpp
 │   └── utilities/
-│       ├── logger.hpp
-│       └── error_handler.hpp
+│       ├── error_handler.hpp
+│       └── logger.hpp
 │
-├── file_manager/                         # Core application code (sources only)
+├── file_manager/                        # Sources (mirror include/)
 │   ├── core/
 │   │   ├── file_system.cpp
-│   │   ├── plugin_manager.cpp
-│   │
+│   │   └── plugin_manager.cpp
 │   ├── gui/
+│   │   ├── mainwindow.ui
 │   │   ├── main_window.cpp
-│   │   └── file_view.cpp
-│   │
+│   │   ├── file_view.cpp
+│   │   ├── clipboard_manager.cpp
+│   │   ├── context_menu_action_state.cpp
+│   │   ├── cut_state_proxy_model.cpp
+│   │   └── properties_dialog.cpp
 │   └── utilities/
-│       ├── logger.cpp
-│       └── error_handler.cpp
+│       ├── error_handler.cpp
+│       └── logger.cpp
 │
 ├── plugins/
-│   ├── basic_operations/
-│   │   ├── include/
-│   │   │   ├── copy_plugin.hpp
-│   │   │   ├── delete_plugin.hpp
-│   │   │   └── move_plugin.hpp
-│   │   ├── src/
-│   │   │   ├── copy_plugin.cpp
-│   │   │   ├── delete_plugin.cpp
-│   │   │   └── move_plugin.cpp
+│   ├── basic_operations/                # copy_plugin, move_plugin, delete_plugin
+│   │   ├── include/{copy,move,delete}_plugin.hpp
+│   │   ├── src/{copy,move,delete}_plugin.cpp
 │   │   ├── metadata.json
 │   │   └── CMakeLists.txt
-│   │
-│   └── example_plugin/
-│       ├── include/
-│       │   └── example_plugin.hpp
-│       ├── src/
-│       │   └── example_plugin.cpp
+│   └── example_plugin/                  # "file_info" template plugin
+│       ├── include/example_plugin.hpp
+│       ├── src/example_plugin.cpp
 │       ├── metadata.json
 │       └── CMakeLists.txt
-├── app/
-│   └── main.cpp
 │
 ├── resources/
-│   └── icons/
+│   ├── icons/                           # arrow_back/forward/upward, article, folder, refresh, search (.svg)
+│   ├── resources.qrc
+│   └── stylesheet.qss
 │
 ├── tests/
-│   ├── Error_Handler_Test/
-│   │   ├── CMakeLists.txt
-│   │   └── error_handler_test.cpp
-│   ├── File_system_Test/
-│   │   ├── CMakeLists.txt
-│   │   └── test_file_system_only.cpp
-│   ├── Logger_Test/
-│   │   ├── CMakeLists.txt
-│   │   └── test_logger.cpp
-│   ├── Plugin_Manager_Test/
-│        ├── CMakeLists.txt
-│        └── test_plugin_manager.cpp
+│   ├── CMakeLists.txt                   # FetchContent: GoogleTest v1.14.0, RapidCheck
+│   ├── unit/                            # test_file_system, test_error_handler, test_logger,
+│   │                                    # test_plugin_manager, test_file_view, test_clipboard_manager,
+│   │                                    # test_context_menu_action_state, test_cut_state_proxy_model,
+│   │                                    # test_properties_dialog
+│   ├── integration/                     # test_copy_plugin, test_file_view_integration,
+│   │                                    # test_context_menu_integration
+│   └── {Error_Handler,File_system,Logger,Plugin_Manager}_Test/   # legacy, -DTEST_*_ONLY=ON
 │
+├── docs/design/                         # Design system v0.1 (mirrors Figma file qNyVuZx39G2xR9wX65e380)
+│   ├── README.md · PRD.md · design-system.md · process.md · validation.md
+│   ├── tokens.json · contrast-report.json · figma-state.json · figma-validation.json
+│   ├── index.html                       # interactive preview (sample data)
+│   └── figma-builder/                   # Figma dev-plugin: code.js, manifest.json, README.md
+│
+├── cmake/PluginConfig.cmake
+├── .github/workflows/ci.yml             # Ubuntu 22.04 build + ctest
+├── structure/structure.txt              # this file
 ├── CMakeLists.txt
-│
-└── cmake/
-    └── PluginConfig.cmake
+├── README.md
+├── CodeBaseAnalysis.md
+└── HANDOFF.md
