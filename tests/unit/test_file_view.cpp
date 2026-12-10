@@ -75,21 +75,29 @@ TEST_F(FileViewTest, CurrentPathIsEmptyBeforeFirstNavigation) {
 }
 
 // ---------------------------------------------------------------------------
-// Test: tableView_ column widths and sort order match design spec (Req 8.1)
+// Test: tableView_ columns match the Figma workspace (FM / File row).
 //   Access via QWidget::findChild<QTableView*>().
-//   Expected widths: Name=200, Size=80, Type=80, Date Modified=150.
-//   Expected sort: column 0, Qt::AscendingOrder.
+//   Visual order: Name, Kind, Modified, Size. Logical columns stay the
+//   QFileSystemModel's (0 Name, 1 Size, 2 Type/Kind, 3 Date Modified).
+//   Widths = design text width + row padding:
+//     Name     8 + 12 + 24 icon + 8 + 270 + 8 = 330
+//     Kind     104 + 8 = 112
+//     Modified 166 + 8 = 174
+//   Size is the last visual column and stretches.
 // ---------------------------------------------------------------------------
 TEST_F(FileViewTest, TableViewColumnWidthsMatchDesignSpec) {
     auto* tableView = view_.findChild<QTableView*>();
     ASSERT_NE(tableView, nullptr) << "No QTableView child found in FileView";
 
-    // Column widths — test the columns that were explicitly configured.
-    // Column 3 (Date Modified) is stretched via setStretchLastSection(true),
-    // so we only test columns 0–2 whose widths are fixed by setColumnWidth().
-    EXPECT_EQ(tableView->columnWidth(0), 200) << "Name column width should be 200";
-    EXPECT_EQ(tableView->columnWidth(1), 80)  << "Size column width should be 80";
-    EXPECT_EQ(tableView->columnWidth(2), 80)  << "Type column width should be 80";
+    auto* header = tableView->horizontalHeader();
+    EXPECT_EQ(header->logicalIndex(0), 0) << "Name should be the first column";
+    EXPECT_EQ(header->logicalIndex(1), 2) << "Kind should be the second column";
+    EXPECT_EQ(header->logicalIndex(2), 3) << "Modified should be the third column";
+    EXPECT_EQ(header->logicalIndex(3), 1) << "Size should be the last column";
+
+    EXPECT_EQ(tableView->columnWidth(0), 330) << "Name column width";
+    EXPECT_EQ(tableView->columnWidth(2), 112) << "Kind column width";
+    EXPECT_EQ(tableView->columnWidth(3), 174) << "Modified column width";
 }
 
 TEST_F(FileViewTest, TableViewSortOrderMatchesDesignSpec) {

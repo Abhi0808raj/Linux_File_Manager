@@ -15,7 +15,11 @@
 
 #include "core/file_system.hpp"
 #include "gui/context_menu_action_state.hpp"
+#include "gui/file_header_view.hpp"
+#include "gui/file_row_delegate.hpp"
 #include "gui/properties_dialog.hpp"
+#include "gui/theme.hpp"
+#include "gui/workspace_layout.hpp"
 
 FileView::FileView(QWidget* parent)
     : QWidget(parent)
@@ -47,20 +51,39 @@ FileView::FileView(QWidget* parent)
     layout->addWidget(stack_);
     setLayout(layout);
 
-    // --- QTableView configuration ---
-    tableView_->setAlternatingRowColors(true);
+    // --- QTableView configuration (FM / File row list) ---
+    tableView_->setObjectName(QStringLiteral("fileTable"));
+    tableView_->setHorizontalHeader(new FileHeaderView(tableView_));
+    tableView_->setItemDelegate(new FileRowDelegate(tableView_, {
+        [this](const QModelIndex& idx) { return model_->fileInfo(proxy_->mapToSource(idx)); },
+        [](const QModelIndex& idx) { return idx.data(CutStateProxyModel::IsCutRole).toBool(); },
+    }));
+    tableView_->setFrameShape(QFrame::NoFrame);
+    tableView_->setShowGrid(false);
+    tableView_->setWordWrap(false);
+    tableView_->setAlternatingRowColors(false);
     tableView_->setSelectionBehavior(QAbstractItemView::SelectRows);
     tableView_->setSortingEnabled(true);
     tableView_->verticalHeader()->setVisible(false);
     tableView_->horizontalHeader()->setStretchLastSection(true);
-    tableView_->setColumnWidth(0, 200);  // Name
-    tableView_->setColumnWidth(1, 80);   // Size
-    tableView_->setColumnWidth(2, 80);   // Type
-    tableView_->setColumnWidth(3, 150);  // Date Modified
+    // Design column order: Name, Kind, Modified, Size. Only the visual order
+    // changes; logical columns stay QFileSystemModel's (0 Name, 1 Size,
+    // 2 Type, 3 Date Modified), so sorting and tests by column number work.
+    QHeaderView* header = tableView_->horizontalHeader();
+    header->moveSection(header->visualIndex(2), 1);  // Kind after Name
+    header->moveSection(header->visualIndex(3), 2);  // Modified after Kind
     tableView_->sortByColumn(0, Qt::AscendingOrder);
 
     // --- QListView configuration ---
     listView_->setViewMode(QListView::ListMode);
+
+    // --- Density (row height) from the theme ---
+    applyThemeMetrics();
+    connect(&Theme::instance(), &Theme::changed, this, &FileView::applyThemeMetrics);
+
+    // --- Selection summary for the status line ---
+    connect(tableView_->selectionModel(), &QItemSelectionModel::selectionChanged,
+            this, &FileView::emitSelectionSummary);
 
     // --- Default state ---
     viewMode_     = ViewMode::Table;
@@ -583,4 +606,45 @@ void FileView::updateActionStates()
     actDelete_->setEnabled(state.del);
     actNewFolder_->setEnabled(state.newFolder);
     actProperties_->setEnabled(state.properties);
+}
+
+void FileView::applyThemeMetrics()
+{
+    // QTableView rows are sized by the vertical header, not by ::item QSS.
+    QHeaderView* rows = tableView_->verticalHeader();
+    const int rowHeight = Theme::instance().metrics().rowHeight;
+    rows->setMinimumSectionSize(rowHeight);
+    rows->setDefaultSectionSize(rowHeight);
+    rows->setSectionResizeMode(QHeaderView::Fixed);
+
+    // Column widths follow the design's text widths plus row padding.
+    for (int column = 0; column < model_->columnCount(); ++column)
+        tableView_->setColumnWidth(column, FileRowDelegate::columnWidth(column));
+    QHeaderView* header = tableView_->horizontalHeader();
+    header->setFixedHeight(header->sizeHint().height());
+    const int icon = WorkspaceLayout::kNavIconSize;
+    tableView_->setIconSize(QSize(icon, icon));
+}
+
+int FileView::itemCount() const
+{
+    const QModelIndex root = model_->index(currentPath());
+    return root.isValid() ? model_->rowCount(root) : 0;
+}
+
+void FileView::showActionsMenu(const QPoint& globalPos)
+{
+    updateActionStates();
+    contextMenu_->exec(globalPos);
+}
+
+void FileView::emitSelectionSummary()
+{
+    const QModelIndexList rows = tableView_->selectionModel()->selectedRows(0);
+    qint64 bytes = 0;
+    for (const QModelIndex& row : rows) {
+        const QModelIndex src = proxy_->mapToSource(row);
+        if (!model_->isDir(src)) bytes += model_->size(src);
+    }
+    emit selectionSummaryChanged(rows.size(), bytes);
 }

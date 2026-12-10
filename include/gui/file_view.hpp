@@ -49,6 +49,13 @@ public:
     // clipboard. Shared by the context menu and MainWindow's File menu.
     ContextMenuActionState currentActionState() const;
 
+    // Number of entries in the current folder (as loaded so far).
+    int itemCount() const;
+
+    // Shows the file action menu (the same one as right-click) for the
+    // current selection at globalPos. Used by the "Actions" button.
+    void showActionsMenu(const QPoint& globalPos);
+
 public slots:
     void goBack();
     void goForward();
@@ -68,6 +75,9 @@ signals:
     void canGoBackChanged(bool canGo);
     void canGoForwardChanged(bool canGo);
     void canGoUpChanged(bool canGo);
+    // Selection changed: number of selected entries and the total size of
+    // the selected files (folders count as 0 bytes).
+    void selectionSummaryChanged(int count, qint64 bytes);
 
 private:
     QFileSystemModel* model_     = nullptr;  // owned
@@ -114,6 +124,9 @@ private:
     QAbstractItemView* activeView() const;
     void resolveSelectionForContextMenu(const QPoint& pos);
     void updateActionStates();
+    // Row height and column widths from the theme; re-run when it changes.
+    void applyThemeMetrics();
+    void emitSelectionSummary();
 
     // --- Context-menu state (Req 12.1) ---
     ClipboardManager    clipboard_;
