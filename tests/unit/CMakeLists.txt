@@ -89,3 +89,8 @@ target_link_libraries(test_theme
         Qt6::Test
 )
 gtest_discover_tests(test_theme)
+
+# FileFormat: sizes, dates, kinds and status text from the workspace design
+add_executable(test_file_format test_file_format.cpp)
+target_link_libraries(test_file_format PRIVATE file_manager_core GTest::gtest_main)
+gtest_discover_tests(test_file_format)
