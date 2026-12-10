@@ -1,0 +1,412 @@
+/*
+ * Application stylesheet TEMPLATE.
+ *
+ * Theme (include/gui/theme.hpp) fills every double-brace placeholder from
+ * docs/design/tokens.json for the current mode (Light/Dark) and density
+ * (Comfortable/Compact), then applies the result with setStyleSheet().
+ *
+ * Rules:
+ *   - No literal colors here. Use color roles, optionally with a state
+ *     layer suffix such as |hover or |disabledContent.
+ *   - Lengths come from the space, radius, density, focus and selection
+ *     tokens. 1px hairline borders are the only bare length.
+ *   - Base text and window colors come from the QPalette Theme builds, so
+ *     disabled text keeps working. Do not add a QWidget { color } rule.
+ *   - Rows, tabs and sidebar items are painted in C++ (they need a
+ *     leading selection bar QSS cannot draw); see item_painting.hpp.
+ */
+
+/* ---------- Window ---------- */
+
+QMainWindow,
+QDialog,
+QWidget#workspace {
+    background-color: {{color.surface}};
+}
+
+QToolTip {
+    background-color: {{color.inverse-surface}};
+    color: {{color.inverse-on-surface}};
+    border: none;
+    border-radius: {{radius.small}};
+    padding: {{space.4}} {{space.8}};
+}
+
+/* ---------- Text styles (property textStyle) ---------- */
+
+QLabel[textStyle="title"] {
+    color: {{color.on-surface}};
+    font-size: {{type.Title.size}};
+    font-weight: {{type.Title.weight}};
+}
+
+QLabel[textStyle="subtitle"] {
+    color: {{color.on-surface}};
+    font-size: {{type.Subtitle.size}};
+    font-weight: {{type.Subtitle.weight}};
+}
+
+QLabel[textStyle="label"] {
+    color: {{color.on-surface}};
+    font-size: {{type.Label.size}};
+    font-weight: {{type.Label.weight}};
+}
+
+QLabel[textStyle="caption"] {
+    color: {{color.on-surface-variant}};
+    font-size: {{type.Caption.size}};
+    font-weight: {{type.Caption.weight}};
+}
+
+/* ---------- Buttons (property variant) ---------- */
+/* FM / Button / Filled is the default QPushButton look. */
+
+QPushButton {
+    background-color: {{color.primary}};
+    color: {{color.on-primary}};
+    border: none;
+    border-radius: {{radius.pill}};
+    padding: 0px {{space.16}};
+    min-height: {{density.controlHeight}};
+    max-height: {{density.controlHeight}};
+    min-width: {{space.64}};
+    font-size: {{type.Label.size}};
+    font-weight: {{type.Label.weight}};
+}
+
+QPushButton:hover {
+    background-color: {{color.primary-hover}};
+}
+
+QPushButton:pressed {
+    background-color: {{color.primary-pressed}};
+}
+
+QPushButton:focus {
+    border: {{focus.ringWidth}} solid {{color.on-primary-container}};
+}
+
+QPushButton:disabled {
+    background-color: {{color.on-surface|disabledContainer}};
+    color: {{color.on-surface|disabledContent}};
+}
+
+/* FM / Button / Outlined: 1 px outline, primary state layer */
+QPushButton[variant="outlined"] {
+    background-color: transparent;
+    color: {{color.primary}};
+    border: 1px solid {{color.outline}};
+}
+
+QPushButton[variant="outlined"]:hover {
+    background-color: {{color.primary|hover}};
+}
+
+QPushButton[variant="outlined"]:pressed {
+    background-color: {{color.primary|pressed}};
+}
+
+QPushButton[variant="outlined"]:focus {
+    border: {{focus.ringWidth}} solid {{focus.ringColor}};
+}
+
+QPushButton[variant="outlined"]:disabled {
+    background-color: transparent;
+    border-color: {{color.on-surface|disabledContainer}};
+    color: {{color.on-surface|disabledContent}};
+}
+
+/* FM / Button / Text: no container except the state layer */
+QPushButton[variant="text"] {
+    background-color: transparent;
+    color: {{color.primary}};
+    border: none;
+    padding: 0px {{space.8}};
+}
+
+QPushButton[variant="text"]:hover {
+    background-color: {{color.primary|hover}};
+}
+
+QPushButton[variant="text"]:pressed {
+    background-color: {{color.primary|pressed}};
+}
+
+QPushButton[variant="text"]:focus {
+    border: {{focus.ringWidth}} solid {{focus.ringColor}};
+}
+
+QPushButton[variant="text"]:disabled {
+    background-color: transparent;
+    color: {{color.on-surface|disabledContent}};
+}
+
+/* Breadcrumb segment: plain text link */
+QPushButton[variant="crumb"] {
+    background-color: transparent;
+    color: {{color.on-surface-variant}};
+    border: none;
+    border-radius: {{radius.small}};
+    padding: 0px {{space.2}};
+    min-width: 0px;
+    min-height: 0px;
+    font-size: {{type.Body.size}};
+    font-weight: {{type.Body.weight}};
+}
+
+QPushButton[variant="crumb"]:hover {
+    background-color: {{color.on-surface|hover}};
+    color: {{color.on-surface}};
+}
+
+QPushButton[variant="crumb"]:focus {
+    border: {{focus.ringWidth}} solid {{focus.ringColor}};
+}
+
+/* Icon-only buttons (Back / Forward / Up) */
+QToolButton[variant="icon"] {
+    background-color: transparent;
+    border: none;
+    border-radius: {{radius.pill}};
+    padding: 0px;
+}
+
+QToolButton[variant="icon"]:hover {
+    background-color: {{color.on-surface|hover}};
+}
+
+QToolButton[variant="icon"]:pressed {
+    background-color: {{color.on-surface|pressed}};
+}
+
+QToolButton[variant="icon"]:focus {
+    border: {{focus.ringWidth}} solid {{focus.ringColor}};
+}
+
+/* ---------- Menus ---------- */
+
+QMenuBar {
+    background-color: {{color.surface}};
+    border-bottom: 1px solid {{color.outline-variant}};
+    padding: {{space.4}};
+}
+
+QMenuBar::item {
+    background-color: transparent;
+    padding: {{space.8}} {{space.12}};
+    border-radius: {{radius.small}};
+}
+
+QMenuBar::item:selected {
+    background-color: {{color.on-surface|hover}};
+}
+
+QMenuBar::item:pressed {
+    background-color: {{color.on-surface|pressed}};
+}
+
+QMenu {
+    background-color: {{color.surface-container}};
+    border: 1px solid {{color.outline-variant}};
+    border-radius: {{radius.medium}};
+    padding: {{space.4}};
+}
+
+QMenu::item {
+    padding: {{space.8}} {{space.16}};
+    border-radius: {{radius.small}};
+    color: {{color.on-surface}};
+}
+
+QMenu::item:selected {
+    background-color: {{color.on-surface|hover}};
+}
+
+QMenu::item:disabled {
+    color: {{color.on-surface|disabledContent}};
+}
+
+QMenu::separator {
+    height: 1px;
+    background-color: {{color.outline-variant}};
+    margin: {{space.4}} {{space.8}};
+}
+
+/* ---------- Places sidebar ---------- */
+
+QFrame#placesPanel {
+    background-color: {{color.surface-container}};
+    border: none;
+    border-radius: {{radius.panel}};
+}
+
+QListWidget[role="places"] {
+    background-color: transparent;
+    border: none;
+    outline: none;
+}
+
+QFrame[role="separator"] {
+    background-color: {{color.outline-variant}};
+    border: none;
+}
+
+/* ---------- Search field and breadcrumb ---------- */
+
+QFrame#searchField {
+    background-color: {{color.surface-container}};
+    border: 1px solid {{color.outline}};
+    border-radius: {{radius.medium}};
+}
+
+QFrame#searchField[focused="true"] {
+    border: {{focus.ringWidth}} solid {{focus.ringColor}};
+}
+
+QFrame#breadcrumb {
+    background-color: {{color.surface-container}};
+    border: 1px solid {{color.outline-variant}};
+    border-radius: {{radius.medium}};
+}
+
+QFrame#breadcrumb[error="true"] {
+    border: {{focus.ringWidth}} solid {{color.error}};
+}
+
+/* ---------- File list ---------- */
+/* Rows are painted by FileRowDelegate, headers by FileHeaderView.   */
+
+QTableView#fileTable {
+    background-color: transparent;
+    border: none;
+    gridline-color: transparent;
+    outline: none;
+}
+
+QHeaderView#fileHeader,
+QHeaderView#fileHeader::section {
+    background-color: transparent;
+    border: none;
+}
+
+QListView {
+    background-color: {{color.surface}};
+    border: none;
+    outline: none;
+    selection-background-color: {{selection.fill}};
+    selection-color: {{color.on-primary-container}};
+}
+
+QListView::item {
+    padding: 0px {{space.8}};
+    min-height: {{density.rowHeight}};
+    border-radius: {{radius.medium}};
+}
+
+QListView::item:hover {
+    background-color: {{color.on-surface|hover}};
+}
+
+QListView::item:selected {
+    background-color: {{selection.fill}};
+    color: {{color.on-primary-container}};
+}
+
+/* ---------- Scroll bars ---------- */
+
+QScrollBar:vertical {
+    border: none;
+    background: transparent;
+    width: {{space.12}};
+    margin: 0px;
+}
+
+QScrollBar::handle:vertical {
+    background: {{color.outline-variant}};
+    min-height: {{space.20}};
+    border-radius: {{radius.small}};
+    margin: {{space.2}};
+}
+
+QScrollBar::handle:vertical:hover {
+    background: {{color.outline}};
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+
+QScrollBar:horizontal {
+    border: none;
+    background: transparent;
+    height: {{space.12}};
+    margin: 0px;
+}
+
+QScrollBar::handle:horizontal {
+    background: {{color.outline-variant}};
+    min-width: {{space.20}};
+    border-radius: {{radius.small}};
+    margin: {{space.2}};
+}
+
+QScrollBar::handle:horizontal:hover {
+    background: {{color.outline}};
+}
+
+QScrollBar::add-line:horizontal,
+QScrollBar::sub-line:horizontal {
+    width: 0px;
+}
+
+QScrollBar::add-page,
+QScrollBar::sub-page {
+    background: transparent;
+}
+
+/* QTabBar scroll arrows when many tabs are open */
+QTabBar#folderTabs QToolButton {
+    background-color: {{color.surface}};
+    border: none;
+}
+
+/* ---------- Dialog text input ---------- */
+
+QLineEdit {
+    background-color: {{color.surface-container}};
+    color: {{color.on-surface}};
+    border: 1px solid {{color.outline}};
+    border-radius: {{radius.medium}};
+    padding: 0px {{space.12}};
+    min-height: {{density.controlHeight}};
+    selection-background-color: {{selection.fill}};
+    selection-color: {{color.on-primary-container}};
+}
+
+QLineEdit:focus {
+    border: {{focus.ringWidth}} solid {{focus.ringColor}};
+}
+
+QLineEdit:disabled {
+    background-color: {{color.on-surface|disabledContainer}};
+    color: {{color.on-surface|disabledContent}};
+}
+
+/* Borderless input inside a styled frame (search field, breadcrumb).
+   Must come after the QLineEdit rules above to override them. */
+QLineEdit[variant="bare"] {
+    background-color: transparent;
+    color: {{color.on-surface}};
+    border: none;
+    padding: 0px;
+    min-height: 0px;
+    selection-background-color: {{selection.fill}};
+    selection-color: {{color.on-primary-container}};
+}
+
+QLineEdit[variant="bare"]:focus,
+QLineEdit[variant="bare"]:disabled {
+    background-color: transparent;
+    border: none;
+}

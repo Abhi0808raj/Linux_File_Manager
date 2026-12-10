@@ -71,6 +71,30 @@ target_link_libraries(file_manager_core
         PUBLIC Qt6::Widgets
 )
 
+# Theme inputs, compiled into the core library so the app and the tests
+# both read the same tokens: docs/design/tokens.json is the only source of
+# truth. They are served as :/theme/tokens.json and :/theme/theme.qss.in.
+# (The bundled fonts live in resources/resources.qrc, in the app only, so
+# the plugins that link this library do not each carry a copy.)
+qt_add_resources(file_manager_core "theme_tokens"
+        PREFIX "/theme"
+        BASE "${CMAKE_CURRENT_SOURCE_DIR}/docs/design"
+        FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/design/tokens.json"
+)
+qt_add_resources(file_manager_core "theme_template"
+        PREFIX "/theme"
+        BASE "${RESOURCES_DIR}/theme"
+        FILES "${RESOURCES_DIR}/theme/theme.qss.in"
+)
+# Design icons (Figma "FM / Icon / *"), served as :/icons/fm/<name>.svg and
+# recolored at draw time by Theme::icon(). A few KB, so plugins can carry them.
+file(GLOB FM_ICONS "${RESOURCES_DIR}/icons/fm/*.svg")
+qt_add_resources(file_manager_core "theme_icons"
+        PREFIX "/"
+        BASE "${RESOURCES_DIR}"
+        FILES ${FM_ICONS}
+)
+
 # We compile file_manager_core (STATIC) with POSITION_INDEPENDENT_CODE ON
 # because shared plugin libraries link against it on Linux and require PIC.
 set_target_properties(file_manager_core PROPERTIES
@@ -133,6 +157,12 @@ message(STATUS "Binary directory: ${CMAKE_BINARY_DIR}")
 # GoogleTest-based tests with ctest integration
 enable_testing()
 add_subdirectory(tests)
+
+# Design-token guard: no #RRGGBB literals outside docs/design/tokens.json.
+add_test(NAME NoHardcodedColors
+        COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckNoHardcodedColors.cmake
+)
 
 #Only for testing
 # --- Modular Testing ---

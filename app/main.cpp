@@ -1,25 +1,23 @@
 #include <QApplication>
-#include <QFile>
-#include <QDebug>
 #include "gui/main_window.hpp"
+#include "gui/theme.hpp"
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
 
-    // Set application properties
+    // Set application properties (QSettings uses these for the theme choice)
     app.setApplicationName("File Manager");
     app.setApplicationVersion("1.0");
     app.setOrganizationName("Abhi0808raj");
 
-    // Load and apply the modern stylesheet
-    QFile styleFile(":/stylesheet.qss");
-    if (styleFile.open(QFile::ReadOnly | QFile::Text)) {
-        QString styleSheet = QLatin1String(styleFile.readAll());
-        app.setStyleSheet(styleSheet);
-        qDebug() << "Stylesheet loaded successfully";
-    } else {
-        qWarning() << "Could not find the stylesheet file";
-    }
+    // Style, palette, font and stylesheet all come from the design tokens.
+    Theme& theme = Theme::instance();
+    theme.restoreSettings();
+    theme.apply(app);
+    QObject::connect(&theme, &Theme::changed, &app, [&theme, &app] {
+        theme.apply(app);
+        theme.saveSettings();
+    });
 
     MainWindow mainWin;
     mainWin.resize(1200, 800);

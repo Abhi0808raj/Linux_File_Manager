@@ -79,3 +79,13 @@ target_link_libraries(test_properties_dialog
         Qt6::Test
 )
 gtest_discover_tests(test_properties_dialog)
+
+# Theme: design tokens -> stylesheet, palette, font, metrics
+add_executable(test_theme test_theme.cpp)
+target_link_libraries(test_theme
+    PRIVATE
+        file_manager_core
+        GTest::gtest_main
+        Qt6::Test
+)
+gtest_discover_tests(test_theme)
