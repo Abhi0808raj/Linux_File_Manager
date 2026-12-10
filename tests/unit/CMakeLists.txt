@@ -94,3 +94,13 @@ gtest_discover_tests(test_theme)
 add_executable(test_file_format test_file_format.cpp)
 target_link_libraries(test_file_format PRIVATE file_manager_core GTest::gtest_main)
 gtest_discover_tests(test_file_format)
+
+# Workspace v3 widgets: view toggle, operation status, coming soon page, New button
+add_executable(test_workspace_widgets test_workspace_widgets.cpp)
+target_link_libraries(test_workspace_widgets PRIVATE file_manager_core GTest::gtest_main Qt6::Test)
+gtest_discover_tests(test_workspace_widgets)
+
+# FileView empty-space menu, hidden files and New-menu file creation
+add_executable(test_file_view_menus test_file_view_menus.cpp)
+target_link_libraries(test_file_view_menus PRIVATE file_manager_core GTest::gtest_main Qt6::Test)
+gtest_discover_tests(test_file_view_menus)

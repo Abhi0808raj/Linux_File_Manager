@@ -159,9 +159,10 @@ NavigationSidebar::NavigationSidebar(QWidget* parent)
     freeSpace_->setProperty("textStyle", QStringLiteral("caption"));
 
     settings_ = new QPushButton(tr("Settings"), this);
+    settings_->setObjectName(QStringLiteral("settingsButton"));
     settings_->setProperty("variant", QStringLiteral("text"));
-    settings_->setEnabled(false);
-    settings_->setToolTip(tr("Settings are not available yet"));
+    settings_->setCursor(Qt::PointingHandCursor);
+    connect(settings_, &QPushButton::clicked, this, &NavigationSidebar::settingsRequested);
 
     layout->addWidget(sectionHeader(tr("Favorites"), this));
     layout->addWidget(favorites_);

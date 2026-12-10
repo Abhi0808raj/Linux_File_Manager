@@ -20,7 +20,6 @@ BreadcrumbBar::BreadcrumbBar(QWidget* parent)
     : QFrame(parent)
 {
     setObjectName(QStringLiteral("breadcrumb"));
-    setMaximumWidth(WorkspaceLayout::kBreadcrumbWidth);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setCursor(Qt::IBeamCursor);
 
@@ -89,7 +88,10 @@ void BreadcrumbBar::setPath(const QString& path)
 void BreadcrumbBar::rebuild()
 {
     while (QLayoutItem* item = crumbLayout_->takeAt(0)) {
-        if (QWidget* w = item->widget()) w->deleteLater();
+        if (QWidget* w = item->widget()) {
+            w->hide();  // deleteLater waits for the event loop
+            w->deleteLater();
+        }
         delete item;
     }
 

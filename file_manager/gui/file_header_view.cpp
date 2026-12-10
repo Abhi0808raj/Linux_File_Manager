@@ -42,13 +42,18 @@ void FileHeaderView::paintSection(QPainter* painter, const QRect& rect, int logi
                                                             : QStringLiteral(" ↓");
 
     QRect textRect = rect.adjusted(0, 0, -theme.space(8), 0);
+    Qt::Alignment align = Qt::AlignLeft | Qt::AlignVCenter;
     if (logicalIndex == 0) textRect.setLeft(rect.left() + FileRowDelegate::nameTextInset());
+    if (logicalIndex == 1) {  // Size: right-aligned, like its values
+        textRect = rect.adjusted(0, 0, -FileRowDelegate::sizeTextInset(), 0);
+        align = Qt::AlignRight | Qt::AlignVCenter;
+    }
 
     const QFont font = theme.font(QStringLiteral("Caption"));
     painter->save();
     painter->setFont(font);
     painter->setPen(theme.color(QStringLiteral("on-surface-variant")));
-    painter->drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter,
+    painter->drawText(textRect, align,
                       QFontMetrics(font).elidedText(label, Qt::ElideRight, textRect.width()));
     painter->restore();
 }

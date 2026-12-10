@@ -45,6 +45,11 @@ int FileRowDelegate::nameTextInset()
     return rowInset() + innerPad() + WorkspaceLayout::kNavIconSize + columnGap();
 }
 
+int FileRowDelegate::sizeTextInset()
+{
+    return rowInset() + innerPad();
+}
+
 int FileRowDelegate::columnWidth(int logicalColumn)
 {
     using namespace WorkspaceLayout;
@@ -52,7 +57,7 @@ int FileRowDelegate::columnWidth(int logicalColumn)
     case Name:     return nameTextInset() + kNameTextWidth + columnGap();
     case Kind:     return kKindTextWidth + columnGap();
     case Modified: return kModifiedTextWidth + columnGap();
-    case Size:     return kSizeTextWidth + columnGap();
+    case Size:     return kSizeTextWidth + sizeTextInset();
     default:       return kSizeTextWidth;
     }
 }
@@ -85,6 +90,7 @@ void FileRowDelegate::paint(QPainter* painter, const QStyleOptionViewItem& optio
     ItemPainting::paintRow(painter, row, state, rowInset(), inset);
 
     QRect text = option.rect.adjusted(0, 0, -columnGap(), 0);
+    Qt::Alignment align = Qt::AlignLeft | Qt::AlignVCenter;
     QString value;
     QFont font = theme.font(QStringLiteral("Caption"));
     QColor color = theme.color(QStringLiteral("on-surface-variant"));
@@ -114,6 +120,8 @@ void FileRowDelegate::paint(QPainter* painter, const QStyleOptionViewItem& optio
     case Size:
         value = info.isDir() ? QStringLiteral("—") : FileFormat::size(info.size());
         font = theme.font(QStringLiteral("Body"));
+        text = option.rect.adjusted(0, 0, -sizeTextInset(), 0);
+        align = Qt::AlignRight | Qt::AlignVCenter;
         break;
     default:
         value = index.data(Qt::DisplayRole).toString();
@@ -123,7 +131,7 @@ void FileRowDelegate::paint(QPainter* painter, const QStyleOptionViewItem& optio
     painter->setFont(font);
     painter->setPen(color);
     const QString elided = QFontMetrics(font).elidedText(value, Qt::ElideRight, text.width());
-    painter->drawText(text, Qt::AlignLeft | Qt::AlignVCenter, elided);
+    painter->drawText(text, align, elided);
     painter->restore();
 }
 

@@ -12,7 +12,7 @@ class QPushButton;
  *   FAVORITES  Home, Documents, Downloads, Pictures, Trash (FM / Navigation item)
  *   DEVICES    Computer (/) and mounted volumes, then free space of the
  *              volume holding the current folder
- *   Settings   (not wired yet)
+ *   Settings   emits settingsRequested (Settings and About live there)
  * The item for the current folder is shown selected.
  */
 class NavigationSidebar : public QFrame {
@@ -29,6 +29,7 @@ public:
 
 signals:
     void locationRequested(const QString& path);
+    void settingsRequested();
 
 private:
     QListWidget* makeList(const QString& objectName, bool plain);

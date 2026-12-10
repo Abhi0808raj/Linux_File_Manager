@@ -52,6 +52,12 @@ QLabel[textStyle="label"] {
     font-weight: {{type.Label.weight}};
 }
 
+QLabel[textStyle="body"] {
+    color: {{color.on-surface-variant}};
+    font-size: {{type.Body.size}};
+    font-weight: {{type.Body.weight}};
+}
+
 QLabel[textStyle="caption"] {
     color: {{color.on-surface-variant}};
     font-size: {{type.Caption.size}};
@@ -183,6 +189,46 @@ QToolButton[variant="icon"]:focus {
     border: {{focus.ringWidth}} solid {{focus.ringColor}};
 }
 
+/* FM / View toggle: List | Grid segments in one 1 px outlined pill. The
+   segments draw the outline so the toggle stays density.controlHeight tall. */
+QFrame#viewToggle {
+    background-color: transparent;
+    border: none;
+}
+
+QToolButton[variant="segment"] {
+    background-color: transparent;
+    border: 1px solid {{color.outline}};
+    padding: 0px;
+}
+
+QToolButton[variant="segment"][position="first"] {
+    border-top-left-radius: {{radius.pill}};
+    border-bottom-left-radius: {{radius.pill}};
+}
+
+QToolButton[variant="segment"][position="last"] {
+    border-left: none;
+    border-top-right-radius: {{radius.pill}};
+    border-bottom-right-radius: {{radius.pill}};
+}
+
+QToolButton[variant="segment"]:hover {
+    background-color: {{color.on-surface|hover}};
+}
+
+QToolButton[variant="segment"]:pressed {
+    background-color: {{color.on-surface|pressed}};
+}
+
+QToolButton[variant="segment"]:checked {
+    background-color: {{color.primary-container}};
+}
+
+QToolButton[variant="segment"]:focus {
+    border: {{focus.ringWidth}} solid {{focus.ringColor}};
+}
+
 /* ---------- Menus ---------- */
 
 QMenuBar {
@@ -310,6 +356,27 @@ QListView::item:hover {
 QListView::item:selected {
     background-color: {{selection.fill}};
     color: {{color.on-primary-container}};
+}
+
+/* ---------- Status line and state panel ---------- */
+
+/* FM / Operation status: 4 px progress track */
+QProgressBar#operationProgress {
+    background-color: {{color.surface-container-high}};
+    border: none;
+    border-radius: {{space.2}};
+}
+
+QProgressBar#operationProgress::chunk {
+    background-color: {{color.primary}};
+    border-radius: {{space.2}};
+}
+
+/* FM / State panel (the "coming soon" card) */
+QFrame#statePanel {
+    background-color: {{color.surface-container}};
+    border: none;
+    border-radius: {{radius.large}};
 }
 
 /* ---------- Scroll bars ---------- */

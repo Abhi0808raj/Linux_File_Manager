@@ -17,6 +17,7 @@
 
 class QMenu;
 class QAction;
+class QActionGroup;
 class QAbstractItemView;
 
 enum class ViewMode { Table, List };
@@ -52,9 +53,29 @@ public:
     // Number of entries in the current folder (as loaded so far).
     int itemCount() const;
 
-    // Shows the file action menu (the same one as right-click) for the
-    // current selection at globalPos. Used by the "Actions" button.
-    void showActionsMenu(const QPoint& globalPos);
+    // Hidden files (dotfiles). Shown by default (Req 8.2); the empty-space
+    // menu's "Show Hidden Files" (Ctrl+H, Cmd+Shift+. on macOS) toggles it.
+    void setShowHiddenFiles(bool show);
+    bool showHiddenFiles() const;
+
+    // Right-click menus: one for files and folders, one for empty space
+    // (Figma FM / Context menu State=File/Folder and State=Background).
+    QMenu* itemMenu() const { return contextMenu_; }
+    QMenu* backgroundMenu() const { return backgroundMenu_; }
+    // The checkable "Show Hidden Files" action, for the window's View menu.
+    QAction* showHiddenAction() const { return actShowHidden_; }
+
+    // Creates a file in the current folder: empty when templatePath is
+    // empty, otherwise a copy of the template. Asks for the name first.
+    void newFile(const QString& templatePath = QString());
+
+    // name, or "name 2", "name 3"... before the extension, whichever does
+    // not exist in dir yet. "notes.txt" -> "notes 2.txt".
+    static QString uniqueFileName(const QString& dir, const QString& name);
+    // Creates dir/name as an empty file or a copy of templatePath. Never
+    // overwrites. Returns false and fills *error on failure.
+    static bool createFile(const QString& dir, const QString& name,
+                           const QString& templatePath, QString* error = nullptr);
 
 public slots:
     void goBack();
@@ -78,6 +99,10 @@ signals:
     // Selection changed: number of selected entries and the total size of
     // the selected files (folders count as 0 bytes).
     void selectionSummaryChanged(int count, qint64 bytes);
+    // A menu item for a designed but unbuilt feature was chosen, e.g.
+    // "Grid view". The window shows its "coming soon" screen.
+    void comingSoonRequested(const QString& feature);
+    void showHiddenFilesChanged(bool show);
 
 private:
     QFileSystemModel* model_     = nullptr;  // owned
@@ -116,8 +141,12 @@ private slots:
     void onCut();
     void onRename();
     void onProperties();
+    void onFolderProperties();
 
 private:
+    void buildBackgroundMenu();
+    void syncSortMenu();
+
     // --- Context-menu helpers ---
     QStringList selectedPaths() const;
     bool        currentPathIsWritable() const;
@@ -132,6 +161,11 @@ private:
     ClipboardManager    clipboard_;
     CutStateProxyModel* proxy_       = nullptr;   // owned; wraps model_
     QMenu*              contextMenu_ = nullptr;   // owned; built once
+    QMenu*              backgroundMenu_ = nullptr; // owned; right-click on empty space
+    QActionGroup*       sortColumns_ = nullptr;
+    QAction*            actSortDescending_ = nullptr;
+    QAction*            actSortAscending_  = nullptr;
+    QAction*            actShowHidden_     = nullptr;
 
     // QAction* — created once, reused; only enabled state mutates per show
     QAction* actOpen_       = nullptr;

@@ -9,7 +9,7 @@
 #include "gui/workspace_layout.hpp"
 
 namespace {
-int tabGap() { return Theme::instance().space(12); }
+int tabGap() { return Theme::instance().space(4); }
 } // namespace
 
 FolderTabBar::FolderTabBar(QWidget* parent)

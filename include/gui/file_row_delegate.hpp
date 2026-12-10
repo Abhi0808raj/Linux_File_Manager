@@ -35,6 +35,9 @@ public:
     /// Left inset of the name text inside column 0, so the header can
     /// align its label with it.
     static int nameTextInset();
+    /// Right inset of the Size text (the last column, right-aligned): the
+    /// row's side padding plus the inner row padding.
+    static int sizeTextInset();
     /// Total column widths for the design's text widths plus padding.
     static int columnWidth(int logicalColumn);
 

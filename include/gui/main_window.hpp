@@ -8,22 +8,35 @@ namespace Ui { class MainWindow; }
 QT_END_NAMESPACE
 
 class BreadcrumbBar;
+class ComingSoonPage;
+class DropdownButton;
 class FileView;
 class FolderTabBar;
 class NavigationSidebar;
+class OperationStatus;
 class QLabel;
 class QMenu;
-class QPushButton;
+class QStackedWidget;
 class QToolButton;
+class SearchField;
+class ViewToggle;
 
 /**
- * The workspace from Figma frame "FM / Workspace · Light · comfortable"
- * (24:1087): top bar (title, search, Operations / Settings / Menu), the
- * Places sidebar, and the content column (folder title, folder tabs,
- * Back/Forward/Up + breadcrumb, action buttons, file list, status line).
+ * The workspace from Figma "FM / Workspace" (layout v3):
+ *
+ *   App toolbar   Back / Forward / Up, "New" menu | folder tabs, + | search
+ *   Sidebar       Places (Favorites, Devices) and Settings
+ *   Content       location row (breadcrumb, List/Grid toggle, split view),
+ *                 file list, status line (items, file operation progress,
+ *                 free space on the right)
+ *
+ * Features that are designed but not built yet (grid and split view,
+ * search, settings, the operations panel, preview pane, terminal) replace
+ * the content column with a ComingSoonPage until "Back to files".
  *
  * The menu bar from mainwindow.ui holds the actions. It stays native on
- * macOS and is hidden elsewhere, where the "Menu" button replaces it.
+ * macOS and is hidden elsewhere; the actions are also added to the window
+ * so their shortcuts work everywhere.
  */
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -31,6 +44,11 @@ class MainWindow : public QMainWindow {
 public:
     MainWindow(QWidget* parent = nullptr);
     ~MainWindow();
+
+    /// Shows the "coming soon" screen for feature, e.g. tr("Grid view").
+    void showComingSoon(const QString& feature);
+    /// Returns from the "coming soon" screen to the file list.
+    void showFiles();
 
 private slots:
     void updateFileMenuActions();
@@ -40,31 +58,39 @@ private:
     void setupWorkspace();
     void setupConnections();
     void setupAppearanceMenu();
-    void setupAppMenu();
-    void setupSortMenu();
+    void setupNewMenu();
+    void rebuildNewMenu();
     void setupTabs();
+    void restoreViewSettings();
     void applyThemeMetrics();
     void onPathChanged(const QString& path);
 
-    QPushButton* makeButton(const QString& text, const QString& variant);
     QToolButton* makeIconButton(QAction* action, const QIcon& icon);
 
     Ui::MainWindow* ui;
 
-    FileView*          fileView_   = nullptr;
-    NavigationSidebar* sidebar_    = nullptr;
-    BreadcrumbBar*     breadcrumb_ = nullptr;
-    FolderTabBar*      tabs_       = nullptr;
-    QLabel*            folderTitle_ = nullptr;
+    FileView*          fileView_    = nullptr;
+    NavigationSidebar* sidebar_     = nullptr;
+    BreadcrumbBar*     breadcrumb_  = nullptr;
+    FolderTabBar*      tabs_        = nullptr;
+    SearchField*       search_      = nullptr;
+    DropdownButton*    newButton_   = nullptr;
+    ViewToggle*        viewToggle_  = nullptr;
+    OperationStatus*   operationStatus_ = nullptr;
+    QStackedWidget*    contentStack_ = nullptr;
+    QWidget*           filesPage_   = nullptr;
+    ComingSoonPage*    comingSoon_  = nullptr;
     QLabel*            statusItems_ = nullptr;
     QLabel*            statusSpace_ = nullptr;
-    QPushButton*       menuButton_ = nullptr;
-    QPushButton*       sortButton_ = nullptr;
-    QPushButton*       actionsButton_ = nullptr;
-    QMenu*             appMenu_    = nullptr;
-    QMenu*             sortMenu_   = nullptr;
-    QMenu*             themeMenu_  = nullptr;
+    QMenu*             newMenu_     = nullptr;
+    QMenu*             themeMenu_   = nullptr;
     QMenu*             densityMenu_ = nullptr;
+    QAction*           newTabAction_    = nullptr;
+    QAction*           splitViewAction_ = nullptr;
+    QAction*           newFolderItem_   = nullptr;  // "Folder" in the New menu
+    QAction*           newTextItem_     = nullptr;  // "Text Document"
+    QAction*           openTemplates_   = nullptr;
+    QAction*           newWindow_       = nullptr;
     QList<QToolButton*> iconButtons_;
 
     int    selectedCount_ = 0;

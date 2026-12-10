@@ -3,11 +3,12 @@
 #include <QTabBar>
 
 /**
- * FM / Tab (Figma 7:572): open folders as tabs. Each tab is 180 px wide with
- * a folder icon, the folder name (ellipsis; full path in the tooltip) and a
- * 16 px close button. Active = primary-container fill plus a 3 px primary
- * bottom indicator. Height follows density/controlHeight. Tabs are 12 px
- * apart. Each tab stores its folder path (tabPath).
+ * FM / Tab (Figma 7:572): open folders as tabs, shown in the app toolbar.
+ * Each tab is 160 px wide with a folder icon, the folder name (ellipsis;
+ * full path in the tooltip) and a 16 px close button. Active =
+ * primary-container fill plus a 3 px primary bottom indicator. Height
+ * follows density/controlHeight. Tabs are 4 px apart. Each tab stores its
+ * folder path (tabPath).
  */
 class FolderTabBar : public QTabBar {
     Q_OBJECT
