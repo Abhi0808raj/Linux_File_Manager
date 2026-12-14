@@ -440,6 +440,17 @@ private:
             return;
         }
 
+        // Before the conflict, so Replace never trashes anything for a copy that is refused.
+        // A folder duplicated in place (source == target) is not "into itself".
+        {
+            std::error_code ec;
+            const fs::file_status status = fs::symlink_status(item.source, ec);
+            if (fs::is_directory(status) && !samePath(item.source, target) && isWithin(target, item.source)) {
+                fail(item.source, relative, Error::IntoItself);
+                return;
+            }
+        }
+
         if (pathExists(target)) {
             if (samePath(item.source, target)) {
                 if (op_ == Operation::Move) {  // already there
@@ -478,11 +489,6 @@ private:
         }
 
         std::error_code ec;
-        fs::file_status status = fs::symlink_status(item.source, ec);
-        if (fs::is_directory(status) && isWithin(target, item.source)) {
-            fail(item.source, relative, Error::IntoItself);
-            return;
-        }
 
         // Parent folders exist for a fresh paste; a retry of a file inside a
         // folder may need them again.
