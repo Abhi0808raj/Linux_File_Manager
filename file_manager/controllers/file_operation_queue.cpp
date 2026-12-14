@@ -80,6 +80,7 @@ QString FileOperation::reasonText(const std::error_code& error)
         case Error::ReplaceContainsSource: return tr("it's inside the item it would replace");
         case Error::NotSupported:          return tr("special files can't be copied");
         case Error::Cancelled:             return tr("cancelled");
+        case Error::SourceChanged:         return tr("it changed during the move, so it was kept");
         }
     }
     if (error == std::errc::read_only_file_system)       return tr("destination is read-only");

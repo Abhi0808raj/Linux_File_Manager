@@ -10,6 +10,8 @@
 #include <system_error>
 #include <vector>
 
+#include <sys/stat.h>
+
 // Copy and move with progress, pause, cancel and conflict handling.
 // Qt-free: the GUI runs transfer::run() on a worker thread and passes
 // callbacks; nothing here touches the UI.
@@ -29,6 +31,7 @@ enum class Error {
     ReplaceContainsSource, // Replace would trash the item being copied
     NotSupported,       // sockets, devices and other special files
     Cancelled,
+    SourceChanged,      // a moved file changed after it was copied, so it was kept
 };
 const std::error_category& category();
 std::error_code make_error_code(Error e);
@@ -135,6 +138,11 @@ std::uint64_t treeSize(const fs::path& path, Control* control = nullptr);
 std::error_code copyFile(const fs::path& source, const fs::path& destination,
                          Control& control,
                          const std::function<void(std::uint64_t)>& onBytes = {});
+
+/// True if a file's size or modified time (to the nanosecond) differs
+/// between two stats. A move keeps a source file that changed after it was
+/// copied. Exposed for tests.
+bool changedSince(const struct stat& before, const struct stat& now);
 
 } // namespace transfer
 
