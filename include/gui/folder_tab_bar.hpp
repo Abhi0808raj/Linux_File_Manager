@@ -9,6 +9,9 @@
  * primary-container fill plus a 3 px primary bottom indicator. Height
  * follows density/controlHeight. Tabs are 4 px apart. Each tab stores its
  * folder path (tabPath).
+ *
+ * One tab may be the Settings tab (FM / App toolbar in the Settings
+ * frames): settings icon, "Settings", no folder path.
  */
 class FolderTabBar : public QTabBar {
     Q_OBJECT
@@ -18,7 +21,14 @@ public:
 
     int addFolderTab(const QString& path);
     void setTabPath(int index, const QString& path);
+    /// Empty for the Settings tab.
     QString tabPath(int index) const;
+
+    /// Adds the Settings tab, or returns it if it is already open.
+    int addSettingsTab();
+    bool isSettingsTab(int index) const;
+    /// -1 if Settings is not open.
+    int settingsTabIndex() const;
 
 protected:
     QSize tabSizeHint(int index) const override;

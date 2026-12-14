@@ -19,6 +19,7 @@ class QMenu;
 class QStackedWidget;
 class QToolButton;
 class SearchField;
+class SettingsPage;
 class ViewToggle;
 
 /**
@@ -30,9 +31,13 @@ class ViewToggle;
  *                 file list, status line (items, file operation progress,
  *                 free space on the right)
  *
+ * Settings opens as a "Settings" tab: SettingsPage replaces the sidebar
+ * and the content column while that tab is current.
+ *
  * Features that are designed but not built yet (grid and split view,
- * search, settings, the operations panel, preview pane, terminal) replace
- * the content column with a ComingSoonPage until "Back to files".
+ * search, the operations panel, preview pane, terminal) replace the
+ * content column with a ComingSoonPage until "Back to files" (or "Back to
+ * settings" when it was opened from Settings).
  *
  * The menu bar from mainwindow.ui holds the actions. It stays native on
  * macOS and is hidden elsewhere; the actions are also added to the window
@@ -47,8 +52,10 @@ public:
 
     /// Shows the "coming soon" screen for feature, e.g. tr("Grid view").
     void showComingSoon(const QString& feature);
-    /// Returns from the "coming soon" screen to the file list.
+    /// Returns from the "coming soon" screen or Settings to the file list.
     void showFiles();
+    /// Opens (or switches to) the Settings tab.
+    void showSettings();
 
 private slots:
     void updateFileMenuActions();
@@ -64,6 +71,8 @@ private:
     void restoreViewSettings();
     void applyThemeMetrics();
     void onPathChanged(const QString& path);
+    void showSettingsPage();
+    bool canCloseTab(int index) const;
 
     QToolButton* makeIconButton(QAction* action, const QIcon& icon);
 
@@ -80,6 +89,8 @@ private:
     QStackedWidget*    contentStack_ = nullptr;
     QWidget*           filesPage_   = nullptr;
     ComingSoonPage*    comingSoon_  = nullptr;
+    SettingsPage*      settingsPage_ = nullptr;
+    QWidget*           comingSoonReturn_ = nullptr;  // page "Back" returns to
     QLabel*            statusItems_ = nullptr;
     QLabel*            statusSpace_ = nullptr;
     QMenu*             newMenu_     = nullptr;
