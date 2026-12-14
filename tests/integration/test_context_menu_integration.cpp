@@ -25,6 +25,8 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QElapsedTimer>
+#include <QTest>
 #include <QFile>
 #include <QFileInfo>
 #include <QItemSelectionModel>
@@ -34,42 +36,59 @@
 #include <QTextStream>
 
 #include "core/file_system.hpp"
-#include "gui/clipboard_manager.hpp"
+#include "controllers/clipboard_manager.hpp"
+#include "controllers/context_menu_controller.hpp"
+#include "controllers/file_actions.hpp"
+#include "controllers/file_operation_queue.hpp"
 #include "gui/file_view.hpp"
 
 // ---------------------------------------------------------------------------
 // FileViewTestAccess — friend accessor for FileView's private members.
 // FileView declares `friend class FileViewTestAccess` in its header, so we
-// can reach into clipboard_, proxy_, and the action handler methods to
-// exercise them directly without going through QMenu::exec().
+// can reach into proxy_ and its FileActions (FileActions befriends it too,
+// for the clipboard) to exercise the action handlers directly without
+// going through QMenu::exec().
 // ---------------------------------------------------------------------------
 class FileViewTestAccess {
 public:
     // Clipboard access
-    static ClipboardManager& clipboard(FileView& v) { return v.clipboard_; }
-    static const ClipboardManager& clipboard(const FileView& v) { return v.clipboard_; }
+    static const ClipboardManager& clipboard(const FileView& v) { return v.actions_->clipboard(); }
 
     // Proxy model access
     static CutStateProxyModel* proxy(FileView& v) { return v.proxy_; }
 
     // Action handler invocation (bypasses QMenu)
-    static void invokeCopy(FileView& v) { v.onCopy(); }
-    static void invokeCut(FileView& v) { v.onCut(); }
-    static void invokePaste(FileView& v) { v.onPaste(); }
-    static void invokeDelete(FileView& v) { v.onDelete(); }
-    static void invokeNewFolder(FileView& v) { v.onNewFolder(); }
-    static void invokeRename(FileView& v) { v.onRename(); }
+    static void invokeCopy(FileView& v) { v.actions_->onCopy(); }
+    static void invokeCut(FileView& v) { v.actions_->onCut(); }
+    static void invokePaste(FileView& v) { v.actions_->onPaste(); }
+    static void invokeDelete(FileView& v) { v.actions_->onDelete(); }
+    static void invokeNewFolder(FileView& v) { v.actions_->onNewFolder(); }
+    static void invokeRename(FileView& v) { v.actions_->onRename(); }
 
     // Selection helpers
     static QStringList selectedPaths(const FileView& v) { return v.selectedPaths(); }
     static QAbstractItemView* activeView(const FileView& v) { return v.activeView(); }
     static void resolveSelection(FileView& v, const QPoint& pos) {
-        v.resolveSelectionForContextMenu(pos);
+        ContextMenuController::resolveSelection(v.activeView(), pos);
+    }
+
+    // Paste runs in the background: waits until every job has finished.
+    static bool waitForTransfers(FileView& v, int timeoutMs = 10000) {
+        auto pending = [&v] {
+            for (FileOperation* op : v.operationQueue()->operations())
+                if (!op->isFinished()) return true;
+            return false;
+        };
+        QElapsedTimer timer;
+        timer.start();
+        while (pending() && timer.elapsed() < timeoutMs)
+            QTest::qWait(10);
+        return !pending();
     }
 
     // Direct clipboard manipulation (for testing paste without going through onCopy/onCut)
     static void setClipboard(FileView& v, const QList<QString>& paths, ClipboardOperation op) {
-        v.clipboard_.set(paths, op);
+        v.actions_->clipboard_.set(paths, op);
     }
 };
 
@@ -156,6 +175,7 @@ TEST_F(ContextMenuIntegrationTest, CutPasteClearsClipboard) {
 
     // Invoke paste — this should move the file and clear the clipboard
     FileViewTestAccess::invokePaste(view);
+    ASSERT_TRUE(FileViewTestAccess::waitForTransfers(view)) << "paste did not finish";
 
     // Property 4: After Cut-paste, clipboard must be empty
     EXPECT_TRUE(FileViewTestAccess::clipboard(view).isEmpty())
@@ -190,6 +210,7 @@ TEST_F(ContextMenuIntegrationTest, CopyPasteRetainsClipboard) {
     waitForModelLoad(view);
 
     FileViewTestAccess::invokePaste(view);
+    ASSERT_TRUE(FileViewTestAccess::waitForTransfers(view)) << "paste did not finish";
 
     // Property 5: After Copy-paste, clipboard retains original paths and operation
     EXPECT_FALSE(FileViewTestAccess::clipboard(view).isEmpty())
@@ -305,7 +326,7 @@ TEST_F(ContextMenuIntegrationTest, FileSystemMovePostCondition_Directory) {
 // Verifies that FileSystem::copy with overwrite=false returns false when
 // the destination already exists, and that the source remains intact.
 // The full paste-loop aggregation (which shows a QMessageBox) is verified
-// structurally: the loop in onPaste() iterates ALL sources regardless of
+// structurally: the loop in FileActions::onPaste() iterates ALL sources regardless of
 // per-item failure. Here we verify the FileSystem-level precondition that
 // makes the aggregation test meaningful.
 // ===========================================================================
@@ -349,6 +370,7 @@ TEST_F(ContextMenuIntegrationTest, CopyPasteRetainsClipboard_MultipleFiles) {
     waitForModelLoad(view);
 
     FileViewTestAccess::invokePaste(view);
+    ASSERT_TRUE(FileViewTestAccess::waitForTransfers(view)) << "paste did not finish";
 
     // After Copy-paste, clipboard is retained (Req 12.6, 12.7)
     EXPECT_FALSE(FileViewTestAccess::clipboard(view).isEmpty());
@@ -512,7 +534,7 @@ rc::detail::TestParams fastParams() {
 //
 // For arbitrary non-empty path list P of files created under QTemporaryDir
 // and a writable destination directory, after clipboard.set(P, Cut) and a
-// simulated paste through FileView::onPaste(), clipboard.isEmpty() == true.
+// simulated paste through FileActions::onPaste(), clipboard.isEmpty() == true.
 // ---------------------------------------------------------------------------
 TEST_F(ContextMenuIntegrationTest, CutPasteClearsClipboard_Property) {
     rc::detail::TestMetadata metadata;

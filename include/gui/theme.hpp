@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QObject>
 #include <QPalette>
+#include <QPointF>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -112,6 +113,14 @@ public:
     Metrics metrics() const;
     /// typography.styles.<style>, e.g. "Body", "Label", "Caption".
     QFont font(const QString& style) const;
+
+    /// elevation.<name> drop shadow, e.g. "overlay". Zero blur if unknown.
+    struct Shadow {
+        QPointF offset;
+        qreal blur = 0;
+        QColor color;
+    };
+    Shadow elevation(const QString& name) const;
 
     /// A design icon from :/icons/fm/<name>.svg drawn in a color role.
     /// The color is read when the icon is drawn, so icons follow mode

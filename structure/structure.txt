@@ -1,37 +1,99 @@
-Linux_File_Manager/            (tracked source tree as of 9392fea, 2026-12-09)
+Linux_File_Manager/            (tracked source tree as of 5789509, 2026-12-15, branch refactor/qt-free-core)
+│
+│   Layers (checked by ctest): gui ──► controllers ──► core
+│   core: no Qt (NoQtInCore) · controllers: Qt, never include/gui (NoGuiInControllers)
 │
 ├── app/
-│   └── main.cpp                         # QApplication entry point, loads :/stylesheet.qss
+│   └── main.cpp                         # QApplication, theme, sets the log folder
 │
 ├── include/                             # Headers
-│   ├── core/
-│   │   ├── file_system.hpp
-│   │   ├── plugin_interface.hpp         # IFileManagerPlugin ABI + create_plugin()
-│   │   └── plugin_manager.hpp
-│   ├── gui/
-│   │   ├── main_window.hpp
-│   │   ├── file_view.hpp
-│   │   ├── clipboard_manager.hpp
+│   ├── core/                            # fm_core: plain C++17, no Qt
 │   │   ├── context_menu_action_state.hpp
+│   │   ├── file_creation.hpp
+│   │   ├── file_operations.hpp
+│   │   ├── file_system.hpp
+│   │   ├── file_transfer.hpp
+│   │   ├── navigation_history.hpp
+│   │   ├── plugin_interface.hpp
+│   │   └── plugin_manager.hpp
+│   ├── controllers/                     # fm_controllers: decisions, dialogs, jobs
+│   │   ├── clipboard_manager.hpp
+│   │   ├── context_menu_controller.hpp
+│   │   ├── file_actions.hpp
+│   │   ├── file_operation_queue.hpp
+│   │   ├── file_view_context.hpp
+│   │   └── path_conversion.hpp
+│   ├── gui/                             # file_manager_gui: widgets and drawing
+│   │   ├── breadcrumb_bar.hpp
+│   │   ├── coming_soon_page.hpp
+│   │   ├── conflict_dialog.hpp
 │   │   ├── cut_state_proxy_model.hpp
-│   │   └── properties_dialog.hpp
-│   └── utilities/
+│   │   ├── dropdown_button.hpp
+│   │   ├── file_context_menu.hpp
+│   │   ├── file_format.hpp
+│   │   ├── file_header_view.hpp
+│   │   ├── file_operations_page.hpp
+│   │   ├── file_row_delegate.hpp
+│   │   ├── file_view.hpp
+│   │   ├── folder_tab_bar.hpp
+│   │   ├── icon_widget.hpp
+│   │   ├── item_painting.hpp
+│   │   ├── main_window.hpp
+│   │   ├── navigation_sidebar.hpp
+│   │   ├── operation_status.hpp
+│   │   ├── operation_text.hpp
+│   │   ├── progress_card.hpp
+│   │   ├── properties_dialog.hpp
+│   │   ├── search_field.hpp
+│   │   ├── theme.hpp
+│   │   ├── toast.hpp
+│   │   ├── view_toggle.hpp
+│   │   └── workspace_layout.hpp
+│   └── utilities/                       # part of fm_core
 │       ├── error_handler.hpp
 │       └── logger.hpp
 │
 ├── file_manager/                        # Sources (mirror include/)
-│   ├── core/
-│   │   ├── file_system.cpp
-│   │   └── plugin_manager.cpp
-│   ├── gui/
-│   │   ├── mainwindow.ui
-│   │   ├── main_window.cpp
-│   │   ├── file_view.cpp
-│   │   ├── clipboard_manager.cpp
+│   ├── core/                            
 │   │   ├── context_menu_action_state.cpp
+│   │   ├── file_creation.cpp
+│   │   ├── file_operations.cpp
+│   │   ├── file_system.cpp
+│   │   ├── file_transfer.cpp
+│   │   ├── navigation_history.cpp
+│   │   └── plugin_manager.cpp
+│   ├── controllers/                     
+│   │   ├── clipboard_manager.cpp
+│   │   ├── context_menu_controller.cpp
+│   │   ├── file_actions.cpp
+│   │   └── file_operation_queue.cpp
+│   ├── gui/                             
+│   │   ├── mainwindow.ui
+│   │   ├── breadcrumb_bar.cpp
+│   │   ├── coming_soon_page.cpp
+│   │   ├── conflict_dialog.cpp
 │   │   ├── cut_state_proxy_model.cpp
-│   │   └── properties_dialog.cpp
-│   └── utilities/
+│   │   ├── dropdown_button.cpp
+│   │   ├── file_context_menu.cpp
+│   │   ├── file_format.cpp
+│   │   ├── file_header_view.cpp
+│   │   ├── file_operations_page.cpp
+│   │   ├── file_row_delegate.cpp
+│   │   ├── file_view.cpp
+│   │   ├── folder_tab_bar.cpp
+│   │   ├── icon_widget.cpp
+│   │   ├── item_painting.cpp
+│   │   ├── main_window.cpp
+│   │   ├── navigation_sidebar.cpp
+│   │   ├── operation_status.cpp
+│   │   ├── operation_text.cpp
+│   │   ├── progress_card.cpp
+│   │   ├── properties_dialog.cpp
+│   │   ├── search_field.cpp
+│   │   ├── theme.cpp
+│   │   ├── toast.cpp
+│   │   └── view_toggle.cpp
+│   └── utilities/                       
 │       ├── error_handler.cpp
 │       └── logger.cpp
 │
@@ -48,18 +110,23 @@ Linux_File_Manager/            (tracked source tree as of 9392fea, 2026-12-09)
 │       └── CMakeLists.txt
 │
 ├── resources/
-│   ├── icons/                           # arrow_back/forward/upward, article, folder, refresh, search (.svg)
-│   ├── resources.qrc
-│   └── stylesheet.qss
+│   ├── icons/fm/                        # design icons (.svg), recoloured by Theme::icon()
+│   ├── theme/                           # theme.qss.in template, bundled fonts
+│   └── resources.qrc
 │
 ├── tests/
 │   ├── CMakeLists.txt                   # FetchContent: GoogleTest v1.14.0, RapidCheck
-│   ├── unit/                            # test_file_system, test_error_handler, test_logger,
-│   │                                    # test_plugin_manager, test_file_view, test_clipboard_manager,
-│   │                                    # test_context_menu_action_state, test_cut_state_proxy_model,
-│   │                                    # test_properties_dialog
-│   ├── integration/                     # test_copy_plugin, test_file_view_integration,
-│   │                                    # test_context_menu_integration
+│   ├── unit/                            # test_clipboard_manager test_context_menu_action_state
+│   │                                    # test_context_menu_controller test_cut_state_proxy_model
+│   │                                    # test_error_handler test_file_creation test_file_format
+│   │                                    # test_file_operation_queue test_file_operations
+│   │                                    # test_file_system test_file_transfer test_file_view
+│   │                                    # test_file_view_menus test_logger test_navigation_history
+│   │                                    # test_plugin_manager test_properties_dialog test_theme
+│   │                                    # test_workspace_widgets
+│   ├── integration/                     # test_context_menu_integration test_copy_plugin
+│   │                                    # test_file_view_integration test_workspace_integration
+│   │                                    # widget tests carry the ctest label ui: run `ctest -LE ui`
 │   └── {Error_Handler,File_system,Logger,Plugin_Manager}_Test/   # legacy, -DTEST_*_ONLY=ON
 │
 ├── docs/design/                         # Design system 0.3 (mirrors Figma file qNyVuZx39G2xR9wX65e380)
@@ -68,10 +135,12 @@ Linux_File_Manager/            (tracked source tree as of 9392fea, 2026-12-09)
 │   ├── index.html                       # interactive preview (sample data)
 │   └── figma-builder/                   # Figma dev-plugin: code.js, manifest.json, README.md
 │
-├── cmake/PluginConfig.cmake
+├── cmake/                               # PluginConfig, CheckNoQtInCore, CheckNoGuiInControllers,
+│                                        # CheckNoHardcodedColors
 ├── .github/workflows/ci.yml             # Ubuntu 22.04 build + ctest
 ├── structure/structure.txt              # this file
 ├── CMakeLists.txt
 ├── README.md
+├── CLAUDE.md                            # rules for changing the code
 ├── CodeBaseAnalysis.md
 └── HANDOFF.md

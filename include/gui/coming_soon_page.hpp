@@ -7,8 +7,8 @@ class QPushButton;
 
 /**
  * Temporary screen for features that are designed but not built yet
- * (grid view, split view, preview pane, terminal, search, settings, file
- * operations). It replaces the content column with an FM / State panel
+ * (grid view, split view, preview pane, terminal, search, settings). It
+ * replaces the content column with an FM / State panel
  * card (Figma 7:971): info badge, "<Feature> is coming soon", a short note
  * and "Back to files". Escape also goes back.
  *

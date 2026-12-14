@@ -11,7 +11,7 @@
 #include <QList>
 #include <QString>
 
-#include "gui/clipboard_manager.hpp"
+#include "controllers/clipboard_manager.hpp"
 
 // ---------------------------------------------------------------------------
 // Test: Default-constructed ClipboardManager reports isEmpty() == true

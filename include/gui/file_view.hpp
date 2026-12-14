@@ -10,21 +10,24 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
+#include "controllers/file_view_context.hpp"
 #include "core/context_menu_action_state.hpp"
 #include "core/navigation_history.hpp"
-#include "gui/clipboard_manager.hpp"
 #include "gui/cut_state_proxy_model.hpp"
 #include "gui/file_context_menu.hpp"
 
+class ContextMenuController;
+class FileActions;
 class QMenu;
 class QAction;
 class QAbstractItemView;
+class FileOperationQueue;
 
 enum class ViewMode { Table, List };
 
 class FileViewTestAccess;  // forward decl — defined in tests/unit/test_file_view.cpp
 
-class FileView : public QWidget {
+class FileView : public QWidget, public FileViewContext {
     Q_OBJECT
 
     // Test-only read access to private navigation state.
@@ -36,8 +39,8 @@ public:
     ~FileView();
 
     // Navigation (not slots — callers use lambdas with connect())
-    void navigateTo(const QString& path);
-    QString currentPath() const;
+    void navigateTo(const QString& path) override;
+    QString currentPath() const override;
 
     // View mode
     void setViewMode(ViewMode mode);
@@ -70,14 +73,18 @@ public:
     // Naming and creation live in core (FileCreation).
     void newFile(const QString& templatePath = QString());
 
+    // Copies and moves started by Paste run here, off the UI thread. The
+    // window shows their progress, conflicts and results. Owned by FileActions.
+    FileOperationQueue* operationQueue() const;
+
 public slots:
     void goBack();
     void goForward();
     void goUp();
-    void refresh();
+    void refresh() override;
 
-    // File actions. Public so MainWindow's File menu can trigger them;
-    // they act on the current selection and folder.
+    // File actions, forwarded to FileActions. Public so MainWindow's File
+    // menu can trigger them; they act on the current selection and folder.
     void onCopy();
     void onPaste();
     void onDelete();
@@ -123,30 +130,25 @@ private slots:
     void onItemActivated(const QModelIndex& index);
     void onDirectoryLoaded(const QString& path);
 
-    // Context-menu action slots (Req 1.3, 1.5)
-    void onContextMenuRequested(const QPoint& pos);
-    void onOpen();
-    void onOpenWith();
-    void onCut();
-    void onRename();
-    void onProperties();
-    void onFolderProperties();
-
 private:
     void syncSortMenu();
 
+    // --- FileViewContext, for FileActions ---
+    QStringList selectedPaths() const override;
+    void setCutPaths(const QStringList& paths) override;
+    void clearCutPaths() override;
+    bool showProperties(const QString& path) override;
+    QWidget* dialogParent() override;
+
     // --- Context-menu helpers ---
-    QStringList selectedPaths() const;
-    bool        currentPathIsWritable() const;
     QAbstractItemView* activeView() const;
-    void resolveSelectionForContextMenu(const QPoint& pos);
-    void updateActionStates();
     // Row height and column widths from the theme; re-run when it changes.
     void applyThemeMetrics();
     void emitSelectionSummary();
 
     // --- Context-menu state (Req 12.1) ---
-    ClipboardManager    clipboard_;
+    FileActions*        actions_     = nullptr;   // owned; holds the clipboard
     CutStateProxyModel* proxy_       = nullptr;   // owned; wraps model_
     FileContextMenu*    menus_       = nullptr;   // owned; both right-click menus
+    ContextMenuController* menuController_ = nullptr;  // owned; decides what a right-click does
 };

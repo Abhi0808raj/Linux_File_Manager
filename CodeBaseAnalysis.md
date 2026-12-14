@@ -5,6 +5,7 @@
 > **Analyzed Revision:** `9392fea` (branch: `main`)
 > **Previous Revision Analyzed:** `4b0702b` (2026-05-25)
 > **Analyst:** Claude Code (Opus 5.5)
+> **Partial update 2026-12-15** (branch `refactor/qt-free-core`): GUI → Core, Build System Structure, M7, M8 and the File Inventory reflect the layered refactor and background copy/move. The rest is still the 2026-12-09 snapshot.
 > **Target Platforms:** Linux · Windows · macOS
 > **Design Source:** [Figma: File Manager](https://www.figma.com/design/qNyVuZx39G2xR9wX65e380/File-Manager?node-id=4-3) · [`docs/design/`](docs/design/README.md)
 
@@ -116,28 +117,31 @@ Phase 2 is roughly 35% complete:
 
 ### Current Reality
 
-- **GUI → Core:** connected. `FileView` calls `FileSystem::copy`, `move`, `remove` and `createDirectory` for paste, rename, delete and new folder.
+- **GUI → Controllers → Core:** connected, in that direction only (ctest checks it). `FileActions` (controllers) handles every file action; Paste hands the job to `FileOperationQueue`, delete and rename use core `FileOperations`, new files use core `FileCreation`.
 - **GUI → Plugins:** not connected. The plugin `.so` files are built and exercised only by tests.
-- **All file operations run synchronously on the GUI thread.** A large copy will freeze the window. There are no operation jobs, progress or cancellation (PRD FM-05).
+- **Copy and move run on a worker thread** (`FileOperationQueue` → core `transfer::run`) with progress, pause, cancel and a conflict dialog. Delete, rename and new folder still run on the GUI thread.
 
 ### Build System Structure
 
 ```
 CMakeLists.txt (root) — requires Qt6 Widgets + Test, C++17, AUTOMOC/UIC/RCC
-├── file_manager_core   (STATIC, PIC)  ← GLOB of file_manager/{core,gui,utilities}/*.cpp
+├── fm_core             (STATIC, PIC)  ← file_manager/{core,utilities}/*.cpp · no Qt · links Threads
+├── fm_controllers      (STATIC, PIC)  ← file_manager/controllers/*.cpp · Qt, no include/gui · links fm_core
+├── file_manager_gui    (STATIC, PIC)  ← file_manager/gui/*.cpp + theme resources · links fm_controllers
 ├── file_manager        (exe → build/bin/)  ← app/main.cpp + resources.qrc
 ├── plugins/basic_operations → copy_plugin, move_plugin, delete_plugin (SHARED → build/plugins/)
 ├── plugins/example_plugin   → example_plugin (SHARED → build/plugins/)
 └── tests/  (always built; FetchContent: GoogleTest v1.14.0 + RapidCheck HEAD)
-    ├── unit/         9 executables
-    ├── integration/  3 executables
+    ├── unit/         19 executables (widget ones labelled `ui`; run the rest with `ctest -LE ui`)
+    ├── integration/  4 executables
+    └── checks:       NoQtInCore, NoGuiInControllers, NoHardcodedColors (cmake/Check*.cmake)
     └── *_Test/       legacy suites, opt-in via -DTEST_*_ONLY=ON
 ```
 
 **Build observations:**
 - RapidCheck is fetched with no `GIT_TAG`, so builds are not reproducible. Pin it to a commit.
 - The CI cache key mentions only GoogleTest, but `build/_deps` now also holds RapidCheck.
-- `APP_SOURCES` compiles `error_handler.cpp` and `logger.cpp` into the executable *and* into `file_manager_core`, and lists plugin headers. This is harmless but redundant.
+- `APP_SOURCES` still lists plugin headers (harmless). The duplicate `error_handler.cpp`/`logger.cpp` were removed on 2026-12-15.
 - `cmake/PluginConfig.cmake` defines an `add_plugin()` macro that none of the bundled plugins use.
 - Tests are always configured, so the first configure needs network access.
 
@@ -357,9 +361,9 @@ Gaps:
 | ~~M5 (old)~~ | `CMakeLists.txt` | `test.cpp` in core library | **Fixed** (Phase 1) |
 | **M5** | `main_window.cpp:76-77,85` | Sidebar slot is auto-connected by `connectSlotsByName` *and* explicitly connected. It fires twice per click and pushes duplicate history entries. **Fix:** rename the slot (e.g. `onSidebarItemClicked`) or delete the explicit `connect`. | **Fixed** (2026-12-10, slot renamed) |
 | **M6** | `mainwindow.ui` / `main_window.cpp` | File menu → New Folder / Copy / Paste / Delete do nothing when clicked. **Fix:** route them to `FileView` (expose the action handlers as public slots) or remove them until they are connected. | **Fixed** (2026-12-10, connected to `FileView`) |
-| **M7** | `file_system.cpp:86-106` | `FileSystem::move` → `fs::rename` fails across filesystems. Cut-paste to another drive or mount fails with an error. **Fix:** on `EXDEV`/`cross_device_link`, fall back to copy-then-remove. | **Open** |
-| **M8** | `file_view.cpp` `onPaste` | No name-conflict handling. Pasting where the name already exists (including the same folder) fails rather than offering keep-both / replace / skip. | **Open** |
-| **M9** | `file_view.cpp` `onOpenWith` | Uses `xdg-open`, which is Linux-only and does not offer a choice of app. | **Open** |
+| **M7** | `file_system.cpp:86-106` | `FileSystem::move` → `fs::rename` fails across filesystems. Cut-paste to another drive or mount fails with an error. **Fix:** on `EXDEV`/`cross_device_link`, fall back to copy-then-remove. | **Fixed for Paste** (2026-12-15: `transfer::run` copies, then deletes the source on `EXDEV`). `FileSystem::move` itself is now used only by Rename, which stays in one folder. |
+| **M8** | `file_actions.cpp` `onPaste` | No name-conflict handling. Pasting where the name already exists (including the same folder) fails rather than offering keep-both / replace / skip. | **Fixed** (2026-12-15: conflict dialog; same folder saves "name (copy)") |
+| **M9** | `file_actions.cpp` `onOpenWith` | Uses `xdg-open`, which is Linux-only and does not offer a choice of app. | **Open** |
 
 ### Minor (quality, warnings, maintainability)
 
@@ -606,9 +610,15 @@ All items done; see git history `0fdfd1b…d82a942`. Summary: fixed critical and
 | `file_manager/core/plugin_manager.cpp` | Plugin loader | Working (not used by app) |
 | `file_manager/gui/main_window.cpp` | Main window host | Working (M5, M6) |
 | `file_manager/gui/mainwindow.ui` | Layout: sidebar, toolbar, menus, `FileView` | Working |
-| `file_manager/gui/file_view.cpp` | Browsing widget + context menu | Working |
-| `file_manager/gui/clipboard_manager.cpp` | Internal clipboard | Working |
-| `file_manager/gui/context_menu_action_state.cpp` | Menu enable rules | Working |
+| `file_manager/gui/file_view.cpp` | Browsing widget; creates and connects the controllers | Working |
+| `file_manager/gui/file_context_menu.cpp` | Builds the two right-click menus | Working |
+| `file_manager/controllers/file_actions.cpp` | File actions with dialogs | Working |
+| `file_manager/controllers/context_menu_controller.cpp` | Right-click decisions | Working |
+| `file_manager/controllers/file_operation_queue.cpp` | Background copy/move jobs | Working |
+| `file_manager/controllers/clipboard_manager.cpp` | Internal clipboard | Working |
+| `file_manager/core/context_menu_action_state.cpp` | Menu enable rules | Working |
+| `file_manager/core/file_creation.cpp`, `file_operations.cpp`, `navigation_history.cpp` | New files, delete/rename, back/forward history (no Qt) | Working |
+| `file_manager/core/file_transfer.cpp` | Chunked copy engine: pause, cancel, conflicts (no Qt) | Working |
 | `file_manager/gui/cut_state_proxy_model.cpp` | Cut-item dimming | Working |
 | `file_manager/gui/properties_dialog.cpp` | Properties dialog | Working |
 | `file_manager/utilities/error_handler.cpp` | Error handling | Working |

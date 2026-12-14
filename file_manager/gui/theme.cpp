@@ -310,6 +310,21 @@ int Theme::radius(const QString& name) const
     return tokens_.value(QStringLiteral("radius")).toObject().value(name).toInt();
 }
 
+Theme::Shadow Theme::elevation(const QString& name) const
+{
+    const QJsonObject e = tokens_.value(QStringLiteral("elevation")).toObject()
+                                 .value(name).toObject();
+    Shadow shadow;
+    if (e.isEmpty())
+        return shadow;
+    shadow.offset = QPointF(e.value(QStringLiteral("x")).toDouble(),
+                            e.value(QStringLiteral("y")).toDouble());
+    shadow.blur = e.value(QStringLiteral("blur")).toDouble();
+    shadow.color = QColor(e.value(QStringLiteral("color")).toString());
+    shadow.color.setAlphaF(e.value(QStringLiteral("opacity")).toDouble(1.0));
+    return shadow;
+}
+
 int Theme::space(int px) const
 {
     if (spacing_.isEmpty() || spacing_.contains(px)) return px;

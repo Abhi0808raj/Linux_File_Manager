@@ -10,6 +10,8 @@ QT_END_NAMESPACE
 class BreadcrumbBar;
 class ComingSoonPage;
 class DropdownButton;
+class FileOperation;
+class FileOperationsPage;
 class FileView;
 class FolderTabBar;
 class NavigationSidebar;
@@ -19,6 +21,7 @@ class QMenu;
 class QStackedWidget;
 class QToolButton;
 class SearchField;
+class Toast;
 class SettingsPage;
 class ViewToggle;
 
@@ -31,13 +34,17 @@ class ViewToggle;
  *                 file list, status line (items, file operation progress,
  *                 free space on the right)
  *
+ * Copies and moves run in the background: the status line shows the
+ * running one, clicking it opens the File operations screen, name
+ * conflicts open the Conflict dialog, and a toast reports each result.
+ *
  * Settings opens as a "Settings" tab: SettingsPage replaces the sidebar
  * and the content column while that tab is current.
  *
  * Features that are designed but not built yet (grid and split view,
- * search, the operations panel, preview pane, terminal) replace the
- * content column with a ComingSoonPage until "Back to files" (or "Back to
- * settings" when it was opened from Settings).
+ * search, preview pane, terminal) replace the content column with a
+ * ComingSoonPage until "Back to files" (or "Back to settings" when it
+ * was opened from Settings).
  *
  * The menu bar from mainwindow.ui holds the actions. It stays native on
  * macOS and is hidden elsewhere; the actions are also added to the window
@@ -54,6 +61,8 @@ public:
     void showComingSoon(const QString& feature);
     /// Returns from the "coming soon" screen or Settings to the file list.
     void showFiles();
+    /// Shows the File operations screen (copy and move jobs).
+    void showOperations();
     /// Opens (or switches to) the Settings tab.
     void showSettings();
 
@@ -71,6 +80,10 @@ private:
     void restoreViewSettings();
     void applyThemeMetrics();
     void onPathChanged(const QString& path);
+    void updateOperationStatus();
+    void onOperationFinished(FileOperation* operation);
+    void askAboutConflict(FileOperation* operation, const QString& incoming,
+                          const QString& existing, int remaining);
     void showSettingsPage();
     bool canCloseTab(int index) const;
 
@@ -89,6 +102,8 @@ private:
     QStackedWidget*    contentStack_ = nullptr;
     QWidget*           filesPage_   = nullptr;
     ComingSoonPage*    comingSoon_  = nullptr;
+    FileOperationsPage* operationsPage_ = nullptr;
+    Toast*             toast_       = nullptr;
     SettingsPage*      settingsPage_ = nullptr;
     QWidget*           comingSoonReturn_ = nullptr;  // page "Back" returns to
     QLabel*            statusItems_ = nullptr;

@@ -1,3 +1,6 @@
+# Tests that open widgets (QApplication + windows) carry LABELS ui. Run the
+# rest with `ctest -LE ui`; give any new widget test the same label.
+
 # test_filesystem, test_error_handler, test_logger, test_file_creation,
 # test_file_operations, test_navigation_history, test_context_menu_action_state:
 # Qt-free: they link only fm_core. Include dirs come from it (PUBLIC).
@@ -45,18 +48,23 @@ target_link_libraries(test_file_view
         rapidcheck_gtest
         Qt6::Test
 )
-gtest_discover_tests(test_file_view)
+gtest_discover_tests(test_file_view PROPERTIES LABELS ui)
 
 # ClipboardManager unit + property-based tests (RapidCheck + GoogleTest)
 add_executable(test_clipboard_manager test_clipboard_manager.cpp)
 target_link_libraries(test_clipboard_manager
     PRIVATE
-        file_manager_gui
+        fm_controllers
         GTest::gtest_main
         rapidcheck
         rapidcheck_gtest
 )
 gtest_discover_tests(test_clipboard_manager)
+
+# ContextMenuController: right-click decisions without the gui or its menus
+add_executable(test_context_menu_controller test_context_menu_controller.cpp)
+target_link_libraries(test_context_menu_controller PRIVATE fm_controllers GTest::gtest_main Qt6::Test)
+gtest_discover_tests(test_context_menu_controller PROPERTIES LABELS ui)
 
 # ContextMenuActionState unit + property-based tests (RapidCheck + GoogleTest)
 add_executable(test_context_menu_action_state test_context_menu_action_state.cpp)
@@ -79,7 +87,7 @@ target_link_libraries(test_cut_state_proxy_model
         rapidcheck_gtest
         Qt6::Test
 )
-gtest_discover_tests(test_cut_state_proxy_model)
+gtest_discover_tests(test_cut_state_proxy_model PROPERTIES LABELS ui)
 
 # PropertiesDialog unit + property-based tests (RapidCheck + GoogleTest)
 add_executable(test_properties_dialog test_properties_dialog.cpp)
@@ -91,7 +99,7 @@ target_link_libraries(test_properties_dialog
         rapidcheck_gtest
         Qt6::Test
 )
-gtest_discover_tests(test_properties_dialog)
+gtest_discover_tests(test_properties_dialog PROPERTIES LABELS ui)
 
 # Theme: design tokens -> stylesheet, palette, font, metrics
 add_executable(test_theme test_theme.cpp)
@@ -101,7 +109,7 @@ target_link_libraries(test_theme
         GTest::gtest_main
         Qt6::Test
 )
-gtest_discover_tests(test_theme)
+gtest_discover_tests(test_theme PROPERTIES LABELS ui)
 
 # FileFormat: sizes, dates, kinds and status text from the workspace design
 add_executable(test_file_format test_file_format.cpp)
@@ -111,9 +119,20 @@ gtest_discover_tests(test_file_format)
 # Workspace v3 widgets: view toggle, operation status, coming soon page, New button
 add_executable(test_workspace_widgets test_workspace_widgets.cpp)
 target_link_libraries(test_workspace_widgets PRIVATE file_manager_gui GTest::gtest_main Qt6::Test)
-gtest_discover_tests(test_workspace_widgets)
+gtest_discover_tests(test_workspace_widgets PROPERTIES LABELS ui)
 
 # FileView empty-space menu and hidden files (file creation: test_file_creation)
 add_executable(test_file_view_menus test_file_view_menus.cpp)
 target_link_libraries(test_file_view_menus PRIVATE file_manager_gui GTest::gtest_main Qt6::Test)
-gtest_discover_tests(test_file_view_menus)
+gtest_discover_tests(test_file_view_menus PROPERTIES LABELS ui)
+
+# transfer::run: chunked copy, progress, pause/cancel, conflicts (Qt-free)
+add_executable(test_file_transfer test_file_transfer.cpp)
+target_link_libraries(test_file_transfer PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_file_transfer)
+
+# Background file operations: queue, wording, FM / Progress, Toast, Conflict
+# dialog and the File operations screen
+add_executable(test_file_operation_queue test_file_operation_queue.cpp)
+target_link_libraries(test_file_operation_queue PRIVATE file_manager_gui GTest::gtest_main Qt6::Test)
+gtest_discover_tests(test_file_operation_queue PROPERTIES TIMEOUT 120 LABELS ui)

@@ -14,6 +14,10 @@ constexpr int kSearchFieldWidth  = 280;  // FM / Field at the right of the toolb
 constexpr int kTabWidth          = 160;  // FM / Tab in the toolbar
 constexpr int kStatePanelWidth   = 400;  // FM / State panel (the "Soon" screen)
 constexpr int kProgressWidth     = 96;   // FM / Operation status progress track
+constexpr int kProgressCardWidth = 400;  // FM / Progress
+constexpr int kProgressTrackHeight = 6;  // FM / Progress track
+constexpr int kToastWidth        = 420;  // FM / Toast
+constexpr int kDialogWidth       = 560;  // FM / Dialog
 constexpr int kNavIconSize       = 24;   // icons in sidebar items and file rows
 constexpr int kTabIconSize       = 20;   // folder icon in a tab, search icon
 constexpr int kSmallIconSize     = 16;   // tab close, breadcrumb and menu chevrons
@@ -38,6 +42,6 @@ constexpr int kCheckboxTarget       = 24;   // FM / Checkbox target
 constexpr int kCheckboxBox          = 18;   // box inside the target
 constexpr int kBadgeWidth           = 90;   // plugin status badge (minimum)
 constexpr int kShortcutNameWidth    = 180;  // "Keyboard shortcuts" name column
-constexpr int kDialogWidth          = 640;  // FM / Settings · Reset confirmation
+constexpr int kResetDialogWidth     = 640;  // FM / Settings · Reset confirmation
 
 } // namespace WorkspaceLayout

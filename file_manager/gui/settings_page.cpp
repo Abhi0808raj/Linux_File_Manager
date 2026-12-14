@@ -72,7 +72,7 @@ QDialog* makeResetDialog(QWidget* parent)
     dialog->setObjectName(QStringLiteral("resetDialog"));
     dialog->setWindowTitle(QObject::tr("Reset preferences"));
     dialog->setAttribute(Qt::WA_DeleteOnClose);
-    dialog->setFixedWidth(WorkspaceLayout::kDialogWidth);
+    dialog->setFixedWidth(WorkspaceLayout::kResetDialogWidth);
 
     auto* layout = new QVBoxLayout(dialog);
     layout->setContentsMargins(theme.space(24), theme.space(24), theme.space(24), theme.space(24));

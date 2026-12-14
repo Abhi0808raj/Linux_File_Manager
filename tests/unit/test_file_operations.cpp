@@ -1,7 +1,7 @@
 // tests/unit/test_file_operations.cpp
 //
-// FileOperations (core, Qt-free): paste (copy or move into a folder),
-// removeAll and rename, each reporting what failed.
+// FileOperations (core, Qt-free): removeAll and rename, each reporting
+// what failed. Copy and move are transfer::run (test_file_transfer).
 
 #include <gtest/gtest.h>
 
@@ -15,15 +15,13 @@
 #include "core/file_operations.hpp"
 
 namespace fs = std::filesystem;
-using Mode = FileOperations::TransferMode;
 
 namespace {
 
 class FileOperationsTest : public ::testing::Test {
 protected:
     fs::path root;
-    fs::path src;   // where pasted items come from
-    fs::path dest;  // where they are pasted
+    fs::path src;   // where the test files live
 
     void SetUp() override {
         std::random_device rd;
@@ -31,9 +29,7 @@ protected:
         root = fs::temp_directory_path()
             / ("fm_unit_file_operations_" + std::to_string(stamp) + "_" + std::to_string(rd()));
         src = root / "src";
-        dest = root / "dest";
         fs::create_directories(src);
-        fs::create_directories(dest);
     }
 
     void TearDown() override {
@@ -55,60 +51,6 @@ protected:
 };
 
 } // namespace
-
-// --- paste ------------------------------------------------------------------
-
-TEST_F(FileOperationsTest, PasteCopyKeepsTheSources) {
-    makeFile(src / "a.txt", "alpha");
-    fs::create_directories(src / "folder");
-    makeFile(src / "folder" / "inner.txt", "inner");
-
-    const auto failures = FileOperations::paste({src / "a.txt", src / "folder"}, Mode::Copy, dest);
-
-    EXPECT_TRUE(failures.empty());
-    EXPECT_EQ(readFile(dest / "a.txt"), "alpha");
-    EXPECT_EQ(readFile(dest / "folder" / "inner.txt"), "inner");
-    EXPECT_TRUE(fs::exists(src / "a.txt"));
-    EXPECT_TRUE(fs::exists(src / "folder" / "inner.txt"));
-}
-
-TEST_F(FileOperationsTest, PasteMoveRemovesTheSources) {
-    makeFile(src / "a.txt", "alpha");
-    fs::create_directories(src / "folder");
-    makeFile(src / "folder" / "inner.txt", "inner");
-
-    const auto failures = FileOperations::paste({src / "a.txt", src / "folder"}, Mode::Move, dest);
-
-    EXPECT_TRUE(failures.empty());
-    EXPECT_EQ(readFile(dest / "a.txt"), "alpha");
-    EXPECT_EQ(readFile(dest / "folder" / "inner.txt"), "inner");
-    EXPECT_FALSE(fs::exists(src / "a.txt"));
-    EXPECT_FALSE(fs::exists(src / "folder"));
-}
-
-TEST_F(FileOperationsTest, PasteReportsAnExistingDestination) {
-    makeFile(src / "a.txt", "new");
-    makeFile(src / "b.txt", "bravo");
-    makeFile(dest / "a.txt", "existing");
-
-    const auto failures = FileOperations::paste({src / "a.txt", src / "b.txt"}, Mode::Copy, dest);
-
-    ASSERT_EQ(failures.size(), 1u);
-    EXPECT_EQ(failures[0].source, src / "a.txt");
-    EXPECT_EQ(failures[0].destination, dest / "a.txt");
-    EXPECT_EQ(readFile(dest / "a.txt"), "existing");  // not overwritten
-    EXPECT_EQ(readFile(dest / "b.txt"), "bravo");     // the rest still pasted
-}
-
-TEST_F(FileOperationsTest, PasteReportsAMissingSource) {
-    for (const Mode mode : {Mode::Copy, Mode::Move}) {
-        const auto failures = FileOperations::paste({src / "ghost.txt"}, mode, dest);
-        ASSERT_EQ(failures.size(), 1u);
-        EXPECT_EQ(failures[0].source, src / "ghost.txt");
-        EXPECT_EQ(failures[0].destination, dest / "ghost.txt");
-    }
-    EXPECT_TRUE(fs::is_empty(dest));
-}
 
 // --- removeAll --------------------------------------------------------------
 
