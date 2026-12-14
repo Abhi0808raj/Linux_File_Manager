@@ -294,6 +294,17 @@ TEST_F(FileTransferTest, CopyOntoItselfSavesACopyWithoutAsking) {
     EXPECT_EQ(read(src("a (copy).txt")), "x");
 }
 
+TEST_F(FileTransferTest, CopyAFolderOntoItselfSavesACopy) {
+    write(src("Folder/a.txt"), "x");
+    Control control;
+
+    const Result result = run(Operation::Copy, itemsFor({src("Folder")}), src(), control);
+
+    EXPECT_TRUE(result.failures.empty());
+    EXPECT_EQ(result.itemsCompleted, 1u);
+    EXPECT_EQ(read(src("Folder (copy)/a.txt")), "x");
+}
+
 TEST_F(FileTransferTest, MoveOntoItselfDoesNothing) {
     write(src("a.txt"), "x");
     Control control;
@@ -326,6 +337,24 @@ TEST_F(FileTransferTest, RefusesToCopyAFolderIntoItself) {
     ASSERT_EQ(result.failures.size(), 1u);
     EXPECT_EQ(result.failures[0].error, make_error_code(Error::IntoItself));
     EXPECT_FALSE(fs::exists(src("Folder/Folder")));
+}
+
+TEST_F(FileTransferTest, ReplaceDoesNotTrashAnythingWhenCopyingAFolderIntoItself) {
+    write(src("proj/backup/proj/old.txt"), "old");
+    Control control;
+    bool trashed = false;
+    Hooks hooks = trashingHooks([](const ConflictInfo&) {
+        return ConflictAnswer{Resolution::Replace, false};
+    });
+    hooks.trash = [&](const fs::path&, std::error_code&) { return trashed = true; };
+
+    const Result result =
+        run(Operation::Copy, itemsFor({src("proj")}), src("proj/backup"), control, hooks);
+
+    ASSERT_EQ(result.failures.size(), 1u);
+    EXPECT_EQ(result.failures[0].error, make_error_code(Error::IntoItself));
+    EXPECT_FALSE(trashed);
+    EXPECT_EQ(read(src("proj/backup/proj/old.txt")), "old");
 }
 
 TEST_F(FileTransferTest, RecordsEachFailedFileAndCopiesTheRest) {
