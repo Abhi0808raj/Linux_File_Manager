@@ -17,13 +17,8 @@ set(MAIN_EXECUTABLE_NAME file_manager)
 set(PLUGINS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/plugins)
 set(RESOURCES_DIR ${CMAKE_CURRENT_SOURCE_DIR}/resources)
 
-# Include directories
-include_directories(
-        ${CMAKE_CURRENT_SOURCE_DIR}/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/core
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/gui
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/utilities
-)
+# Include directories come from the targets below (PUBLIC), so fm_core
+# never sees include/gui.
 
 # Source files
 file(GLOB_RECURSE GUI_HEADERS
@@ -41,8 +36,6 @@ file(GLOB_RECURSE UTILITY_SOURCES
 )
 set(APP_SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/app/main.cpp
-        file_manager/utilities/error_handler.cpp
-        file_manager/utilities/logger.cpp
         plugins/basic_operations/include/copy_plugin.hpp
         plugins/basic_operations/include/delete_plugin.hpp
         plugins/basic_operations/include/move_plugin.hpp
@@ -52,52 +45,75 @@ set(APP_SOURCES
 # Resource file - CHANGE THIS PART
 set(QRC_FILE ${CMAKE_CURRENT_SOURCE_DIR}/resources/resources.qrc)
 
-# Shared library for core logic
-add_library(file_manager_core STATIC)
+# Qt-free core: file system, plugin manager, error handler and logger.
+# Nothing here links Qt, so a Qt include in core/ or utilities/ fails to
+# compile (the NoQtInCore test below catches it by scanning the sources too).
+add_library(fm_core STATIC)
 
-target_sources(file_manager_core
+target_sources(fm_core
         PRIVATE
-        ${GUI_HEADERS}
         ${CORE_SOURCES}
-        ${GUI_SOURCES}
         ${UTILITY_SOURCES}
 )
 
-target_include_directories(file_manager_core PUBLIC
+target_include_directories(fm_core PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/core
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/utilities
 )
 
-target_link_libraries(file_manager_core
-        PUBLIC Qt6::Widgets
+# Static, but linked into the shared plugin libraries, which need PIC on Linux.
+set_target_properties(fm_core PROPERTIES
+        AUTOMOC OFF
+        AUTOUIC OFF
+        AUTORCC OFF
+        POSITION_INDEPENDENT_CODE ON
 )
 
-# Theme inputs, compiled into the core library so the app and the tests
+# Qt Widgets GUI on top of fm_core.
+add_library(file_manager_gui STATIC)
+
+target_sources(file_manager_gui
+        PRIVATE
+        ${GUI_HEADERS}
+        ${GUI_SOURCES}
+)
+
+target_include_directories(file_manager_gui PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/gui
+)
+
+target_link_libraries(file_manager_gui
+        PUBLIC fm_core Qt6::Widgets
+)
+
+# Theme inputs, compiled into the GUI library so the app and the tests
 # both read the same tokens: docs/design/tokens.json is the only source of
 # truth. They are served as :/theme/tokens.json and :/theme/theme.qss.in.
-# (The bundled fonts live in resources/resources.qrc, in the app only, so
-# the plugins that link this library do not each carry a copy.)
-qt_add_resources(file_manager_core "theme_tokens"
+# (The bundled fonts live in resources/resources.qrc, in the app only.)
+qt_add_resources(file_manager_gui "theme_tokens"
         PREFIX "/theme"
         BASE "${CMAKE_CURRENT_SOURCE_DIR}/docs/design"
         FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/design/tokens.json"
 )
-qt_add_resources(file_manager_core "theme_template"
+qt_add_resources(file_manager_gui "theme_template"
         PREFIX "/theme"
         BASE "${RESOURCES_DIR}/theme"
         FILES "${RESOURCES_DIR}/theme/theme.qss.in"
 )
 # Design icons (Figma "FM / Icon / *"), served as :/icons/fm/<name>.svg and
-# recolored at draw time by Theme::icon(). A few KB, so plugins can carry them.
+# recolored at draw time by Theme::icon().
 file(GLOB FM_ICONS "${RESOURCES_DIR}/icons/fm/*.svg")
-qt_add_resources(file_manager_core "theme_icons"
+qt_add_resources(file_manager_gui "theme_icons"
         PREFIX "/"
         BASE "${RESOURCES_DIR}"
         FILES ${FM_ICONS}
 )
 
-# We compile file_manager_core (STATIC) with POSITION_INDEPENDENT_CODE ON
-# because shared plugin libraries link against it on Linux and require PIC.
-set_target_properties(file_manager_core PROPERTIES
+# We compile file_manager_gui (STATIC) with POSITION_INDEPENDENT_CODE ON
+# so a shared library (e.g. a plugin with a UI) can link it on Linux.
+set_target_properties(file_manager_gui PROPERTIES
         POSITION_INDEPENDENT_CODE ON
 )
 
@@ -112,7 +128,7 @@ target_include_directories(${MAIN_EXECUTABLE_NAME}
 )
 
 target_link_libraries(${MAIN_EXECUTABLE_NAME}
-        PRIVATE file_manager_core
+        PRIVATE file_manager_gui
 )
 
 # Set output directory

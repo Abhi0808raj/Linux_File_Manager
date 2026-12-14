@@ -10,7 +10,7 @@ target_include_directories(example_plugin
 )
 
 target_link_libraries(example_plugin
-        PRIVATE file_manager_core
+        PRIVATE fm_core
 )
 
 # Output .so to a known location for plugin tests

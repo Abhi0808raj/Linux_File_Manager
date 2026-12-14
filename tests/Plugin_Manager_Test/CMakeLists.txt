@@ -7,7 +7,7 @@ target_include_directories(test_plugin_manager PRIVATE
 )
 
 target_link_libraries(test_plugin_manager
-        PRIVATE file_manager_core
+        PRIVATE fm_core
         PRIVATE ${CMAKE_DL_LIBS}
 )
 
