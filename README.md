@@ -91,17 +91,22 @@ Plugins are built to `build/plugins/` (`libcopy_plugin.so`, `libmove_plugin.so`,
 
 ```bash
 cd build
-QT_QPA_PLATFORM=offscreen ctest --output-on-failure --parallel 4
+ctest -LE ui --output-on-failure --parallel 4   # everything that does not open a window
 ```
 
-| Target | Scope |
-|---|---|
-| `test_filesystem`, `test_error_handler`, `test_logger`, `test_plugin_manager` | Core and utility unit tests |
-| `test_file_view` | FileView navigation, view mode and history (unit + property-based) |
-| `test_clipboard_manager`, `test_context_menu_action_state`, `test_cut_state_proxy_model`, `test_properties_dialog` | Context-menu building blocks |
-| `test_file_view_integration` | Signal wiring between MainWindow and FileView |
-| `test_context_menu_integration` | End-to-end right-click menu behaviour |
-| `test_copy_plugin_integration` | Loads `copy_plugin` and checks that a file is copied on disk |
+Tests that create widgets and open windows carry the ctest label `ui`. Run them only when you mean to (`ctest -L ui`); give any new widget test `PROPERTIES LABELS ui`.
+
+| Target | Scope | `ui` |
+|---|---|---|
+| `test_filesystem`, `test_error_handler`, `test_logger`, `test_plugin_manager` | Core and utility unit tests | |
+| `test_file_creation`, `test_file_operations`, `test_file_transfer`, `test_navigation_history`, `test_context_menu_action_state` | Qt-free core logic: new files, delete/rename, background copy engine, history, menu rules | |
+| `test_clipboard_manager`, `test_file_format` | Clipboard state; size, date and kind text | |
+| `NoQtInCore`, `NoGuiInControllers`, `NoHardcodedColors` | Layer and design-token checks (scripts, no compiler) | |
+| `test_copy_plugin_integration` | Loads `copy_plugin` and checks that a file is copied on disk | |
+| `test_file_view`, `test_file_view_menus` | FileView navigation, view mode, history, empty-space menu | yes |
+| `test_context_menu_controller`, `test_cut_state_proxy_model`, `test_properties_dialog` | Right-click decisions and context-menu pieces | yes |
+| `test_theme`, `test_workspace_widgets`, `test_file_operation_queue` | Theme, workspace widgets, background operations screen | yes |
+| `test_file_view_integration`, `test_context_menu_integration`, `test_workspace_integration` | MainWindow and FileView wiring, right-click end to end | yes |
 
 The older standalone suites under `tests/*_Test/` are built only when you pass a flag such as `-DTEST_FILE_SYSTEM_ONLY=ON`.
 
@@ -109,23 +114,32 @@ The older standalone suites under `tests/*_Test/` are built only when you pass a
 
 ## Architecture
 
+Three layers. Each may only use the layers to its right, and ctest checks it:
+
 ```
-app/main.cpp ─► MainWindow  (toolbar, sidebar, status bar; thin host)
-                   └─► FileView  (model, table/list views, history, context menu)
-                         ├─► ClipboardManager · CutStateProxyModel · ContextMenuActionState
-                         ├─► PropertiesDialog
-                         └─► FileSystem  (std::filesystem wrapper)
-                                └─► ErrorHandler ─► Logger
+gui (file_manager_gui)  ──►  controllers (fm_controllers)  ──►  core (fm_core)
+widgets, menus, drawing      decisions, dialogs, jobs           plain C++17, no Qt
+```
+
+```
+app/main.cpp ─► MainWindow  (toolbar, sidebar, status line, operations screen)
+                   └─► FileView  (model, table view, theme sizing, hidden files)
+                         ├─► FileContextMenu ............ gui: builds the two right-click menus
+                         ├─► ContextMenuController ...... controllers: selection on right-click, which menu, enabled items
+                         ├─► FileActions ................ controllers: Open, Copy, Cut, Paste, Rename, Delete, New…, Properties
+                         │     ├─► ClipboardManager
+                         │     └─► FileOperationQueue ... controllers: copy/move on a worker thread
+                         │           └─► transfer::run .. core: chunked copy, pause, cancel, conflicts
+                         └─► NavigationHistory .......... core: back / forward / up
+core also has: FileSystem, FileCreation, FileOperations, ContextMenuActionState, PluginManager
 
 PluginManager ─► IFileManagerPlugin (.so/.dll)   ← built and tested, not yet used by the GUI
 ```
 
-- **Core** (`file_manager/core/`): `FileSystem` is a static wrapper over `std::filesystem` that uses `std::error_code` and `std::optional`. `PluginManager` handles `dlopen`/`LoadLibraryW` loading, lifetime and name lookup.
-- **GUI** (`file_manager/gui/`):
-  - `MainWindow` connects toolbar and sidebar actions to `FileView`.
-  - `FileView` is a self-contained browsing widget.
-  - The helper classes are kept small and Qt-light so they can be unit-tested on their own.
-- **Utilities** (`file_manager/utilities/`): `ErrorHandler` is a singleton providing typed exceptions, `Result<T>`, `safeExecute` and the `FM_*` macros. `Logger` is a mutex-guarded log file in `QStandardPaths::AppDataLocation`.
+- **Core** (`file_manager/core/`, target `fm_core`): plain C++17, no Qt (`NoQtInCore`). `FileSystem` wraps `std::filesystem` with `std::error_code` and `std::optional`. `PluginManager` handles `dlopen`/`LoadLibraryW` loading, lifetime and name lookup.
+- **Controllers** (`file_manager/controllers/`, target `fm_controllers`): may use Qt, never `include/gui` (`NoGuiInControllers`). They reach the view only through `FileViewContext`, which `FileView` implements.
+- **GUI** (`file_manager/gui/`, target `file_manager_gui`): draws and forwards input. `MainWindow` connects toolbar and sidebar actions to `FileView`; `FileView` creates the controllers and connects them to its menus.
+- **Utilities** (`file_manager/utilities/`, part of `fm_core`): `ErrorHandler` is a singleton providing typed exceptions, `Result<T>`, `safeExecute` and the `FM_*` macros. `Logger` is a mutex-guarded log file; `main.cpp` points it at `QStandardPaths::AppDataLocation`.
 
 ### Project structure
 
@@ -133,13 +147,17 @@ PluginManager ─► IFileManagerPlugin (.so/.dll)   ← built and tested, not y
 .
 ├── app/main.cpp                     # Entry point (QApplication, stylesheet)
 ├── include/                         # Headers
-│   ├── core/                        # file_system, plugin_interface, plugin_manager
-│   ├── gui/                         # main_window, file_view, clipboard_manager,
-│   │                                # context_menu_action_state, cut_state_proxy_model,
-│   │                                # properties_dialog
+│   ├── core/                        # no Qt: file_system, file_creation, file_operations,
+│   │                                # file_transfer, navigation_history,
+│   │                                # context_menu_action_state, plugin_interface, plugin_manager
+│   ├── controllers/                 # Qt, no gui: file_actions, context_menu_controller,
+│   │                                # file_operation_queue, clipboard_manager,
+│   │                                # file_view_context, path_conversion
+│   ├── gui/                         # main_window, file_view, file_context_menu, widgets
 │   └── utilities/                   # error_handler, logger
 ├── file_manager/                    # Sources (mirror include/)
 │   ├── core/
+│   ├── controllers/
 │   ├── gui/                         # …plus mainwindow.ui
 │   └── utilities/
 ├── plugins/
@@ -152,6 +170,7 @@ PluginManager ─► IFileManagerPlugin (.so/.dll)   ← built and tested, not y
 │   └── *_Test/                      # Legacy flag-gated suites
 ├── docs/design/                     # PRD, design system, tokens, HTML preview, Figma builder
 ├── cmake/PluginConfig.cmake         # Plugin output dir + add_plugin() macro
+├── cmake/Check*.cmake               # NoQtInCore, NoGuiInControllers, NoHardcodedColors
 ├── .github/workflows/ci.yml         # Linux build + ctest
 ├── CodeBaseAnalysis.md              # Audit and phased roadmap
 ├── HANDOFF.md                       # Current status and next steps
@@ -234,7 +253,7 @@ if (auto* p = pm.getPluginByName("My Plugin")) p->execute("my_op", {"/some/file"
 
 1. Create a feature branch from `main`.
 2. Add tests next to the existing ones in `tests/unit` or `tests/integration`.
-3. Make sure `ctest` passes and CI is green.
+3. Make sure `ctest -LE ui` passes and CI is green.
 4. Open a pull request.
 
 For UI work, match the Figma components and `docs/design/tokens.json`. Use C++17 and RAII, keep `const` correctness, and route errors through `FM_*` macros rather than `std::cerr`.
