@@ -4,8 +4,6 @@
 #include <cstdio>
 #include <vector>
 
-#include "error_handler.hpp"
-
 namespace {
 
 // Taken if anything has the name; symlink_status so a broken link counts.
@@ -105,20 +103,5 @@ std::error_code FileCreation::createFile(const fs::path& dir, const std::string&
     errno = 0;
     if (std::fclose(target) != 0)
         return fail(lastError());
-    return {};
-}
-
-std::error_code FileCreation::createFolder(const fs::path& path)
-{
-    // Same call and semantics as FileSystem::createDirectory, which only
-    // reports a bool: create_directories, false if the folder already exists.
-    std::error_code ec;
-    const bool created = fs::create_directories(path, ec);
-    if (ec) {
-        FM_ERROR("Error creating directory: ", ec.message());
-        return ec;
-    }
-    if (!created)
-        return std::make_error_code(std::errc::file_exists);
     return {};
 }

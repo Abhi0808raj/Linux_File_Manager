@@ -1,7 +1,7 @@
 // tests/unit/test_file_creation.cpp
 //
 // FileCreation (core, Qt-free): unique names for the New menu, creating
-// files (empty or from a template) without overwriting, and new folders.
+// files (empty or from a template) without overwriting.
 
 #include <gtest/gtest.h>
 
@@ -150,23 +150,4 @@ TEST_F(FileCreationTest, CreateFileWithMissingTemplateCreatesNothing) {
 TEST_F(FileCreationTest, CreateFileWithFolderAsTemplateCreatesNothing) {
     EXPECT_TRUE(FileCreation::createFile(dir, "x.txt", templates));
     EXPECT_FALSE(fs::exists(dir / "x.txt"));
-}
-
-// --- createFolder -----------------------------------------------------------
-
-TEST_F(FileCreationTest, CreateFolderMakesNestedFolders) {
-    const std::error_code ec = FileCreation::createFolder(dir / "a" / "b");
-    ASSERT_FALSE(ec) << ec.message();
-    EXPECT_TRUE(fs::is_directory(dir / "a" / "b"));
-}
-
-TEST_F(FileCreationTest, CreateFolderFailsIfTheFolderExists) {
-    ASSERT_TRUE(fs::create_directory(dir / "New Folder"));
-    EXPECT_TRUE(FileCreation::createFolder(dir / "New Folder"));
-}
-
-TEST_F(FileCreationTest, CreateFolderFailsIfAFileHasTheName) {
-    ASSERT_TRUE(writeFile(dir / "taken", "x"));
-    EXPECT_TRUE(FileCreation::createFolder(dir / "taken"));
-    EXPECT_TRUE(fs::is_regular_file(dir / "taken"));
 }

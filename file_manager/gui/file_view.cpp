@@ -15,6 +15,7 @@
 
 #include "core/file_creation.hpp"
 #include "core/file_operations.hpp"
+#include "core/file_system.hpp"
 #include "gui/context_menu_action_state.hpp"
 #include "gui/file_context_menu.hpp"
 #include "gui/file_header_view.hpp"
@@ -589,7 +590,7 @@ void FileView::onNewFolder()
         return;  // cancelled — no-op
 
     const QString targetPath = QDir(currentPath()).filePath(name.trimmed());
-    if (FileCreation::createFolder(toPath(targetPath))) {
+    if (!FileSystem::createDirectory(toPath(targetPath))) {
         QMessageBox::critical(this, tr("New Folder Failed"),
                               tr("Could not create folder '%1'.").arg(targetPath));
     } else {

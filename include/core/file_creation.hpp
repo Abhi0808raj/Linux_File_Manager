@@ -6,7 +6,7 @@
 
 namespace fs = std::filesystem;
 
-// Creating new files and folders for the New menu and "New Folder".
+// Creating new files for the New menu.
 // Plain C++17: no Qt. Names are UTF-8.
 class FileCreation {
 public:
@@ -23,10 +23,6 @@ public:
     // code on failure. A partly written file is removed.
     static std::error_code createFile(const fs::path& dir, const std::string& name,
                                       const fs::path& templatePath = {});
-
-    // Creates the folder at path, with any missing parent folders. Fails
-    // (std::errc::file_exists) if the folder already exists.
-    static std::error_code createFolder(const fs::path& path);
 
 private:
     FileCreation() = delete;
