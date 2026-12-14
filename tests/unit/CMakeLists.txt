@@ -136,3 +136,8 @@ gtest_discover_tests(test_file_transfer)
 add_executable(test_file_operation_queue test_file_operation_queue.cpp)
 target_link_libraries(test_file_operation_queue PRIVATE file_manager_gui GTest::gtest_main Qt6::Test)
 gtest_discover_tests(test_file_operation_queue PROPERTIES TIMEOUT 120 LABELS ui)
+
+# FileOperationQueue cases that need no window (QCoreApplication only)
+add_executable(test_file_operation_queue_logic test_file_operation_queue_logic.cpp)
+target_link_libraries(test_file_operation_queue_logic PRIVATE fm_controllers GTest::gtest_main Qt6::Test)
+gtest_discover_tests(test_file_operation_queue_logic PROPERTIES TIMEOUT 120)
