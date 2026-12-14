@@ -1,3 +1,6 @@
+# Tests that open widgets (QApplication + windows) carry LABELS ui. Run the
+# rest with `ctest -LE ui`; give any new widget test the same label.
+
 # add_test (not gtest_discover_tests): copy_plugin.so must exist at test run time.
 add_executable(test_copy_plugin_integration test_copy_plugin.cpp)
 target_link_libraries(test_copy_plugin_integration PRIVATE
@@ -18,7 +21,7 @@ target_link_libraries(test_file_view_integration PRIVATE
     GTest::gtest_main
     Qt6::Test
 )
-gtest_discover_tests(test_file_view_integration)
+gtest_discover_tests(test_file_view_integration PROPERTIES LABELS ui)
 
 # Context menu integration tests (Properties 4, 5, 8, 9, 10, 14).
 # Requires Qt6::Widgets (via file_manager_gui), Qt6::Test (QSignalSpy),
@@ -31,7 +34,7 @@ target_link_libraries(test_context_menu_integration PRIVATE
     rapidcheck
     rapidcheck_gtest
 )
-gtest_discover_tests(test_context_menu_integration)
+gtest_discover_tests(test_context_menu_integration PROPERTIES LABELS ui)
 
 # MainWindow on workspace layout v3 (toolbar, New menu, coming soon screen,
 # saved Show Hidden Files).
@@ -41,4 +44,4 @@ target_link_libraries(test_workspace_integration PRIVATE
     GTest::gtest_main
     Qt6::Test
 )
-gtest_discover_tests(test_workspace_integration)
+gtest_discover_tests(test_workspace_integration PROPERTIES LABELS ui)
