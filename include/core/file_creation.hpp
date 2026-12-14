@@ -10,6 +10,10 @@ namespace fs = std::filesystem;
 // Plain C++17: no Qt. Names are UTF-8.
 class FileCreation {
 public:
+    // False for an empty name, ".", ".." or a name containing '/': names
+    // that would not be a single entry in the folder.
+    static bool isValidName(const std::string& name);
+
     // name, or "name 2", "name 3"... before the extension, whichever is not
     // taken in dir yet: "notes.txt" -> "notes 2.txt". A leading dot (".env")
     // is not an extension. A name is taken if anything has it, including a

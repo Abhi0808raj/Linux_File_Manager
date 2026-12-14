@@ -16,6 +16,7 @@ public:
     static std::vector<fs::path> removeAll(const std::vector<fs::path>& paths);
 
     // Renames path to path.parent_path() / newName via FileSystem::move.
+    // Fails, changing nothing, if newName is not FileCreation::isValidName.
     static bool rename(const fs::path& path, const std::string& newName);
 
 private:

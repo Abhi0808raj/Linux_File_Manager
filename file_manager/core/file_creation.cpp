@@ -26,6 +26,11 @@ struct FileCloser {
 
 } // namespace
 
+bool FileCreation::isValidName(const std::string& name)
+{
+    return !name.empty() && name != "." && name != ".." && name.find('/') == std::string::npos;
+}
+
 std::string FileCreation::uniqueFileName(const fs::path& dir, const std::string& name)
 {
     if (!taken(dir / name))
@@ -46,7 +51,7 @@ std::string FileCreation::uniqueFileName(const fs::path& dir, const std::string&
 std::error_code FileCreation::createFile(const fs::path& dir, const std::string& name,
                                          const fs::path& templatePath)
 {
-    if (name.empty() || name == "." || name == ".." || name.find('/') != std::string::npos)
+    if (!isValidName(name))
         return std::make_error_code(std::errc::invalid_argument);
 
     FileCloser source;
