@@ -18,19 +18,21 @@
 // ---------------------------------------------------------------------------
 // FileViewTestAccess — white-box read accessor for FileView's private
 // navigation state.  FileView declares this class as a friend (see
-// include/gui/file_view.hpp), so we can reach into history_ and
-// historyIndex_ to verify post-conditions that the public API doesn't
+// include/gui/file_view.hpp), so we can reach into history_ (a core
+// NavigationHistory) to verify post-conditions that the public API doesn't
 // expose directly.
 //
 // Used by property-based tests to assert invariants such as
-//   history_.size() == historyIndex_ + 1  (Property 3, Req 3.3)
+//   historySize == historyIndex + 1  (Property 3, Req 3.3)
 // without leaking those internals into FileView's public surface.
 // ---------------------------------------------------------------------------
 class FileViewTestAccess {
 public:
-    static int historyIndex(const FileView& v) { return v.historyIndex_; }
-    static int historySize(const FileView& v)  { return v.history_.size(); }
-    static QString historyAt(const FileView& v, int i) { return v.history_[i]; }
+    static int historyIndex(const FileView& v) { return v.history_.index(); }
+    static int historySize(const FileView& v)  { return static_cast<int>(v.history_.entries().size()); }
+    static QString historyAt(const FileView& v, int i) {
+        return QString::fromStdString(v.history_.entries()[static_cast<std::size_t>(i)].string());
+    }
 };
 
 // ---------------------------------------------------------------------------
