@@ -1,5 +1,5 @@
 # test_filesystem, test_error_handler, test_logger, test_file_creation,
-# test_file_operations:
+# test_file_operations, test_context_menu_action_state:
 # Qt-free: they link only fm_core. Include dirs come from it (PUBLIC).
 
 add_executable(test_filesystem test_file_system.cpp)
@@ -58,7 +58,7 @@ gtest_discover_tests(test_clipboard_manager)
 add_executable(test_context_menu_action_state test_context_menu_action_state.cpp)
 target_link_libraries(test_context_menu_action_state
     PRIVATE
-        file_manager_gui
+        fm_core
         GTest::gtest_main
         rapidcheck
         rapidcheck_gtest

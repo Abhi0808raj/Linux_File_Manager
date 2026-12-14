@@ -13,10 +13,10 @@
 #include <QProcess>
 #include <QUrl>
 
+#include "core/context_menu_action_state.hpp"
 #include "core/file_creation.hpp"
 #include "core/file_operations.hpp"
 #include "core/file_system.hpp"
-#include "gui/context_menu_action_state.hpp"
 #include "gui/file_context_menu.hpp"
 #include "gui/file_header_view.hpp"
 #include "gui/file_row_delegate.hpp"

@@ -1,4 +1,4 @@
-// include/gui/context_menu_action_state.hpp
+// include/core/context_menu_action_state.hpp
 #pragma once
 
 struct ContextMenuActionState {

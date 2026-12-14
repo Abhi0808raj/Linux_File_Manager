@@ -11,8 +11,8 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
+#include "core/context_menu_action_state.hpp"
 #include "gui/clipboard_manager.hpp"
-#include "gui/context_menu_action_state.hpp"
 #include "gui/cut_state_proxy_model.hpp"
 #include "gui/file_context_menu.hpp"
 
