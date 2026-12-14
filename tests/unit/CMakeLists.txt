@@ -1,4 +1,5 @@
-# test_filesystem, test_error_handler, test_logger:
+# test_filesystem, test_error_handler, test_logger, test_file_creation,
+# test_file_operations:
 # Qt-free: they link only fm_core. Include dirs come from it (PUBLIC).
 
 add_executable(test_filesystem test_file_system.cpp)
@@ -12,6 +13,14 @@ gtest_discover_tests(test_error_handler)
 add_executable(test_logger test_logger.cpp)
 target_link_libraries(test_logger PRIVATE fm_core GTest::gtest_main)
 gtest_discover_tests(test_logger)
+
+add_executable(test_file_creation test_file_creation.cpp)
+target_link_libraries(test_file_creation PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_file_creation)
+
+add_executable(test_file_operations test_file_operations.cpp)
+target_link_libraries(test_file_operations PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_file_operations)
 
 # add_test (not gtest_discover_tests) because this target depends on .so files
 # that are not guaranteed to exist at CMake configure/build time for POST_BUILD discovery.
@@ -100,7 +109,7 @@ add_executable(test_workspace_widgets test_workspace_widgets.cpp)
 target_link_libraries(test_workspace_widgets PRIVATE file_manager_gui GTest::gtest_main Qt6::Test)
 gtest_discover_tests(test_workspace_widgets)
 
-# FileView empty-space menu, hidden files and New-menu file creation
+# FileView empty-space menu and hidden files (file creation: test_file_creation)
 add_executable(test_file_view_menus test_file_view_menus.cpp)
 target_link_libraries(test_file_view_menus PRIVATE file_manager_gui GTest::gtest_main Qt6::Test)
 gtest_discover_tests(test_file_view_menus)
