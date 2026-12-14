@@ -18,6 +18,7 @@
 #include "gui/context_menu_action_state.hpp"
 #include "gui/file_context_menu.hpp"
 #include "gui/file_header_view.hpp"
+#include "gui/file_operations.hpp"
 #include "gui/file_row_delegate.hpp"
 #include "gui/properties_dialog.hpp"
 #include "gui/theme.hpp"
@@ -103,6 +104,19 @@ FileView::FileView(QWidget* parent)
     // --- Directory loaded → status signal ---
     connect(model_, &QFileSystemModel::directoryLoaded,
             this, &FileView::onDirectoryLoaded);
+
+    // --- Paste jobs: run off the UI thread; reload the folder they change ---
+    operations_ = new FileOperationQueue(this);
+    connect(operations_, &FileOperationQueue::operationFinished, this, [this](FileOperation* op) {
+        const QString here = QDir::cleanPath(currentPath());
+        bool touched = QDir::cleanPath(op->destination()) == here;
+        if (op->kind() == FileOperation::Kind::Move) {
+            for (const QString& source : op->sources())
+                touched = touched || QDir::cleanPath(QFileInfo(source).absolutePath()) == here;
+        }
+        if (touched)
+            refresh();
+    });
 
     // --- Context menus (built once, reused per right-click) ---
     menus_ = new FileContextMenu(this);
@@ -528,37 +542,21 @@ void FileView::onCut()
 
 void FileView::onPaste()
 {
-    QStringList failures;
     const QList<QString> sources = clipboard_.paths();
-    const ClipboardOperation op = clipboard_.operation();
+    if (sources.isEmpty() || currentPath().isEmpty())
+        return;
+    const bool cut = clipboard_.operation() == ClipboardOperation::Cut;
 
-    for (const QString& src : sources) {
-        const QString dest = QDir(currentPath()).filePath(QFileInfo(src).fileName());
-        bool success = false;
+    // Returns at once: the copy or move runs on a worker thread, and the
+    // window reports progress, asks about name conflicts and shows failures.
+    operations_->enqueue(cut ? FileOperation::Kind::Move : FileOperation::Kind::Copy,
+                         sources, currentPath());
 
-        if (op == ClipboardOperation::Copy) {
-            success = FileSystem::copy(src.toStdString(), dest.toStdString());
-        } else {
-            success = FileSystem::move(src.toStdString(), dest.toStdString());
-        }
-
-        if (!success) {
-            failures << QStringLiteral("%1 \u2192 %2").arg(src, dest);
-        }
-    }
-
-    if (op == ClipboardOperation::Cut) {
+    // Cut items are on their way; they can't be pasted a second time.
+    if (cut) {
         clipboard_.clear();
         proxy_->clearCutPaths();
     }
-
-    if (!failures.isEmpty()) {
-        QMessageBox::critical(this, tr("Paste Failed"),
-                              tr("The following items could not be pasted:\n%1")
-                                  .arg(failures.join(QLatin1Char('\n'))));
-    }
-
-    refresh();
 }
 
 void FileView::onRename()

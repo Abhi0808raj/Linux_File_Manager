@@ -19,6 +19,7 @@
 class QMenu;
 class QAction;
 class QAbstractItemView;
+class FileOperationQueue;
 
 enum class ViewMode { Table, List };
 
@@ -68,6 +69,10 @@ public:
     // Creates a file in the current folder: empty when templatePath is
     // empty, otherwise a copy of the template. Asks for the name first.
     void newFile(const QString& templatePath = QString());
+
+    // Copies and moves started by Paste run here, off the UI thread. The
+    // window shows their progress, conflicts and results.
+    FileOperationQueue* operationQueue() const { return operations_; }
 
     // name, or "name 2", "name 3"... before the extension, whichever does
     // not exist in dir yet. "notes.txt" -> "notes 2.txt".
@@ -160,4 +165,5 @@ private:
     ClipboardManager    clipboard_;
     CutStateProxyModel* proxy_       = nullptr;   // owned; wraps model_
     FileContextMenu*    menus_       = nullptr;   // owned; both right-click menus
+    FileOperationQueue* operations_  = nullptr;   // owned; paste jobs
 };

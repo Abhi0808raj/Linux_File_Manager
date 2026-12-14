@@ -379,6 +379,125 @@ QFrame#statePanel {
     border-radius: {{radius.large}};
 }
 
+/* ---------- File operations ---------- */
+
+/* Small (32 px) buttons: FM / Button compact in cards and toasts. The
+   radius is half the height; radius.pill is capped at the control height. */
+QPushButton[size="small"],
+QFrame#toast QPushButton {
+    min-height: {{space.32}};
+    max-height: {{space.32}};
+    padding: 0px {{space.8}};
+    border-radius: {{space.16}};
+}
+
+QToolButton[variant="icon"][size="small"] {
+    border-radius: {{space.16}};
+}
+
+/* FM / Progress */
+QFrame#progressCard {
+    background-color: {{color.surface-container}};
+    border: none;
+    border-radius: {{radius.large}};
+}
+
+QProgressBar#progressTrack {
+    background-color: {{color.surface-container-high}};
+    border: none;
+    border-radius: {{space.2}};
+}
+
+QProgressBar#progressTrack::chunk {
+    background-color: {{color.primary}};
+    border-radius: {{space.2}};
+}
+
+QProgressBar#progressTrack[state="paused"]::chunk {
+    background-color: {{color.on-surface-variant}};
+}
+
+/* File operations screen */
+QScrollArea#operationsScroll,
+QWidget#operationsList {
+    background-color: transparent;
+    border: none;
+}
+
+QFrame#operationCard {
+    background-color: {{color.surface-container}};
+    border: none;
+    border-radius: {{radius.large}};
+}
+
+QFrame#operationCard[state="done"] {
+    background-color: transparent;
+}
+
+QLabel#operationSummary {
+    color: {{color.on-surface}};
+}
+
+QFrame#operationCard[state="error"] {
+    background-color: {{color.error-container}};
+}
+
+QFrame#operationCard[state="error"] QLabel {
+    color: {{color.on-error-container}};
+}
+
+QFrame#operationCard[state="error"] QLabel#operationTitle {
+    color: {{color.on-surface}};
+}
+
+/* FM / Toast: inverse surface, inverse-primary action */
+QFrame#toast {
+    background-color: {{color.inverse-surface}};
+    border: none;
+    border-radius: {{radius.medium}};
+}
+
+QFrame#toast QLabel {
+    color: {{color.inverse-on-surface}};
+    font-size: {{type.Body.size}};
+    font-weight: {{type.Body.weight}};
+}
+
+QFrame#toast QPushButton {
+    background-color: transparent;
+    color: {{color.inverse-primary}};
+    border: none;
+    min-width: 0px;
+}
+
+QFrame#toast QPushButton:hover {
+    background-color: {{color.inverse-primary|hover}};
+}
+
+QFrame#toast QPushButton:pressed {
+    background-color: {{color.inverse-primary|pressed}};
+}
+
+QFrame#toast QPushButton:focus {
+    border: {{focus.ringWidth}} solid {{color.inverse-primary}};
+}
+
+/* FM / Dialog State=Conflict */
+QDialog#conflictDialog {
+    background-color: {{color.surface-container-high}};
+}
+
+QFrame#comparisonCard {
+    background-color: {{color.surface-container}};
+    border: none;
+    border-radius: {{radius.large}};
+}
+
+QDialog#conflictDialog QCheckBox {
+    color: {{color.on-surface}};
+    spacing: {{space.8}};
+}
+
 /* ---------- Scroll bars ---------- */
 
 QScrollBar:vertical {

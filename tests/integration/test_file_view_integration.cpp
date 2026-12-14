@@ -24,6 +24,8 @@
 #include <QAction>
 #include <QApplication>
 #include <QDir>
+#include <QElapsedTimer>
+#include <QTest>
 #include <QFile>
 #include <QFileInfo>
 #include <QMenu>
@@ -36,6 +38,7 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
 
+#include "gui/file_operations.hpp"
 #include "gui/file_view.hpp"
 #include "gui/main_window.hpp"
 
@@ -369,6 +372,13 @@ TEST_F(FileViewIntegrationTest, FileMenuCopyThenPasteCopiesFile) {
     emit menuFile->aboutToShow();
     ASSERT_TRUE(actionPaste->isEnabled()) << "Paste should be enabled after Copy";
     actionPaste->trigger();
+
+    // Paste returns at once and copies in the background.
+    QElapsedTimer timer;
+    timer.start();
+    while (fileView->operationQueue()->isBusy() && timer.elapsed() < 10000)
+        QTest::qWait(10);
+    ASSERT_FALSE(fileView->operationQueue()->isBusy()) << "paste did not finish";
 
     EXPECT_TRUE(QFileInfo::exists(dirB + "/a.txt")) << "File -> Paste should copy a.txt into B";
     EXPECT_TRUE(QFileInfo::exists(dirA + "/a.txt")) << "Copy must leave the original in place";

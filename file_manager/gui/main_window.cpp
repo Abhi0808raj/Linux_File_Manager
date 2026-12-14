@@ -8,6 +8,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPointer>
 #include <QMenu>
 #include <QMenuBar>
 #include <QSettings>
@@ -21,14 +22,19 @@
 
 #include "gui/breadcrumb_bar.hpp"
 #include "gui/coming_soon_page.hpp"
+#include "gui/conflict_dialog.hpp"
 #include "gui/dropdown_button.hpp"
 #include "gui/file_format.hpp"
+#include "gui/file_operations.hpp"
+#include "gui/file_operations_page.hpp"
 #include "gui/file_view.hpp"
 #include "gui/folder_tab_bar.hpp"
 #include "gui/navigation_sidebar.hpp"
 #include "gui/operation_status.hpp"
+#include "gui/operation_text.hpp"
 #include "gui/search_field.hpp"
 #include "gui/theme.hpp"
+#include "gui/toast.hpp"
 #include "gui/view_toggle.hpp"
 #include "gui/workspace_layout.hpp"
 
@@ -186,12 +192,19 @@ void MainWindow::setupWorkspace()
     content->addLayout(statusRow);
 
     comingSoon_ = new ComingSoonPage(contentStack_);
+    operationsPage_ = new FileOperationsPage(fileView_->operationQueue(), contentStack_);
     contentStack_->addWidget(filesPage_);
     contentStack_->addWidget(comingSoon_);
+    contentStack_->addWidget(operationsPage_);
     contentStack_->setCurrentWidget(filesPage_);
 
     body->addWidget(contentStack_, 1);
     rootLayout->addLayout(body, 1);
+
+    // FM / Toast floats over the window, outside the layout, at the bottom
+    // left of the file list: inside the content column, above the status line.
+    toast_ = new Toast(root);
+    toast_->setAnchor(fileView_);
 
     applyThemeMetrics();
 }
@@ -208,6 +221,12 @@ void MainWindow::showComingSoon(const QString& feature)
     comingSoon_->showFeature(feature);
     contentStack_->setCurrentWidget(comingSoon_);
     comingSoon_->setFocus(Qt::OtherFocusReason);
+}
+
+void MainWindow::showOperations()
+{
+    contentStack_->setCurrentWidget(operationsPage_);
+    operationsPage_->setFocus(Qt::OtherFocusReason);
 }
 
 void MainWindow::showFiles()
@@ -385,9 +404,69 @@ void MainWindow::setupConnections() {
 
     connect(sidebar_, &NavigationSidebar::settingsRequested, this,
             [this] { showComingSoon(tr("Settings screen")); });
-    connect(operationStatus_, &OperationStatus::clicked, this,
-            [this] { showComingSoon(tr("Operations panel")); });
     connect(comingSoon_, &ComingSoonPage::backRequested, this, &MainWindow::showFiles);
+
+    // File operations: status line, File operations screen, toasts, conflicts.
+    FileOperationQueue* queue = fv->operationQueue();
+    connect(operationStatus_, &OperationStatus::clicked, this, &MainWindow::showOperations);
+    connect(operationsPage_, &FileOperationsPage::backRequested, this, &MainWindow::showFiles);
+    connect(toast_, &Toast::actionTriggered, this, [this] {
+        if (toast_->kind() == Toast::Kind::Error)
+            showOperations();  // "Details"
+    });
+    for (auto signal : {&FileOperationQueue::operationAdded, &FileOperationQueue::operationChanged,
+                        &FileOperationQueue::operationRemoved})
+        connect(queue, signal, this, &MainWindow::updateOperationStatus);
+    connect(queue, &FileOperationQueue::operationFinished, this, &MainWindow::onOperationFinished);
+    connect(queue, &FileOperationQueue::conflictRequested, this,
+            [this](FileOperation* op, const FileOperation::Conflict& c) {
+                askAboutConflict(op, c.source, c.existing, c.remaining);
+            });
+}
+
+// FM / Operation status: the running job, else a failed job waiting for
+// review, else hidden.
+void MainWindow::updateOperationStatus()
+{
+    const FileOperationQueue* queue = fileView_->operationQueue();
+    if (const FileOperation* op = queue->current()) {
+        operationStatus_->showProgress(OperationText::status(*op), op->percent());
+        return;
+    }
+    const auto& ops = queue->operations();
+    for (auto it = ops.crbegin(); it != ops.crend(); ++it) {
+        if ((*it)->state() == FileOperation::State::Failed) {
+            operationStatus_->showError(OperationText::status(**it));
+            return;
+        }
+    }
+    operationStatus_->clear();
+}
+
+void MainWindow::onOperationFinished(FileOperation* operation)
+{
+    updateOperationStatus();
+    if (operation->state() == FileOperation::State::Failed)
+        toast_->showMessage(OperationText::failureTitle(*operation), tr("Details"), Toast::Kind::Error);
+    else
+        toast_->showMessage(OperationText::title(*operation), tr("Dismiss"));
+}
+
+// FM / Dialog State=Conflict. The job waits until it is answered; closing
+// the dialog cancels the transfer and never replaces.
+void MainWindow::askAboutConflict(FileOperation* operation, const QString& incoming,
+                                  const QString& existing, int remaining)
+{
+    auto* dialog = new ConflictDialog(incoming, existing, remaining, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    QPointer<FileOperation> op(operation);
+    connect(dialog, &QDialog::finished, this, [op, dialog] {
+        if (op)
+            op->answerConflict(dialog->resolution(), dialog->applyToAll());
+    });
+    // Cancelled from the File operations screen meanwhile: nothing to answer.
+    connect(operation, &FileOperation::finished, dialog, &QDialog::reject);
+    dialog->open();
 }
 
 void MainWindow::setupTabs()

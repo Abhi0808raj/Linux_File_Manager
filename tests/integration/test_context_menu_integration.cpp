@@ -25,6 +25,8 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QElapsedTimer>
+#include <QTest>
 #include <QFile>
 #include <QFileInfo>
 #include <QItemSelectionModel>
@@ -35,6 +37,7 @@
 
 #include "core/file_system.hpp"
 #include "gui/clipboard_manager.hpp"
+#include "gui/file_operations.hpp"
 #include "gui/file_view.hpp"
 
 // ---------------------------------------------------------------------------
@@ -65,6 +68,20 @@ public:
     static QAbstractItemView* activeView(const FileView& v) { return v.activeView(); }
     static void resolveSelection(FileView& v, const QPoint& pos) {
         v.resolveSelectionForContextMenu(pos);
+    }
+
+    // Paste runs in the background: waits until every job has finished.
+    static bool waitForTransfers(FileView& v, int timeoutMs = 10000) {
+        auto pending = [&v] {
+            for (FileOperation* op : v.operationQueue()->operations())
+                if (!op->isFinished()) return true;
+            return false;
+        };
+        QElapsedTimer timer;
+        timer.start();
+        while (pending() && timer.elapsed() < timeoutMs)
+            QTest::qWait(10);
+        return !pending();
     }
 
     // Direct clipboard manipulation (for testing paste without going through onCopy/onCut)
@@ -156,6 +173,7 @@ TEST_F(ContextMenuIntegrationTest, CutPasteClearsClipboard) {
 
     // Invoke paste — this should move the file and clear the clipboard
     FileViewTestAccess::invokePaste(view);
+    ASSERT_TRUE(FileViewTestAccess::waitForTransfers(view)) << "paste did not finish";
 
     // Property 4: After Cut-paste, clipboard must be empty
     EXPECT_TRUE(FileViewTestAccess::clipboard(view).isEmpty())
@@ -190,6 +208,7 @@ TEST_F(ContextMenuIntegrationTest, CopyPasteRetainsClipboard) {
     waitForModelLoad(view);
 
     FileViewTestAccess::invokePaste(view);
+    ASSERT_TRUE(FileViewTestAccess::waitForTransfers(view)) << "paste did not finish";
 
     // Property 5: After Copy-paste, clipboard retains original paths and operation
     EXPECT_FALSE(FileViewTestAccess::clipboard(view).isEmpty())
@@ -349,6 +368,7 @@ TEST_F(ContextMenuIntegrationTest, CopyPasteRetainsClipboard_MultipleFiles) {
     waitForModelLoad(view);
 
     FileViewTestAccess::invokePaste(view);
+    ASSERT_TRUE(FileViewTestAccess::waitForTransfers(view)) << "paste did not finish";
 
     // After Copy-paste, clipboard is retained (Req 12.6, 12.7)
     EXPECT_FALSE(FileViewTestAccess::clipboard(view).isEmpty());
