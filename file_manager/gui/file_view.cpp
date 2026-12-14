@@ -13,10 +13,10 @@
 #include <QProcess>
 #include <QUrl>
 
+#include "core/context_menu_action_state.hpp"
 #include "core/file_creation.hpp"
 #include "core/file_operations.hpp"
 #include "core/file_system.hpp"
-#include "gui/context_menu_action_state.hpp"
 #include "gui/file_context_menu.hpp"
 #include "gui/file_header_view.hpp"
 #include "gui/file_row_delegate.hpp"
@@ -108,7 +108,6 @@ FileView::FileView(QWidget* parent)
     // --- Default state ---
     viewMode_     = ViewMode::Table;
     setFocusProxy(tableView_);  // focusing the FileView focuses the active list
-    historyIndex_ = -1;
 
     // --- Double-click connections ---
     connect(tableView_, &QTableView::doubleClicked,
@@ -168,13 +167,8 @@ FileView::~FileView() = default;
 // (full bodies will be filled in by subsequent tasks)
 // ---------------------------------------------------------------------------
 
-void FileView::applyHistoryPosition(int newIndex)
+void FileView::applyHistoryPosition()
 {
-    // Caller is responsible for any history_ mutation before calling this
-    // helper; we only move the index, refresh the active root, and emit the
-    // capability/path signals.
-    historyIndex_ = newIndex;
-
     const QString path = currentPath();
     const QModelIndex sourceRoot = model_->index(path);
     const QModelIndex proxyRoot = proxy_->mapFromSource(sourceRoot);
@@ -185,9 +179,9 @@ void FileView::applyHistoryPosition(int newIndex)
 
     // Emit capability signals only when their value flips relative to the
     // last emitted value (tracked via prevCanGo*_ cached members).
-    const bool newCanGoBack    = historyIndex_ > 0;
-    const bool newCanGoForward = historyIndex_ < history_.size() - 1;
-    const bool newCanGoUp      = !path.isEmpty() && path != QDir::rootPath();
+    const bool newCanGoBack    = history_.canGoBack();
+    const bool newCanGoForward = history_.canGoForward();
+    const bool newCanGoUp      = history_.canGoUp();
 
     if (newCanGoBack != prevCanGoBack_) {
         prevCanGoBack_ = newCanGoBack;
@@ -208,19 +202,13 @@ void FileView::navigateTo(const QString& path)
     if (!QDir(path).exists())
         return;
 
-    // Discard forward entries when navigating from a mid-history position
-    if (historyIndex_ < history_.size() - 1)
-        history_.erase(history_.begin() + historyIndex_ + 1, history_.end());
-
-    history_.append(path);
-    applyHistoryPosition(historyIndex_ + 1);
+    history_.push(toPath(path));  // discards forward entries
+    applyHistoryPosition();
 }
 
 QString FileView::currentPath() const
 {
-    if (historyIndex_ < 0 || historyIndex_ >= history_.size())
-        return QString();
-    return history_[historyIndex_];
+    return toQString(history_.current());
 }
 
 void FileView::setViewMode(ViewMode mode)
@@ -246,16 +234,14 @@ void FileView::setSortColumn(int column, Qt::SortOrder order)
 
 void FileView::goBack()
 {
-    if (historyIndex_ <= 0)
-        return;
-    applyHistoryPosition(historyIndex_ - 1);
+    if (history_.back())
+        applyHistoryPosition();
 }
 
 void FileView::goForward()
 {
-    if (historyIndex_ >= history_.size() - 1)
-        return;
-    applyHistoryPosition(historyIndex_ + 1);
+    if (history_.forward())
+        applyHistoryPosition();
 }
 
 void FileView::goUp()

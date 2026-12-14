@@ -1,4 +1,4 @@
-#include "gui/context_menu_action_state.hpp"
+#include "core/context_menu_action_state.hpp"
 
 ContextMenuActionState ContextMenuActionState::compute(int  selectionCount,
                                                        bool isWritable,

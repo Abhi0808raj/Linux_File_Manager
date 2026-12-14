@@ -3,7 +3,7 @@
 #include <QObject>
 #include <QString>
 
-#include "gui/context_menu_action_state.hpp"
+#include "core/context_menu_action_state.hpp"
 
 class QAction;
 class QActionGroup;

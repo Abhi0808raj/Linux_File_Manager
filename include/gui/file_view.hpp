@@ -1,7 +1,6 @@
 #pragma once
 
 #include <QFileSystemModel>
-#include <QList>
 #include <QListView>
 #include <QModelIndex>
 #include <QStackedWidget>
@@ -11,8 +10,9 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
+#include "core/context_menu_action_state.hpp"
+#include "core/navigation_history.hpp"
 #include "gui/clipboard_manager.hpp"
-#include "gui/context_menu_action_state.hpp"
 #include "gui/cut_state_proxy_model.hpp"
 #include "gui/file_context_menu.hpp"
 
@@ -103,9 +103,8 @@ private:
     QListView*        listView_  = nullptr;  // owned, stack index 1
     QStackedWidget*   stack_     = nullptr;  // layout root
 
-    QList<QString> history_;                       // ordered list of visited paths
-    int            historyIndex_ = -1;             // current position in history
-    ViewMode       viewMode_     = ViewMode::Table;
+    NavigationHistory history_;                    // visited folders (core)
+    ViewMode          viewMode_ = ViewMode::Table;
 
     // Cached capability booleans — used to emit change signals only on flip
     bool prevCanGoBack_    = false;
@@ -113,15 +112,12 @@ private:
     bool prevCanGoUp_      = false;
 
 private:
-    // Set historyIndex_ to newIndex, propagate the new root index to both
-    // views, emit pathChanged, and emit each capability signal only when
-    // its value flips relative to the last emitted value (tracked via
-    // prevCanGoBack_/prevCanGoForward_/prevCanGoUp_).
-    //
-    // Callers (navigateTo, goBack, goForward) are responsible for any
-    // history_ list mutation before invoking this helper; the helper
-    // assumes history_ is already in its final shape for newIndex.
-    void applyHistoryPosition(int newIndex);
+    // Point both views at history_'s current entry, emit pathChanged, and
+    // emit each capability signal only when its value flips relative to the
+    // last emitted value (tracked via prevCanGoBack_/prevCanGoForward_/
+    // prevCanGoUp_). Callers (navigateTo, goBack, goForward) move history_
+    // first.
+    void applyHistoryPosition();
 
 private slots:
     void onItemActivated(const QModelIndex& index);

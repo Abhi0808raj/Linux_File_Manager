@@ -1,5 +1,5 @@
 # test_filesystem, test_error_handler, test_logger, test_file_creation,
-# test_file_operations:
+# test_file_operations, test_navigation_history, test_context_menu_action_state:
 # Qt-free: they link only fm_core. Include dirs come from it (PUBLIC).
 
 add_executable(test_filesystem test_file_system.cpp)
@@ -21,6 +21,10 @@ gtest_discover_tests(test_file_creation)
 add_executable(test_file_operations test_file_operations.cpp)
 target_link_libraries(test_file_operations PRIVATE fm_core GTest::gtest_main)
 gtest_discover_tests(test_file_operations)
+
+add_executable(test_navigation_history test_navigation_history.cpp)
+target_link_libraries(test_navigation_history PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_navigation_history)
 
 # add_test (not gtest_discover_tests) because this target depends on .so files
 # that are not guaranteed to exist at CMake configure/build time for POST_BUILD discovery.
@@ -58,7 +62,7 @@ gtest_discover_tests(test_clipboard_manager)
 add_executable(test_context_menu_action_state test_context_menu_action_state.cpp)
 target_link_libraries(test_context_menu_action_state
     PRIVATE
-        file_manager_gui
+        fm_core
         GTest::gtest_main
         rapidcheck
         rapidcheck_gtest
