@@ -66,6 +66,9 @@ public:
     /// Opens (or switches to) the Settings tab.
     void showSettings();
 
+protected:
+    void closeEvent(QCloseEvent* event) override;
+
 private slots:
     void updateFileMenuActions();
     void updateStatusLine();
