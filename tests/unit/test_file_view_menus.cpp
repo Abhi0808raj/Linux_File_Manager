@@ -1,21 +1,19 @@
 // tests/unit/test_file_view_menus.cpp
 //
 // FileView additions for workspace v3: the empty-space menu (Sort By, View
-// Mode, Show Hidden Files, "coming soon" items), hidden files on by
-// default, and creating files from the New menu.
+// Mode, Show Hidden Files, "coming soon" items) and hidden files on by
+// default. Creating files is covered by test_file_creation (core).
 
 #include <gtest/gtest.h>
 
 #include <QAction>
 #include <QApplication>
 #include <QDir>
-#include <QFile>
 #include <QFileSystemModel>
 #include <QHeaderView>
 #include <QMenu>
 #include <QSignalSpy>
 #include <QTableView>
-#include <QTemporaryDir>
 
 #include "gui/file_view.hpp"
 
@@ -29,17 +27,6 @@ protected:
             static char* argv[] = { nullptr };
             new QApplication(argc, argv);
         }
-    }
-
-    static bool writeFile(const QString& path, const QByteArray& data) {
-        QFile f(path);
-        if (!f.open(QIODevice::WriteOnly)) return false;
-        return f.write(data) == data.size();
-    }
-
-    static QByteArray readFile(const QString& path) {
-        QFile f(path);
-        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
     }
 
     // Visible texts of a menu, separators skipped.
@@ -58,96 +45,6 @@ protected:
 };
 
 } // namespace
-
-// --- uniqueFileName ---------------------------------------------------------
-
-TEST_F(FileViewMenusTest, UniqueFileNameKeepsAFreeName) {
-    QTemporaryDir dir;
-    ASSERT_TRUE(dir.isValid());
-    EXPECT_EQ(FileView::uniqueFileName(dir.path(), "notes.txt"), "notes.txt");
-}
-
-TEST_F(FileViewMenusTest, UniqueFileNameNumbersBeforeTheExtension) {
-    QTemporaryDir dir;
-    ASSERT_TRUE(dir.isValid());
-    ASSERT_TRUE(writeFile(dir.filePath("notes.txt"), "a"));
-    EXPECT_EQ(FileView::uniqueFileName(dir.path(), "notes.txt"), "notes 2.txt");
-
-    ASSERT_TRUE(writeFile(dir.filePath("notes 2.txt"), "b"));
-    EXPECT_EQ(FileView::uniqueFileName(dir.path(), "notes.txt"), "notes 3.txt");
-}
-
-TEST_F(FileViewMenusTest, UniqueFileNameWithoutExtensionOrWithLeadingDot) {
-    QTemporaryDir dir;
-    ASSERT_TRUE(dir.isValid());
-    ASSERT_TRUE(writeFile(dir.filePath("README"), ""));
-    ASSERT_TRUE(writeFile(dir.filePath(".env"), ""));
-    EXPECT_EQ(FileView::uniqueFileName(dir.path(), "README"), "README 2");
-    EXPECT_EQ(FileView::uniqueFileName(dir.path(), ".env"), ".env 2");
-}
-
-TEST_F(FileViewMenusTest, UniqueFileNameTreatsFoldersAsTaken) {
-    QTemporaryDir dir;
-    ASSERT_TRUE(dir.isValid());
-    ASSERT_TRUE(QDir(dir.path()).mkdir("Untitled"));
-    EXPECT_EQ(FileView::uniqueFileName(dir.path(), "Untitled"), "Untitled 2");
-}
-
-// --- createFile -------------------------------------------------------------
-
-TEST_F(FileViewMenusTest, CreateFileMakesAnEmptyFile) {
-    QTemporaryDir dir;
-    ASSERT_TRUE(dir.isValid());
-    QString error;
-    ASSERT_TRUE(FileView::createFile(dir.path(), "New Text Document.txt", QString(), &error))
-        << error.toStdString();
-    const QFileInfo info(dir.filePath("New Text Document.txt"));
-    EXPECT_TRUE(info.isFile());
-    EXPECT_EQ(info.size(), 0);
-}
-
-TEST_F(FileViewMenusTest, CreateFileCopiesTheTemplate) {
-    QTemporaryDir dir;
-    QTemporaryDir templates;
-    ASSERT_TRUE(dir.isValid() && templates.isValid());
-    const QByteArray body("# Meeting notes\n\n- \n");
-    const QString templatePath = templates.filePath("Notes.md");
-    ASSERT_TRUE(writeFile(templatePath, body));
-
-    ASSERT_TRUE(FileView::createFile(dir.path(), "Monday.md", templatePath));
-    EXPECT_EQ(readFile(dir.filePath("Monday.md")), body);
-    EXPECT_EQ(readFile(templatePath), body);  // template untouched
-}
-
-TEST_F(FileViewMenusTest, CreateFileNeverOverwrites) {
-    QTemporaryDir dir;
-    ASSERT_TRUE(dir.isValid());
-    ASSERT_TRUE(writeFile(dir.filePath("keep.txt"), "original"));
-    QString error;
-    EXPECT_FALSE(FileView::createFile(dir.path(), "keep.txt", QString(), &error));
-    EXPECT_FALSE(error.isEmpty());
-    EXPECT_EQ(readFile(dir.filePath("keep.txt")), "original");
-}
-
-TEST_F(FileViewMenusTest, CreateFileRejectsInvalidNames) {
-    QTemporaryDir dir;
-    ASSERT_TRUE(dir.isValid());
-    for (const QString& name : {QString(), QStringLiteral("."), QStringLiteral(".."),
-                                QStringLiteral("a/b.txt")}) {
-        QString error;
-        EXPECT_FALSE(FileView::createFile(dir.path(), name, QString(), &error))
-            << name.toStdString();
-        EXPECT_FALSE(error.isEmpty());
-    }
-    EXPECT_TRUE(QDir(dir.path()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty());
-}
-
-TEST_F(FileViewMenusTest, CreateFileWithMissingTemplateCreatesNothing) {
-    QTemporaryDir dir;
-    ASSERT_TRUE(dir.isValid());
-    EXPECT_FALSE(FileView::createFile(dir.path(), "x.docx", dir.filePath("missing.docx")));
-    EXPECT_FALSE(QFileInfo::exists(dir.filePath("x.docx")));
-}
 
 // --- Hidden files -----------------------------------------------------------
 
