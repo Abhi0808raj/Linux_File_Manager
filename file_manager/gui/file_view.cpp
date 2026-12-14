@@ -1,21 +1,14 @@
 #include "gui/file_view.hpp"
 
 #include <QAction>
-#include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
 #include <QHeaderView>
-#include <QInputDialog>
 #include <QItemSelectionModel>
 #include <QMenu>
-#include <QMessageBox>
 #include <QModelIndex>
-#include <QProcess>
-#include <QUrl>
 
-#include "core/file_creation.hpp"
-#include "core/file_operations.hpp"
-#include "core/file_system.hpp"
+#include "controllers/file_actions.hpp"
 #include "gui/context_menu_action_state.hpp"
 #include "gui/file_context_menu.hpp"
 #include "gui/file_header_view.hpp"
@@ -23,21 +16,6 @@
 #include "gui/properties_dialog.hpp"
 #include "gui/theme.hpp"
 #include "gui/workspace_layout.hpp"
-
-namespace {
-
-// Core works on std::filesystem paths; Qt strings are UTF-8 on that side.
-fs::path toPath(const QString& path)
-{
-    return fs::path(path.toStdString());
-}
-
-QString toQString(const fs::path& path)
-{
-    return QString::fromStdString(path.string());
-}
-
-} // namespace
 
 FileView::FileView(QWidget* parent)
     : QWidget(parent)
@@ -122,23 +100,24 @@ FileView::FileView(QWidget* parent)
 
     // --- Context menus (built once, reused per right-click) ---
     menus_ = new FileContextMenu(this);
+    actions_ = new FileActions(*this, this);
 
-    connect(menus_, &FileContextMenu::openRequested,       this, &FileView::onOpen);
-    connect(menus_, &FileContextMenu::openWithRequested,   this, &FileView::onOpenWith);
-    connect(menus_, &FileContextMenu::copyRequested,       this, &FileView::onCopy);
-    connect(menus_, &FileContextMenu::cutRequested,        this, &FileView::onCut);
-    connect(menus_, &FileContextMenu::pasteRequested,      this, &FileView::onPaste);
-    connect(menus_, &FileContextMenu::renameRequested,     this, &FileView::onRename);
-    connect(menus_, &FileContextMenu::deleteRequested,     this, &FileView::onDelete);
-    connect(menus_, &FileContextMenu::newFolderRequested,  this, &FileView::onNewFolder);
-    connect(menus_, &FileContextMenu::propertiesRequested, this, &FileView::onProperties);
+    connect(menus_, &FileContextMenu::openRequested,       actions_, &FileActions::onOpen);
+    connect(menus_, &FileContextMenu::openWithRequested,   actions_, &FileActions::onOpenWith);
+    connect(menus_, &FileContextMenu::copyRequested,       actions_, &FileActions::onCopy);
+    connect(menus_, &FileContextMenu::cutRequested,        actions_, &FileActions::onCut);
+    connect(menus_, &FileContextMenu::pasteRequested,      actions_, &FileActions::onPaste);
+    connect(menus_, &FileContextMenu::renameRequested,     actions_, &FileActions::onRename);
+    connect(menus_, &FileContextMenu::deleteRequested,     actions_, &FileActions::onDelete);
+    connect(menus_, &FileContextMenu::newFolderRequested,  actions_, &FileActions::onNewFolder);
+    connect(menus_, &FileContextMenu::propertiesRequested, actions_, &FileActions::onProperties);
 
     connect(menus_, &FileContextMenu::sortRequested, this, &FileView::setSortColumn);
     connect(menus_, &FileContextMenu::listViewRequested,
             this, [this] { setViewMode(ViewMode::Table); });
     connect(menus_, &FileContextMenu::comingSoonRequested, this, &FileView::comingSoonRequested);
     connect(menus_, &FileContextMenu::folderPropertiesRequested,
-            this, &FileView::onFolderProperties);
+            actions_, &FileActions::onFolderProperties);
     connect(menus_, &FileContextMenu::backgroundMenuAboutToShow, this, [this] {
         updateActionStates();
         syncSortMenu();
@@ -162,11 +141,6 @@ FileView::FileView(QWidget* parent)
 }
 
 FileView::~FileView() = default;
-
-// ---------------------------------------------------------------------------
-// Stub implementations for methods declared in the header
-// (full bodies will be filled in by subsequent tasks)
-// ---------------------------------------------------------------------------
 
 void FileView::applyHistoryPosition(int newIndex)
 {
@@ -300,19 +274,14 @@ void FileView::refresh()
     listView_->setRootIndex(proxyRoot);
 }
 
-// Double-click handler: navigate into directories or open files with the
-// system default application. Connected to both tableView_ and listView_ in
-// the constructor (task 2.1).
+// Double-click handler: opens the entry like the Open menu item (folders
+// in the view, files in their default application). Connected to both
+// tableView_ and listView_ in the constructor.
 void FileView::onItemActivated(const QModelIndex& index)
 {
     if (!index.isValid())
         return;
-    const QModelIndex sourceIdx = proxy_->mapToSource(index);
-    if (model_->isDir(sourceIdx)) {
-        navigateTo(model_->filePath(sourceIdx));
-    } else {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(model_->filePath(sourceIdx)));
-    }
+    actions_->openPath(model_->filePath(proxy_->mapToSource(index)));
 }
 
 void FileView::onDirectoryLoaded(const QString& path)
@@ -336,7 +305,6 @@ void FileView::onDirectoryLoaded(const QString& path)
 
 // ---------------------------------------------------------------------------
 // Context-menu slot and helpers
-// (action handler bodies will be filled in by task 10)
 // ---------------------------------------------------------------------------
 
 void FileView::onContextMenuRequested(const QPoint& pos)
@@ -377,238 +345,34 @@ bool FileView::showHiddenFiles() const
     return model_->filter().testFlag(QDir::Hidden);
 }
 
-void FileView::onFolderProperties()
-{
-    const QString path = currentPath();
-    if (path.isEmpty())
-        return;
-    if (!PropertiesDialog::showFor(path, this)) {
-        QMessageBox::critical(this, tr("Properties"),
-                              tr("Could not read metadata for '%1'.").arg(path));
-    }
-}
-
 void FileView::newFile(const QString& templatePath)
 {
-    const QString dir = currentPath();
-    if (dir.isEmpty())
-        return;
-
-    const QString suggested = templatePath.isEmpty()
-        ? tr("New Text Document.txt")
-        : QFileInfo(templatePath).fileName();
-    const QString unique = QString::fromStdString(
-        FileCreation::uniqueFileName(toPath(dir), suggested.toStdString()));
-    bool ok = false;
-    const QString name = QInputDialog::getText(
-        this, tr("New File"), tr("File name:"),
-        QLineEdit::Normal, unique, &ok).trimmed();
-    if (!ok || name.isEmpty())
-        return;  // cancelled — no-op
-
-    const std::error_code ec =
-        FileCreation::createFile(toPath(dir), name.toStdString(), toPath(templatePath));
-    if (ec) {
-        const QString error = ec == std::errc::invalid_argument
-            ? tr("'%1' is not a valid file name.").arg(name)
-            : QString::fromStdString(ec.message());
-        QMessageBox::critical(this, tr("New File Failed"),
-                              tr("Could not create '%1'.\n%2").arg(name, error));
-        return;
-    }
-    refresh();
+    actions_->newFile(templatePath);
 }
 
-void FileView::onOpen()
+void FileView::onCopy()      { actions_->onCopy(); }
+void FileView::onPaste()     { actions_->onPaste(); }
+void FileView::onDelete()    { actions_->onDelete(); }
+void FileView::onNewFolder() { actions_->onNewFolder(); }
+
+void FileView::setCutPaths(const QStringList& paths)
 {
-    const QStringList paths = selectedPaths();
-    if (paths.size() != 1)
-        return;
-
-    QString resolved = paths.first();
-    QFileInfo fi(resolved);
-    if (!fi.symLinkTarget().isEmpty())
-        resolved = fi.symLinkTarget();
-
-    QFileInfo resolvedInfo(resolved);
-    if (resolvedInfo.isDir()) {
-        navigateTo(resolved);
-    } else {
-        if (!QDesktopServices::openUrl(QUrl::fromLocalFile(resolved))) {
-            QMessageBox::critical(this, tr("Open Failed"),
-                                  tr("Could not open '%1'.").arg(resolved));
-        }
-    }
-}
-
-void FileView::onOpenWith()
-{
-    const QStringList paths = selectedPaths();
-    if (paths.size() != 1)
-        return;
-
-    const QString path = paths.first();
-
-    // Try the platform application chooser via xdg-open
-    qint64 pid = 0;
-    if (QProcess::startDetached(QStringLiteral("xdg-open"), {path}, QString(), &pid)) {
-        return;  // launched successfully
-    }
-
-    // Fall back to asking the user for an application command
-    bool ok = false;
-    const QString command = QInputDialog::getText(
-        this, tr("Open With"),
-        tr("Enter application command:"),
-        QLineEdit::Normal, QString(), &ok);
-
-    if (!ok || command.trimmed().isEmpty())
-        return;  // cancelled or empty — no-op
-
-    if (!QProcess::startDetached(command.trimmed(), {path})) {
-        QMessageBox::critical(this, tr("Open With Failed"),
-                              tr("Could not launch application '%1'.").arg(command.trimmed()));
-    }
-}
-
-void FileView::onCopy()
-{
-    clipboard_.set(selectedPaths(), ClipboardOperation::Copy);
-    proxy_->clearCutPaths();
-}
-
-void FileView::onCut()
-{
-    const QStringList paths = selectedPaths();
-    clipboard_.set(paths, ClipboardOperation::Cut);
     proxy_->setCutPaths(QSet<QString>(paths.begin(), paths.end()));
 }
 
-void FileView::onPaste()
+void FileView::clearCutPaths()
 {
-    std::vector<fs::path> sources;
-    for (const QString& src : clipboard_.paths())
-        sources.push_back(toPath(src));
-    const ClipboardOperation op = clipboard_.operation();
-    const auto mode = op == ClipboardOperation::Copy
-        ? FileOperations::TransferMode::Copy
-        : FileOperations::TransferMode::Move;
-
-    QStringList failures;
-    for (const auto& failure : FileOperations::paste(sources, mode, toPath(currentPath()))) {
-        failures << QStringLiteral("%1 \u2192 %2")
-                        .arg(toQString(failure.source), toQString(failure.destination));
-    }
-
-    if (op == ClipboardOperation::Cut) {
-        clipboard_.clear();
-        proxy_->clearCutPaths();
-    }
-
-    if (!failures.isEmpty()) {
-        QMessageBox::critical(this, tr("Paste Failed"),
-                              tr("The following items could not be pasted:\n%1")
-                                  .arg(failures.join(QLatin1Char('\n'))));
-    }
-
-    refresh();
+    proxy_->clearCutPaths();
 }
 
-void FileView::onRename()
+bool FileView::showProperties(const QString& path)
 {
-    const QStringList paths = selectedPaths();
-    if (paths.size() != 1)
-        return;
-
-    const QString path = paths.first();
-    const QString oldName = QFileInfo(path).fileName();
-
-    bool ok = false;
-    const QString newName = QInputDialog::getText(
-        this, tr("Rename"),
-        tr("New name:"),
-        QLineEdit::Normal, oldName, &ok);
-
-    if (!ok || newName.trimmed().isEmpty() || newName.trimmed() == oldName)
-        return;  // cancelled or unchanged — no-op
-
-    if (!FileOperations::rename(toPath(path), newName.trimmed().toStdString())) {
-        QMessageBox::critical(this, tr("Rename Failed"),
-                              tr("Could not rename '%1' to '%2'.").arg(path, newName.trimmed()));
-    } else {
-        refresh();
-    }
+    return PropertiesDialog::showFor(path, this);
 }
 
-void FileView::onDelete()
+QWidget* FileView::dialogParent()
 {
-    const QStringList paths = selectedPaths();
-    if (paths.isEmpty())
-        return;
-
-    // Confirmation dialog
-    QString confirmMsg;
-    if (paths.size() == 1) {
-        confirmMsg = tr("Delete '%1'?").arg(QFileInfo(paths.first()).fileName());
-    } else {
-        confirmMsg = tr("Delete %1 items?").arg(paths.size());
-    }
-
-    const int result = QMessageBox::question(
-        this, tr("Confirm Delete"), confirmMsg,
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-
-    if (result != QMessageBox::Yes)
-        return;
-
-    std::vector<fs::path> targets;
-    for (const QString& path : paths)
-        targets.push_back(toPath(path));
-
-    QStringList failures;
-    for (const fs::path& failed : FileOperations::removeAll(targets))
-        failures << toQString(failed);
-
-    if (!failures.isEmpty()) {
-        QMessageBox::critical(this, tr("Delete Failed"),
-                              tr("Could not delete the following items:\n%1")
-                                  .arg(failures.join(QLatin1Char('\n'))));
-    }
-
-    refresh();
-}
-
-void FileView::onNewFolder()
-{
-    bool ok = false;
-    const QString name = QInputDialog::getText(
-        this, tr("New Folder"),
-        tr("Folder name:"),
-        QLineEdit::Normal, QStringLiteral("New Folder"), &ok);
-
-    if (!ok || name.trimmed().isEmpty())
-        return;  // cancelled — no-op
-
-    const QString targetPath = QDir(currentPath()).filePath(name.trimmed());
-    if (!FileSystem::createDirectory(toPath(targetPath))) {
-        QMessageBox::critical(this, tr("New Folder Failed"),
-                              tr("Could not create folder '%1'.").arg(targetPath));
-    } else {
-        refresh();
-    }
-}
-
-void FileView::onProperties()
-{
-    const QStringList paths = selectedPaths();
-    if (paths.size() != 1)
-        return;
-
-    const QString path = paths.first();
-    if (!PropertiesDialog::showFor(path, this)) {
-        QMessageBox::critical(this, tr("Properties"),
-                              tr("Could not read metadata for '%1'.").arg(path));
-    }
+    return this;
 }
 
 QStringList FileView::selectedPaths() const
@@ -666,7 +430,7 @@ ContextMenuActionState FileView::currentActionState() const
     const QStringList paths = selectedPaths();
     const int selectionCount = paths.size();
     const bool isWritable = currentPathIsWritable();
-    const bool clipboardEmpty = clipboard_.isEmpty();
+    const bool clipboardEmpty = actions_->clipboard().isEmpty();
 
     // Determine if the single selected item is a file
     bool selectionIsFile = false;
