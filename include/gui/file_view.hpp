@@ -14,10 +14,10 @@
 #include "gui/clipboard_manager.hpp"
 #include "gui/context_menu_action_state.hpp"
 #include "gui/cut_state_proxy_model.hpp"
+#include "gui/file_context_menu.hpp"
 
 class QMenu;
 class QAction;
-class QActionGroup;
 class QAbstractItemView;
 
 enum class ViewMode { Table, List };
@@ -60,10 +60,10 @@ public:
 
     // Right-click menus: one for files and folders, one for empty space
     // (Figma FM / Context menu State=File/Folder and State=Background).
-    QMenu* itemMenu() const { return contextMenu_; }
-    QMenu* backgroundMenu() const { return backgroundMenu_; }
+    QMenu* itemMenu() const { return menus_->itemMenu(); }
+    QMenu* backgroundMenu() const { return menus_->backgroundMenu(); }
     // The checkable "Show Hidden Files" action, for the window's View menu.
-    QAction* showHiddenAction() const { return actShowHidden_; }
+    QAction* showHiddenAction() const { return menus_->showHiddenAction(); }
 
     // Creates a file in the current folder: empty when templatePath is
     // empty, otherwise a copy of the template. Asks for the name first.
@@ -144,7 +144,6 @@ private slots:
     void onFolderProperties();
 
 private:
-    void buildBackgroundMenu();
     void syncSortMenu();
 
     // --- Context-menu helpers ---
@@ -160,21 +159,5 @@ private:
     // --- Context-menu state (Req 12.1) ---
     ClipboardManager    clipboard_;
     CutStateProxyModel* proxy_       = nullptr;   // owned; wraps model_
-    QMenu*              contextMenu_ = nullptr;   // owned; built once
-    QMenu*              backgroundMenu_ = nullptr; // owned; right-click on empty space
-    QActionGroup*       sortColumns_ = nullptr;
-    QAction*            actSortDescending_ = nullptr;
-    QAction*            actSortAscending_  = nullptr;
-    QAction*            actShowHidden_     = nullptr;
-
-    // QAction* — created once, reused; only enabled state mutates per show
-    QAction* actOpen_       = nullptr;
-    QAction* actOpenWith_   = nullptr;
-    QAction* actCopy_       = nullptr;
-    QAction* actCut_        = nullptr;
-    QAction* actPaste_      = nullptr;
-    QAction* actRename_     = nullptr;
-    QAction* actDelete_     = nullptr;
-    QAction* actNewFolder_  = nullptr;
-    QAction* actProperties_ = nullptr;
+    FileContextMenu*    menus_       = nullptr;   // owned; both right-click menus
 };
