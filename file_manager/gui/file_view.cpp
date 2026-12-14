@@ -1,7 +1,6 @@
 #include "gui/file_view.hpp"
 
 #include <QAction>
-#include <QActionGroup>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
@@ -17,6 +16,7 @@
 
 #include "core/file_system.hpp"
 #include "gui/context_menu_action_state.hpp"
+#include "gui/file_context_menu.hpp"
 #include "gui/file_header_view.hpp"
 #include "gui/file_row_delegate.hpp"
 #include "gui/properties_dialog.hpp"
@@ -104,44 +104,36 @@ FileView::FileView(QWidget* parent)
     connect(model_, &QFileSystemModel::directoryLoaded,
             this, &FileView::onDirectoryLoaded);
 
-    // --- Context menu (built once, reused per right-click) ---
-    contextMenu_ = new QMenu(this);
+    // --- Context menus (built once, reused per right-click) ---
+    menus_ = new FileContextMenu(this);
 
-    actOpen_       = new QAction(tr("Open"), this);
-    actOpenWith_   = new QAction(tr("Open With..."), this);
-    actCopy_       = new QAction(tr("Copy"), this);
-    actCut_        = new QAction(tr("Cut"), this);
-    actPaste_      = new QAction(tr("Paste"), this);
-    actRename_     = new QAction(tr("Rename"), this);
-    actDelete_     = new QAction(tr("Delete"), this);
-    actNewFolder_  = new QAction(tr("New Folder"), this);
-    actProperties_ = new QAction(tr("Properties"), this);
+    connect(menus_, &FileContextMenu::openRequested,       this, &FileView::onOpen);
+    connect(menus_, &FileContextMenu::openWithRequested,   this, &FileView::onOpenWith);
+    connect(menus_, &FileContextMenu::copyRequested,       this, &FileView::onCopy);
+    connect(menus_, &FileContextMenu::cutRequested,        this, &FileView::onCut);
+    connect(menus_, &FileContextMenu::pasteRequested,      this, &FileView::onPaste);
+    connect(menus_, &FileContextMenu::renameRequested,     this, &FileView::onRename);
+    connect(menus_, &FileContextMenu::deleteRequested,     this, &FileView::onDelete);
+    connect(menus_, &FileContextMenu::newFolderRequested,  this, &FileView::onNewFolder);
+    connect(menus_, &FileContextMenu::propertiesRequested, this, &FileView::onProperties);
 
-    contextMenu_->addAction(actOpen_);
-    contextMenu_->addAction(actOpenWith_);
-    contextMenu_->addSeparator();
-    contextMenu_->addAction(actCopy_);
-    contextMenu_->addAction(actCut_);
-    contextMenu_->addAction(actPaste_);
-    contextMenu_->addSeparator();
-    contextMenu_->addAction(actRename_);
-    contextMenu_->addAction(actDelete_);
-    contextMenu_->addSeparator();
-    contextMenu_->addAction(actNewFolder_);
-    contextMenu_->addSeparator();
-    contextMenu_->addAction(actProperties_);
+    connect(menus_, &FileContextMenu::sortRequested, this, &FileView::setSortColumn);
+    connect(menus_, &FileContextMenu::listViewRequested,
+            this, [this] { setViewMode(ViewMode::Table); });
+    connect(menus_, &FileContextMenu::comingSoonRequested, this, &FileView::comingSoonRequested);
+    connect(menus_, &FileContextMenu::folderPropertiesRequested,
+            this, &FileView::onFolderProperties);
+    connect(menus_, &FileContextMenu::backgroundMenuAboutToShow, this, [this] {
+        updateActionStates();
+        syncSortMenu();
+        menus_->setFolderPropertiesEnabled(!currentPath().isEmpty());
+    });
 
-    connect(actOpen_,       &QAction::triggered, this, &FileView::onOpen);
-    connect(actOpenWith_,   &QAction::triggered, this, &FileView::onOpenWith);
-    connect(actCopy_,       &QAction::triggered, this, &FileView::onCopy);
-    connect(actCut_,        &QAction::triggered, this, &FileView::onCut);
-    connect(actPaste_,      &QAction::triggered, this, &FileView::onPaste);
-    connect(actRename_,     &QAction::triggered, this, &FileView::onRename);
-    connect(actDelete_,     &QAction::triggered, this, &FileView::onDelete);
-    connect(actNewFolder_,  &QAction::triggered, this, &FileView::onNewFolder);
-    connect(actProperties_, &QAction::triggered, this, &FileView::onProperties);
-
-    buildBackgroundMenu();
+    // Show Hidden Files: added to this widget so its shortcut works while
+    // the window is active.
+    menus_->showHiddenAction()->setChecked(showHiddenFiles());
+    connect(menus_, &FileContextMenu::showHiddenToggled, this, &FileView::setShowHiddenFiles);
+    addAction(menus_->showHiddenAction());
 
     // --- Context menu policy on both views ---
     tableView_->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -338,116 +330,21 @@ void FileView::onContextMenuRequested(const QPoint& pos)
     const QPoint global = activeView()->viewport()->mapToGlobal(pos);
     // Empty space gets the folder menu; files and folders get their own.
     if (activeView()->indexAt(pos).isValid())
-        contextMenu_->exec(global);
+        menus_->itemMenu()->exec(global);
     else
-        backgroundMenu_->exec(global);
-}
-
-// FM / Context menu, State=Background: what can be done to the folder itself.
-void FileView::buildBackgroundMenu()
-{
-    backgroundMenu_ = new QMenu(this);
-    backgroundMenu_->setObjectName(QStringLiteral("backgroundMenu"));
-
-    // New Folder and Paste share the item menu's actions, so their enabled
-    // state comes from the same rules (updateActionStates()).
-    backgroundMenu_->addAction(actNewFolder_);
-    backgroundMenu_->addAction(actPaste_);
-    backgroundMenu_->addSeparator();
-
-    // Sort By: logical columns of QFileSystemModel (0 Name, 1 Size, 2 Type,
-    // 3 Date Modified), listed in the design's column order.
-    QMenu* sortMenu = backgroundMenu_->addMenu(tr("Sort By"));
-    sortMenu->setObjectName(QStringLiteral("sortMenu"));
-    sortColumns_ = new QActionGroup(sortMenu);
-    const QList<QPair<QString, int>> columns = {
-        {tr("Name"), 0}, {tr("Kind"), 2}, {tr("Date Modified"), 3}, {tr("Size"), 1}};
-    for (const auto& [label, column] : columns) {
-        QAction* a = sortColumns_->addAction(label);
-        a->setCheckable(true);
-        a->setData(column);
-    }
-    sortMenu->addActions(sortColumns_->actions());
-    sortMenu->addSeparator();
-    auto* orders = new QActionGroup(sortMenu);
-    actSortAscending_ = orders->addAction(tr("Ascending"));
-    actSortDescending_ = orders->addAction(tr("Descending"));
-    actSortAscending_->setCheckable(true);
-    actSortDescending_->setCheckable(true);
-    sortMenu->addActions(orders->actions());
-
-    auto applySort = [this] {
-        QAction* checked = sortColumns_->checkedAction();
-        setSortColumn(checked ? checked->data().toInt() : 0,
-                      actSortDescending_->isChecked() ? Qt::DescendingOrder
-                                                      : Qt::AscendingOrder);
-    };
-    connect(sortColumns_, &QActionGroup::triggered, this, applySort);
-    connect(orders, &QActionGroup::triggered, this, applySort);
-
-    // View Mode: only List exists. Grid opens the "coming soon" screen and
-    // List stays checked.
-    QMenu* viewMenu = backgroundMenu_->addMenu(tr("View Mode"));
-    viewMenu->setObjectName(QStringLiteral("viewModeMenu"));
-    QAction* list = viewMenu->addAction(tr("List"));
-    list->setCheckable(true);
-    list->setChecked(true);
-    connect(list, &QAction::triggered, this, [this, list] {
-        list->setChecked(true);
-        setViewMode(ViewMode::Table);
-    });
-    QAction* grid = viewMenu->addAction(tr("Grid"));
-    connect(grid, &QAction::triggered, this, [this] { emit comingSoonRequested(tr("Grid view")); });
-
-    // Show Hidden Files: Cmd+Shift+. as in Finder on macOS (Cmd+H hides the
-    // app there), Ctrl+H elsewhere. Added to this widget so the shortcut
-    // works while the window is active.
-    actShowHidden_ = backgroundMenu_->addAction(tr("Show Hidden Files"));
-    actShowHidden_->setCheckable(true);
-    actShowHidden_->setChecked(showHiddenFiles());
-#ifdef Q_OS_MACOS
-    actShowHidden_->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Period));
-#else
-    actShowHidden_->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_H));
-#endif
-    actShowHidden_->setShortcutContext(Qt::WindowShortcut);
-    actShowHidden_->setShortcutVisibleInContextMenu(true);
-    connect(actShowHidden_, &QAction::triggered, this, &FileView::setShowHiddenFiles);
-    addAction(actShowHidden_);
-
-    QAction* preview = backgroundMenu_->addAction(tr("Preview Pane"));
-    connect(preview, &QAction::triggered, this,
-            [this] { emit comingSoonRequested(tr("Preview pane")); });
-    QAction* terminal = backgroundMenu_->addAction(tr("Open Terminal Here"));
-    connect(terminal, &QAction::triggered, this,
-            [this] { emit comingSoonRequested(tr("Terminal integration")); });
-    backgroundMenu_->addSeparator();
-
-    QAction* properties = backgroundMenu_->addAction(tr("Properties"));
-    connect(properties, &QAction::triggered, this, &FileView::onFolderProperties);
-
-    connect(backgroundMenu_, &QMenu::aboutToShow, this, [this, properties] {
-        updateActionStates();
-        syncSortMenu();
-        properties->setEnabled(!currentPath().isEmpty());
-    });
+        menus_->backgroundMenu()->exec(global);
 }
 
 // Checks the sort the table shows now; clicking a column header changes it too.
 void FileView::syncSortMenu()
 {
     const QHeaderView* header = tableView_->horizontalHeader();
-    const int section = header->sortIndicatorSection();
-    for (QAction* a : sortColumns_->actions())
-        a->setChecked(a->data().toInt() == section);
-    const bool descending = header->sortIndicatorOrder() == Qt::DescendingOrder;
-    actSortDescending_->setChecked(descending);
-    actSortAscending_->setChecked(!descending);
+    menus_->syncSort(header->sortIndicatorSection(), header->sortIndicatorOrder());
 }
 
 void FileView::setShowHiddenFiles(bool show)
 {
-    actShowHidden_->setChecked(show);
+    menus_->showHiddenAction()->setChecked(show);
     QDir::Filters filter = model_->filter();
     if (filter.testFlag(QDir::Hidden) == show)
         return;
@@ -829,17 +726,7 @@ ContextMenuActionState FileView::currentActionState() const
 
 void FileView::updateActionStates()
 {
-    const ContextMenuActionState state = currentActionState();
-
-    actOpen_->setEnabled(state.open);
-    actOpenWith_->setEnabled(state.openWith);
-    actCopy_->setEnabled(state.copy);
-    actCut_->setEnabled(state.cut);
-    actPaste_->setEnabled(state.paste);
-    actRename_->setEnabled(state.rename);
-    actDelete_->setEnabled(state.del);
-    actNewFolder_->setEnabled(state.newFolder);
-    actProperties_->setEnabled(state.properties);
+    menus_->applyActionState(currentActionState());
 }
 
 void FileView::applyThemeMetrics()
