@@ -35,6 +35,7 @@
 
 #include "core/file_system.hpp"
 #include "controllers/clipboard_manager.hpp"
+#include "controllers/context_menu_controller.hpp"
 #include "controllers/file_actions.hpp"
 #include "gui/file_view.hpp"
 
@@ -65,7 +66,7 @@ public:
     static QStringList selectedPaths(const FileView& v) { return v.selectedPaths(); }
     static QAbstractItemView* activeView(const FileView& v) { return v.activeView(); }
     static void resolveSelection(FileView& v, const QPoint& pos) {
-        v.resolveSelectionForContextMenu(pos);
+        ContextMenuController::resolveSelection(v.activeView(), pos);
     }
 
     // Direct clipboard manipulation (for testing paste without going through onCopy/onCut)
