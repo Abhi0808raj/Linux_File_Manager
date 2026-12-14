@@ -2,6 +2,7 @@
 #include "ui_mainwindow.h"
 
 #include <QActionGroup>
+#include <QCloseEvent>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
@@ -11,6 +12,7 @@
 #include <QPointer>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
 #include <QSignalBlocker>
@@ -520,6 +522,28 @@ void MainWindow::askAboutConflict(FileOperation* operation, const QString& incom
     // Cancelled from the File operations screen meanwhile: nothing to answer.
     connect(operation, &FileOperation::finished, dialog, &QDialog::reject);
     dialog->open();
+}
+
+// Closing the window tears down the queue, which cancels its jobs and
+// leaves a half-copied folder behind, so ask first. Dismissing keeps copying.
+void MainWindow::closeEvent(QCloseEvent* event)
+{
+    if (fileView_->operationQueue()->isBusy()) {
+        QMessageBox box(QMessageBox::Question, tr("Cancel the transfer and quit?"),
+                        tr("Cancel the transfer and quit?"), QMessageBox::NoButton, this);
+        box.setInformativeText(tr("Files are still being copied or moved. If you quit now, "
+                                  "only some of them will be in the destination folder."));
+        QPushButton* keep = box.addButton(tr("Keep copying"), QMessageBox::RejectRole);
+        QPushButton* quit = box.addButton(tr("Cancel and quit"), QMessageBox::DestructiveRole);
+        box.setDefaultButton(keep);
+        box.setEscapeButton(keep);
+        box.exec();
+        if (box.clickedButton() != quit) {
+            event->ignore();
+            return;
+        }
+    }
+    QMainWindow::closeEvent(event);
 }
 
 void MainWindow::setupTabs()
