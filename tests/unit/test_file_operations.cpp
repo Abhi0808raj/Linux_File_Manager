@@ -102,3 +102,26 @@ TEST_F(FileOperationsTest, RenameOfAMissingPathFails) {
     EXPECT_FALSE(FileOperations::rename(src / "ghost.txt", "new.txt"));
     EXPECT_FALSE(fs::exists(src / "new.txt"));
 }
+
+// A name with '/' must not move the file into another folder.
+TEST_F(FileOperationsTest, RenameRefusesANameWithASlash) {
+    makeFile(src / "old.txt", "content");
+    fs::create_directories(src / "sub");
+
+    EXPECT_FALSE(FileOperations::rename(src / "old.txt", "../a.txt"));
+    EXPECT_FALSE(FileOperations::rename(src / "old.txt", "sub/a.txt"));
+
+    EXPECT_EQ(readFile(src / "old.txt"), "content");
+    EXPECT_FALSE(fs::exists(root / "a.txt"));
+    EXPECT_FALSE(fs::exists(src / "sub" / "a.txt"));
+}
+
+TEST_F(FileOperationsTest, RenameRefusesEmptyDotAndDotDot) {
+    makeFile(src / "old.txt", "content");
+
+    EXPECT_FALSE(FileOperations::rename(src / "old.txt", ""));
+    EXPECT_FALSE(FileOperations::rename(src / "old.txt", "."));
+    EXPECT_FALSE(FileOperations::rename(src / "old.txt", ".."));
+
+    EXPECT_EQ(readFile(src / "old.txt"), "content");
+}
