@@ -1,10 +1,8 @@
 #include "gui/file_view.hpp"
 
 #include <QAction>
-#include <QActionGroup>
 #include <QDesktopServices>
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QHeaderView>
 #include <QInputDialog>
@@ -15,13 +13,31 @@
 #include <QProcess>
 #include <QUrl>
 
+#include "core/context_menu_action_state.hpp"
+#include "core/file_creation.hpp"
+#include "core/file_operations.hpp"
 #include "core/file_system.hpp"
-#include "gui/context_menu_action_state.hpp"
+#include "gui/file_context_menu.hpp"
 #include "gui/file_header_view.hpp"
 #include "gui/file_row_delegate.hpp"
 #include "gui/properties_dialog.hpp"
 #include "gui/theme.hpp"
 #include "gui/workspace_layout.hpp"
+
+namespace {
+
+// Core works on std::filesystem paths; Qt strings are UTF-8 on that side.
+fs::path toPath(const QString& path)
+{
+    return fs::path(path.toStdString());
+}
+
+QString toQString(const fs::path& path)
+{
+    return QString::fromStdString(path.string());
+}
+
+} // namespace
 
 FileView::FileView(QWidget* parent)
     : QWidget(parent)
@@ -92,7 +108,6 @@ FileView::FileView(QWidget* parent)
     // --- Default state ---
     viewMode_     = ViewMode::Table;
     setFocusProxy(tableView_);  // focusing the FileView focuses the active list
-    historyIndex_ = -1;
 
     // --- Double-click connections ---
     connect(tableView_, &QTableView::doubleClicked,
@@ -104,44 +119,36 @@ FileView::FileView(QWidget* parent)
     connect(model_, &QFileSystemModel::directoryLoaded,
             this, &FileView::onDirectoryLoaded);
 
-    // --- Context menu (built once, reused per right-click) ---
-    contextMenu_ = new QMenu(this);
+    // --- Context menus (built once, reused per right-click) ---
+    menus_ = new FileContextMenu(this);
 
-    actOpen_       = new QAction(tr("Open"), this);
-    actOpenWith_   = new QAction(tr("Open With..."), this);
-    actCopy_       = new QAction(tr("Copy"), this);
-    actCut_        = new QAction(tr("Cut"), this);
-    actPaste_      = new QAction(tr("Paste"), this);
-    actRename_     = new QAction(tr("Rename"), this);
-    actDelete_     = new QAction(tr("Delete"), this);
-    actNewFolder_  = new QAction(tr("New Folder"), this);
-    actProperties_ = new QAction(tr("Properties"), this);
+    connect(menus_, &FileContextMenu::openRequested,       this, &FileView::onOpen);
+    connect(menus_, &FileContextMenu::openWithRequested,   this, &FileView::onOpenWith);
+    connect(menus_, &FileContextMenu::copyRequested,       this, &FileView::onCopy);
+    connect(menus_, &FileContextMenu::cutRequested,        this, &FileView::onCut);
+    connect(menus_, &FileContextMenu::pasteRequested,      this, &FileView::onPaste);
+    connect(menus_, &FileContextMenu::renameRequested,     this, &FileView::onRename);
+    connect(menus_, &FileContextMenu::deleteRequested,     this, &FileView::onDelete);
+    connect(menus_, &FileContextMenu::newFolderRequested,  this, &FileView::onNewFolder);
+    connect(menus_, &FileContextMenu::propertiesRequested, this, &FileView::onProperties);
 
-    contextMenu_->addAction(actOpen_);
-    contextMenu_->addAction(actOpenWith_);
-    contextMenu_->addSeparator();
-    contextMenu_->addAction(actCopy_);
-    contextMenu_->addAction(actCut_);
-    contextMenu_->addAction(actPaste_);
-    contextMenu_->addSeparator();
-    contextMenu_->addAction(actRename_);
-    contextMenu_->addAction(actDelete_);
-    contextMenu_->addSeparator();
-    contextMenu_->addAction(actNewFolder_);
-    contextMenu_->addSeparator();
-    contextMenu_->addAction(actProperties_);
+    connect(menus_, &FileContextMenu::sortRequested, this, &FileView::setSortColumn);
+    connect(menus_, &FileContextMenu::listViewRequested,
+            this, [this] { setViewMode(ViewMode::Table); });
+    connect(menus_, &FileContextMenu::comingSoonRequested, this, &FileView::comingSoonRequested);
+    connect(menus_, &FileContextMenu::folderPropertiesRequested,
+            this, &FileView::onFolderProperties);
+    connect(menus_, &FileContextMenu::backgroundMenuAboutToShow, this, [this] {
+        updateActionStates();
+        syncSortMenu();
+        menus_->setFolderPropertiesEnabled(!currentPath().isEmpty());
+    });
 
-    connect(actOpen_,       &QAction::triggered, this, &FileView::onOpen);
-    connect(actOpenWith_,   &QAction::triggered, this, &FileView::onOpenWith);
-    connect(actCopy_,       &QAction::triggered, this, &FileView::onCopy);
-    connect(actCut_,        &QAction::triggered, this, &FileView::onCut);
-    connect(actPaste_,      &QAction::triggered, this, &FileView::onPaste);
-    connect(actRename_,     &QAction::triggered, this, &FileView::onRename);
-    connect(actDelete_,     &QAction::triggered, this, &FileView::onDelete);
-    connect(actNewFolder_,  &QAction::triggered, this, &FileView::onNewFolder);
-    connect(actProperties_, &QAction::triggered, this, &FileView::onProperties);
-
-    buildBackgroundMenu();
+    // Show Hidden Files: added to this widget so its shortcut works while
+    // the window is active.
+    menus_->showHiddenAction()->setChecked(showHiddenFiles());
+    connect(menus_, &FileContextMenu::showHiddenToggled, this, &FileView::setShowHiddenFiles);
+    addAction(menus_->showHiddenAction());
 
     // --- Context menu policy on both views ---
     tableView_->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -160,13 +167,8 @@ FileView::~FileView() = default;
 // (full bodies will be filled in by subsequent tasks)
 // ---------------------------------------------------------------------------
 
-void FileView::applyHistoryPosition(int newIndex)
+void FileView::applyHistoryPosition()
 {
-    // Caller is responsible for any history_ mutation before calling this
-    // helper; we only move the index, refresh the active root, and emit the
-    // capability/path signals.
-    historyIndex_ = newIndex;
-
     const QString path = currentPath();
     const QModelIndex sourceRoot = model_->index(path);
     const QModelIndex proxyRoot = proxy_->mapFromSource(sourceRoot);
@@ -177,9 +179,9 @@ void FileView::applyHistoryPosition(int newIndex)
 
     // Emit capability signals only when their value flips relative to the
     // last emitted value (tracked via prevCanGo*_ cached members).
-    const bool newCanGoBack    = historyIndex_ > 0;
-    const bool newCanGoForward = historyIndex_ < history_.size() - 1;
-    const bool newCanGoUp      = !path.isEmpty() && path != QDir::rootPath();
+    const bool newCanGoBack    = history_.canGoBack();
+    const bool newCanGoForward = history_.canGoForward();
+    const bool newCanGoUp      = history_.canGoUp();
 
     if (newCanGoBack != prevCanGoBack_) {
         prevCanGoBack_ = newCanGoBack;
@@ -200,19 +202,13 @@ void FileView::navigateTo(const QString& path)
     if (!QDir(path).exists())
         return;
 
-    // Discard forward entries when navigating from a mid-history position
-    if (historyIndex_ < history_.size() - 1)
-        history_.erase(history_.begin() + historyIndex_ + 1, history_.end());
-
-    history_.append(path);
-    applyHistoryPosition(historyIndex_ + 1);
+    history_.push(toPath(path));  // discards forward entries
+    applyHistoryPosition();
 }
 
 QString FileView::currentPath() const
 {
-    if (historyIndex_ < 0 || historyIndex_ >= history_.size())
-        return QString();
-    return history_[historyIndex_];
+    return toQString(history_.current());
 }
 
 void FileView::setViewMode(ViewMode mode)
@@ -238,16 +234,14 @@ void FileView::setSortColumn(int column, Qt::SortOrder order)
 
 void FileView::goBack()
 {
-    if (historyIndex_ <= 0)
-        return;
-    applyHistoryPosition(historyIndex_ - 1);
+    if (history_.back())
+        applyHistoryPosition();
 }
 
 void FileView::goForward()
 {
-    if (historyIndex_ >= history_.size() - 1)
-        return;
-    applyHistoryPosition(historyIndex_ + 1);
+    if (history_.forward())
+        applyHistoryPosition();
 }
 
 void FileView::goUp()
@@ -338,116 +332,21 @@ void FileView::onContextMenuRequested(const QPoint& pos)
     const QPoint global = activeView()->viewport()->mapToGlobal(pos);
     // Empty space gets the folder menu; files and folders get their own.
     if (activeView()->indexAt(pos).isValid())
-        contextMenu_->exec(global);
+        menus_->itemMenu()->exec(global);
     else
-        backgroundMenu_->exec(global);
-}
-
-// FM / Context menu, State=Background: what can be done to the folder itself.
-void FileView::buildBackgroundMenu()
-{
-    backgroundMenu_ = new QMenu(this);
-    backgroundMenu_->setObjectName(QStringLiteral("backgroundMenu"));
-
-    // New Folder and Paste share the item menu's actions, so their enabled
-    // state comes from the same rules (updateActionStates()).
-    backgroundMenu_->addAction(actNewFolder_);
-    backgroundMenu_->addAction(actPaste_);
-    backgroundMenu_->addSeparator();
-
-    // Sort By: logical columns of QFileSystemModel (0 Name, 1 Size, 2 Type,
-    // 3 Date Modified), listed in the design's column order.
-    QMenu* sortMenu = backgroundMenu_->addMenu(tr("Sort By"));
-    sortMenu->setObjectName(QStringLiteral("sortMenu"));
-    sortColumns_ = new QActionGroup(sortMenu);
-    const QList<QPair<QString, int>> columns = {
-        {tr("Name"), 0}, {tr("Kind"), 2}, {tr("Date Modified"), 3}, {tr("Size"), 1}};
-    for (const auto& [label, column] : columns) {
-        QAction* a = sortColumns_->addAction(label);
-        a->setCheckable(true);
-        a->setData(column);
-    }
-    sortMenu->addActions(sortColumns_->actions());
-    sortMenu->addSeparator();
-    auto* orders = new QActionGroup(sortMenu);
-    actSortAscending_ = orders->addAction(tr("Ascending"));
-    actSortDescending_ = orders->addAction(tr("Descending"));
-    actSortAscending_->setCheckable(true);
-    actSortDescending_->setCheckable(true);
-    sortMenu->addActions(orders->actions());
-
-    auto applySort = [this] {
-        QAction* checked = sortColumns_->checkedAction();
-        setSortColumn(checked ? checked->data().toInt() : 0,
-                      actSortDescending_->isChecked() ? Qt::DescendingOrder
-                                                      : Qt::AscendingOrder);
-    };
-    connect(sortColumns_, &QActionGroup::triggered, this, applySort);
-    connect(orders, &QActionGroup::triggered, this, applySort);
-
-    // View Mode: only List exists. Grid opens the "coming soon" screen and
-    // List stays checked.
-    QMenu* viewMenu = backgroundMenu_->addMenu(tr("View Mode"));
-    viewMenu->setObjectName(QStringLiteral("viewModeMenu"));
-    QAction* list = viewMenu->addAction(tr("List"));
-    list->setCheckable(true);
-    list->setChecked(true);
-    connect(list, &QAction::triggered, this, [this, list] {
-        list->setChecked(true);
-        setViewMode(ViewMode::Table);
-    });
-    QAction* grid = viewMenu->addAction(tr("Grid"));
-    connect(grid, &QAction::triggered, this, [this] { emit comingSoonRequested(tr("Grid view")); });
-
-    // Show Hidden Files: Cmd+Shift+. as in Finder on macOS (Cmd+H hides the
-    // app there), Ctrl+H elsewhere. Added to this widget so the shortcut
-    // works while the window is active.
-    actShowHidden_ = backgroundMenu_->addAction(tr("Show Hidden Files"));
-    actShowHidden_->setCheckable(true);
-    actShowHidden_->setChecked(showHiddenFiles());
-#ifdef Q_OS_MACOS
-    actShowHidden_->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Period));
-#else
-    actShowHidden_->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_H));
-#endif
-    actShowHidden_->setShortcutContext(Qt::WindowShortcut);
-    actShowHidden_->setShortcutVisibleInContextMenu(true);
-    connect(actShowHidden_, &QAction::triggered, this, &FileView::setShowHiddenFiles);
-    addAction(actShowHidden_);
-
-    QAction* preview = backgroundMenu_->addAction(tr("Preview Pane"));
-    connect(preview, &QAction::triggered, this,
-            [this] { emit comingSoonRequested(tr("Preview pane")); });
-    QAction* terminal = backgroundMenu_->addAction(tr("Open Terminal Here"));
-    connect(terminal, &QAction::triggered, this,
-            [this] { emit comingSoonRequested(tr("Terminal integration")); });
-    backgroundMenu_->addSeparator();
-
-    QAction* properties = backgroundMenu_->addAction(tr("Properties"));
-    connect(properties, &QAction::triggered, this, &FileView::onFolderProperties);
-
-    connect(backgroundMenu_, &QMenu::aboutToShow, this, [this, properties] {
-        updateActionStates();
-        syncSortMenu();
-        properties->setEnabled(!currentPath().isEmpty());
-    });
+        menus_->backgroundMenu()->exec(global);
 }
 
 // Checks the sort the table shows now; clicking a column header changes it too.
 void FileView::syncSortMenu()
 {
     const QHeaderView* header = tableView_->horizontalHeader();
-    const int section = header->sortIndicatorSection();
-    for (QAction* a : sortColumns_->actions())
-        a->setChecked(a->data().toInt() == section);
-    const bool descending = header->sortIndicatorOrder() == Qt::DescendingOrder;
-    actSortDescending_->setChecked(descending);
-    actSortAscending_->setChecked(!descending);
+    menus_->syncSort(header->sortIndicatorSection(), header->sortIndicatorOrder());
 }
 
 void FileView::setShowHiddenFiles(bool show)
 {
-    actShowHidden_->setChecked(show);
+    menus_->showHiddenAction()->setChecked(show);
     QDir::Filters filter = model_->filter();
     if (filter.testFlag(QDir::Hidden) == show)
         return;
@@ -484,84 +383,26 @@ void FileView::newFile(const QString& templatePath)
     const QString suggested = templatePath.isEmpty()
         ? tr("New Text Document.txt")
         : QFileInfo(templatePath).fileName();
+    const QString unique = QString::fromStdString(
+        FileCreation::uniqueFileName(toPath(dir), suggested.toStdString()));
     bool ok = false;
     const QString name = QInputDialog::getText(
         this, tr("New File"), tr("File name:"),
-        QLineEdit::Normal, uniqueFileName(dir, suggested), &ok).trimmed();
+        QLineEdit::Normal, unique, &ok).trimmed();
     if (!ok || name.isEmpty())
         return;  // cancelled — no-op
 
-    QString error;
-    if (!createFile(dir, name, templatePath, &error)) {
+    const std::error_code ec =
+        FileCreation::createFile(toPath(dir), name.toStdString(), toPath(templatePath));
+    if (ec) {
+        const QString error = ec == std::errc::invalid_argument
+            ? tr("'%1' is not a valid file name.").arg(name)
+            : QString::fromStdString(ec.message());
         QMessageBox::critical(this, tr("New File Failed"),
                               tr("Could not create '%1'.\n%2").arg(name, error));
         return;
     }
     refresh();
-}
-
-QString FileView::uniqueFileName(const QString& dir, const QString& name)
-{
-    const QDir folder(dir);
-    auto taken = [&folder](const QString& candidate) {
-        const QFileInfo info(folder.filePath(candidate));
-        return info.exists() || info.isSymLink();  // a broken link still blocks the name
-    };
-    if (!taken(name))
-        return name;
-
-    // "notes.txt" -> "notes 2.txt"; a leading dot (".env") is not an extension.
-    const int dot = name.lastIndexOf(QLatin1Char('.'));
-    const QString base = dot > 0 ? name.left(dot) : name;
-    const QString extension = dot > 0 ? name.mid(dot) : QString();
-    for (int n = 2;; ++n) {
-        const QString candidate = base + QLatin1Char(' ') + QString::number(n) + extension;
-        if (!taken(candidate))
-            return candidate;
-    }
-}
-
-bool FileView::createFile(const QString& dir, const QString& name,
-                          const QString& templatePath, QString* error)
-{
-    auto fail = [error](const QString& message) {
-        if (error) *error = message;
-        return false;
-    };
-    if (name.isEmpty() || name == QLatin1String(".") || name == QLatin1String("..")
-        || name.contains(QLatin1Char('/')))
-        return fail(tr("'%1' is not a valid file name.").arg(name));
-
-    QFile source(templatePath);
-    if (!templatePath.isEmpty() && !source.open(QIODevice::ReadOnly))
-        return fail(source.errorString());
-
-    // NewOnly fails if anything already has the name: never overwrite.
-    QFile target(QDir(dir).filePath(name));
-    if (!target.open(QIODevice::WriteOnly | QIODevice::NewOnly))
-        return fail(target.errorString());
-
-    if (source.isOpen()) {
-        while (!source.atEnd()) {
-            const QByteArray chunk = source.read(64 * 1024);
-            if (chunk.isEmpty() && source.error() != QFileDevice::NoError) {
-                const QString message = source.errorString();
-                target.remove();
-                return fail(message);
-            }
-            if (target.write(chunk) != chunk.size()) {
-                const QString message = target.errorString();
-                target.remove();
-                return fail(message);
-            }
-        }
-    }
-    if (!target.flush()) {
-        const QString message = target.errorString();
-        target.remove();
-        return fail(message);
-    }
-    return true;
 }
 
 void FileView::onOpen()
@@ -631,23 +472,18 @@ void FileView::onCut()
 
 void FileView::onPaste()
 {
-    QStringList failures;
-    const QList<QString> sources = clipboard_.paths();
+    std::vector<fs::path> sources;
+    for (const QString& src : clipboard_.paths())
+        sources.push_back(toPath(src));
     const ClipboardOperation op = clipboard_.operation();
+    const auto mode = op == ClipboardOperation::Copy
+        ? FileOperations::TransferMode::Copy
+        : FileOperations::TransferMode::Move;
 
-    for (const QString& src : sources) {
-        const QString dest = QDir(currentPath()).filePath(QFileInfo(src).fileName());
-        bool success = false;
-
-        if (op == ClipboardOperation::Copy) {
-            success = FileSystem::copy(src.toStdString(), dest.toStdString());
-        } else {
-            success = FileSystem::move(src.toStdString(), dest.toStdString());
-        }
-
-        if (!success) {
-            failures << QStringLiteral("%1 \u2192 %2").arg(src, dest);
-        }
+    QStringList failures;
+    for (const auto& failure : FileOperations::paste(sources, mode, toPath(currentPath()))) {
+        failures << QStringLiteral("%1 \u2192 %2")
+                        .arg(toQString(failure.source), toQString(failure.destination));
     }
 
     if (op == ClipboardOperation::Cut) {
@@ -682,8 +518,7 @@ void FileView::onRename()
     if (!ok || newName.trimmed().isEmpty() || newName.trimmed() == oldName)
         return;  // cancelled or unchanged — no-op
 
-    const QString newPath = QDir(currentPath()).filePath(newName.trimmed());
-    if (!FileSystem::move(path.toStdString(), newPath.toStdString())) {
+    if (!FileOperations::rename(toPath(path), newName.trimmed().toStdString())) {
         QMessageBox::critical(this, tr("Rename Failed"),
                               tr("Could not rename '%1' to '%2'.").arg(path, newName.trimmed()));
     } else {
@@ -712,12 +547,13 @@ void FileView::onDelete()
     if (result != QMessageBox::Yes)
         return;
 
+    std::vector<fs::path> targets;
+    for (const QString& path : paths)
+        targets.push_back(toPath(path));
+
     QStringList failures;
-    for (const QString& path : paths) {
-        if (!FileSystem::remove(path.toStdString())) {
-            failures << path;
-        }
-    }
+    for (const fs::path& failed : FileOperations::removeAll(targets))
+        failures << toQString(failed);
 
     if (!failures.isEmpty()) {
         QMessageBox::critical(this, tr("Delete Failed"),
@@ -740,7 +576,7 @@ void FileView::onNewFolder()
         return;  // cancelled — no-op
 
     const QString targetPath = QDir(currentPath()).filePath(name.trimmed());
-    if (!FileSystem::createDirectory(targetPath.toStdString())) {
+    if (!FileSystem::createDirectory(toPath(targetPath))) {
         QMessageBox::critical(this, tr("New Folder Failed"),
                               tr("Could not create folder '%1'.").arg(targetPath));
     } else {
@@ -829,17 +665,7 @@ ContextMenuActionState FileView::currentActionState() const
 
 void FileView::updateActionStates()
 {
-    const ContextMenuActionState state = currentActionState();
-
-    actOpen_->setEnabled(state.open);
-    actOpenWith_->setEnabled(state.openWith);
-    actCopy_->setEnabled(state.copy);
-    actCut_->setEnabled(state.cut);
-    actPaste_->setEnabled(state.paste);
-    actRename_->setEnabled(state.rename);
-    actDelete_->setEnabled(state.del);
-    actNewFolder_->setEnabled(state.newFolder);
-    actProperties_->setEnabled(state.properties);
+    menus_->applyActionState(currentActionState());
 }
 
 void FileView::applyThemeMetrics()

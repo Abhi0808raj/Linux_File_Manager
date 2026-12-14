@@ -5,7 +5,7 @@
 #include <gtest/gtest.h>
 #include <rapidcheck/gtest.h>
 
-#include "gui/context_menu_action_state.hpp"
+#include "core/context_menu_action_state.hpp"
 
 #include <cstring>
 #include <type_traits>

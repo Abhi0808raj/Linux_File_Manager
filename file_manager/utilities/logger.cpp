@@ -3,31 +3,58 @@
 #include <iomanip>
 #include <chrono>
 #include <ctime>
-#include <QStandardPaths>
-#include <QDir>
-#include <QFileInfo>
-#include <QString>
+#include <filesystem>
+#include <system_error>
+
+namespace {
+
+std::mutex& logDirectoryMutex() {
+    static std::mutex m;
+    return m;
+}
+
+std::string& logDirectoryStorage() {
+    static std::string dir;
+    return dir;
+}
+
+} // namespace
+
+void Logger::setLogDirectory(const std::string& directory) {
+    std::lock_guard<std::mutex> lock(logDirectoryMutex());
+    logDirectoryStorage() = directory;
+}
 
 // Constructor that opens the log file
 Logger::Logger(const std::string& filename)
 {
-    QString qFilename = QString::fromStdString(filename);
-    QFileInfo fileInfo(qFilename);
-    QString absoluteFilePath;
+    namespace fs = std::filesystem;
 
-    if (fileInfo.isRelative()) {
-        QString appDataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-        // Ensure the directory exists
-        QDir().mkpath(appDataDir);
-        absoluteFilePath = QDir(appDataDir).filePath(qFilename);
-    } else {
-        absoluteFilePath = fileInfo.absoluteFilePath();
-        // Ensure the parent directory exists
-        QDir().mkpath(fileInfo.absolutePath());
+    fs::path path(filename);
+    if (path.is_relative()) {
+        std::string dir;
+        {
+            std::lock_guard<std::mutex> lock(logDirectoryMutex());
+            dir = logDirectoryStorage();
+        }
+        if (!dir.empty()) {
+            path = fs::path(dir) / path;
+        }
     }
 
-    std::string resolvedPath = absoluteFilePath.toStdString();
-    logFile.open(resolvedPath, std::ios::app); // open file in append mode
+    std::error_code ec;
+    fs::path absolutePath = fs::absolute(path, ec);
+    if (!ec) {
+        path = absolutePath;
+    }
+
+    // Ensure the parent directory exists
+    if (path.has_parent_path()) {
+        fs::create_directories(path.parent_path(), ec);
+    }
+
+    const std::string resolvedPath = path.string();
+    logFile.open(path, std::ios::app); // open file in append mode
 
     // fallback in case file fails to open
     if (!logFile.is_open()) {

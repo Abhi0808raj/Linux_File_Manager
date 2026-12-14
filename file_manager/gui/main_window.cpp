@@ -10,7 +10,9 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMenuBar>
+#include <QPushButton>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QStackedWidget>
 #include <QStandardPaths>
 #include <QStorageInfo>
@@ -28,6 +30,7 @@
 #include "gui/navigation_sidebar.hpp"
 #include "gui/operation_status.hpp"
 #include "gui/search_field.hpp"
+#include "gui/settings_page.hpp"
 #include "gui/theme.hpp"
 #include "gui/view_toggle.hpp"
 #include "gui/workspace_layout.hpp"
@@ -186,8 +189,10 @@ void MainWindow::setupWorkspace()
     content->addLayout(statusRow);
 
     comingSoon_ = new ComingSoonPage(contentStack_);
+    settingsPage_ = new SettingsPage(contentStack_);
     contentStack_->addWidget(filesPage_);
     contentStack_->addWidget(comingSoon_);
+    contentStack_->addWidget(settingsPage_);
     contentStack_->setCurrentWidget(filesPage_);
 
     body->addWidget(contentStack_, 1);
@@ -205,6 +210,10 @@ void MainWindow::applyThemeMetrics()
 
 void MainWindow::showComingSoon(const QString& feature)
 {
+    if (contentStack_->currentWidget() != comingSoon_)
+        comingSoonReturn_ = contentStack_->currentWidget();
+    comingSoon_->backButton()->setText(comingSoonReturn_ == settingsPage_ ? tr("Back to settings")
+                                                                          : tr("Back to files"));
     comingSoon_->showFeature(feature);
     contentStack_->setCurrentWidget(comingSoon_);
     comingSoon_->setFocus(Qt::OtherFocusReason);
@@ -212,10 +221,49 @@ void MainWindow::showComingSoon(const QString& feature)
 
 void MainWindow::showFiles()
 {
+    // Leaving Settings selects the folder tab showing the file list (tabs
+    // share one FileView), without renavigating.
+    if (tabs_->isSettingsTab(tabs_->currentIndex())) {
+        int folderTab = -1;
+        for (int i = 0; i < tabs_->count() && folderTab < 0; ++i)
+            if (tabs_->tabPath(i) == fileView_->currentPath()) folderTab = i;
+        for (int i = 0; i < tabs_->count() && folderTab < 0; ++i)
+            if (!tabs_->isSettingsTab(i)) folderTab = i;
+        const QSignalBlocker blocker(tabs_);
+        tabs_->setCurrentIndex(folderTab);
+    }
+    sidebar_->show();
+    search_->lineEdit()->setPlaceholderText(tr("Search this folder"));
+
     if (contentStack_->currentWidget() == filesPage_)
         return;
     contentStack_->setCurrentWidget(filesPage_);
     fileView_->setFocus(Qt::OtherFocusReason);
+}
+
+void MainWindow::showSettings()
+{
+    const int index = tabs_->addSettingsTab();
+    if (tabs_->currentIndex() != index)
+        tabs_->setCurrentIndex(index);  // currentChanged shows the page
+    else
+        showSettingsPage();
+}
+
+void MainWindow::showSettingsPage()
+{
+    sidebar_->hide();
+    search_->lineEdit()->setPlaceholderText(tr("Search settings"));
+    contentStack_->setCurrentWidget(settingsPage_);
+    settingsPage_->setFocus(Qt::OtherFocusReason);
+}
+
+// The last folder tab stays open: the file list always belongs to one.
+bool MainWindow::canCloseTab(int index) const
+{
+    if (tabs_->count() <= 1) return false;
+    const int folderTabs = tabs_->count() - (tabs_->settingsTabIndex() >= 0 ? 1 : 0);
+    return tabs_->isSettingsTab(index) || folderTabs > 1;
 }
 
 // "New" (FM / Menu): Folder, Text Document, one item per file in the
@@ -383,11 +431,16 @@ void MainWindow::setupConnections() {
             showComingSoon(tr("Search"));
     });
 
-    connect(sidebar_, &NavigationSidebar::settingsRequested, this,
-            [this] { showComingSoon(tr("Settings screen")); });
+    connect(sidebar_, &NavigationSidebar::settingsRequested, this, &MainWindow::showSettings);
+    connect(settingsPage_, &SettingsPage::comingSoonRequested, this, &MainWindow::showComingSoon);
     connect(operationStatus_, &OperationStatus::clicked, this,
             [this] { showComingSoon(tr("Operations panel")); });
-    connect(comingSoon_, &ComingSoonPage::backRequested, this, &MainWindow::showFiles);
+    connect(comingSoon_, &ComingSoonPage::backRequested, this, [this] {
+        if (comingSoonReturn_ == settingsPage_ && tabs_->isSettingsTab(tabs_->currentIndex()))
+            showSettingsPage();
+        else
+            showFiles();
+    });
 }
 
 void MainWindow::setupTabs()
@@ -397,13 +450,17 @@ void MainWindow::setupTabs()
     // Switching tabs opens that tab's folder. Tabs share one file list and
     // one Back/Forward history for now.
     connect(tabs_, &QTabBar::currentChanged, this, [this](int index) {
+        if (tabs_->isSettingsTab(index)) {
+            showSettingsPage();
+            return;
+        }
         showFiles();
         const QString path = tabs_->tabPath(index);
         if (index >= 0 && !path.isEmpty() && path != fileView_->currentPath())
             fileView_->navigateTo(path);
     });
     connect(tabs_, &QTabBar::tabCloseRequested, this, [this](int index) {
-        if (tabs_->count() > 1) tabs_->removeTab(index);
+        if (canCloseTab(index)) tabs_->removeTab(index);
     });
 
     connect(newTabAction_, &QAction::triggered, this, [this] {
@@ -412,7 +469,7 @@ void MainWindow::setupTabs()
     auto* closeTab = new QAction(tr("Close Tab"), this);
     closeTab->setShortcut(QKeySequence::Close);
     connect(closeTab, &QAction::triggered, this, [this] {
-        if (tabs_->count() > 1) tabs_->removeTab(tabs_->currentIndex());
+        if (canCloseTab(tabs_->currentIndex())) tabs_->removeTab(tabs_->currentIndex());
     });
     addActions({newTabAction_, closeTab});
 }

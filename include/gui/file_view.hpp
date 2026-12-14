@@ -1,7 +1,6 @@
 #pragma once
 
 #include <QFileSystemModel>
-#include <QList>
 #include <QListView>
 #include <QModelIndex>
 #include <QStackedWidget>
@@ -11,13 +10,14 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
+#include "core/context_menu_action_state.hpp"
+#include "core/navigation_history.hpp"
 #include "gui/clipboard_manager.hpp"
-#include "gui/context_menu_action_state.hpp"
 #include "gui/cut_state_proxy_model.hpp"
+#include "gui/file_context_menu.hpp"
 
 class QMenu;
 class QAction;
-class QActionGroup;
 class QAbstractItemView;
 
 enum class ViewMode { Table, List };
@@ -60,22 +60,15 @@ public:
 
     // Right-click menus: one for files and folders, one for empty space
     // (Figma FM / Context menu State=File/Folder and State=Background).
-    QMenu* itemMenu() const { return contextMenu_; }
-    QMenu* backgroundMenu() const { return backgroundMenu_; }
+    QMenu* itemMenu() const { return menus_->itemMenu(); }
+    QMenu* backgroundMenu() const { return menus_->backgroundMenu(); }
     // The checkable "Show Hidden Files" action, for the window's View menu.
-    QAction* showHiddenAction() const { return actShowHidden_; }
+    QAction* showHiddenAction() const { return menus_->showHiddenAction(); }
 
     // Creates a file in the current folder: empty when templatePath is
     // empty, otherwise a copy of the template. Asks for the name first.
+    // Naming and creation live in core (FileCreation).
     void newFile(const QString& templatePath = QString());
-
-    // name, or "name 2", "name 3"... before the extension, whichever does
-    // not exist in dir yet. "notes.txt" -> "notes 2.txt".
-    static QString uniqueFileName(const QString& dir, const QString& name);
-    // Creates dir/name as an empty file or a copy of templatePath. Never
-    // overwrites. Returns false and fills *error on failure.
-    static bool createFile(const QString& dir, const QString& name,
-                           const QString& templatePath, QString* error = nullptr);
 
 public slots:
     void goBack();
@@ -110,9 +103,8 @@ private:
     QListView*        listView_  = nullptr;  // owned, stack index 1
     QStackedWidget*   stack_     = nullptr;  // layout root
 
-    QList<QString> history_;                       // ordered list of visited paths
-    int            historyIndex_ = -1;             // current position in history
-    ViewMode       viewMode_     = ViewMode::Table;
+    NavigationHistory history_;                    // visited folders (core)
+    ViewMode          viewMode_ = ViewMode::Table;
 
     // Cached capability booleans — used to emit change signals only on flip
     bool prevCanGoBack_    = false;
@@ -120,15 +112,12 @@ private:
     bool prevCanGoUp_      = false;
 
 private:
-    // Set historyIndex_ to newIndex, propagate the new root index to both
-    // views, emit pathChanged, and emit each capability signal only when
-    // its value flips relative to the last emitted value (tracked via
-    // prevCanGoBack_/prevCanGoForward_/prevCanGoUp_).
-    //
-    // Callers (navigateTo, goBack, goForward) are responsible for any
-    // history_ list mutation before invoking this helper; the helper
-    // assumes history_ is already in its final shape for newIndex.
-    void applyHistoryPosition(int newIndex);
+    // Point both views at history_'s current entry, emit pathChanged, and
+    // emit each capability signal only when its value flips relative to the
+    // last emitted value (tracked via prevCanGoBack_/prevCanGoForward_/
+    // prevCanGoUp_). Callers (navigateTo, goBack, goForward) move history_
+    // first.
+    void applyHistoryPosition();
 
 private slots:
     void onItemActivated(const QModelIndex& index);
@@ -144,7 +133,6 @@ private slots:
     void onFolderProperties();
 
 private:
-    void buildBackgroundMenu();
     void syncSortMenu();
 
     // --- Context-menu helpers ---
@@ -160,21 +148,5 @@ private:
     // --- Context-menu state (Req 12.1) ---
     ClipboardManager    clipboard_;
     CutStateProxyModel* proxy_       = nullptr;   // owned; wraps model_
-    QMenu*              contextMenu_ = nullptr;   // owned; built once
-    QMenu*              backgroundMenu_ = nullptr; // owned; right-click on empty space
-    QActionGroup*       sortColumns_ = nullptr;
-    QAction*            actSortDescending_ = nullptr;
-    QAction*            actSortAscending_  = nullptr;
-    QAction*            actShowHidden_     = nullptr;
-
-    // QAction* — created once, reused; only enabled state mutates per show
-    QAction* actOpen_       = nullptr;
-    QAction* actOpenWith_   = nullptr;
-    QAction* actCopy_       = nullptr;
-    QAction* actCut_        = nullptr;
-    QAction* actPaste_      = nullptr;
-    QAction* actRename_     = nullptr;
-    QAction* actDelete_     = nullptr;
-    QAction* actNewFolder_  = nullptr;
-    QAction* actProperties_ = nullptr;
+    FileContextMenu*    menus_       = nullptr;   // owned; both right-click menus
 };

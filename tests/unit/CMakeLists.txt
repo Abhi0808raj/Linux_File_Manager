@@ -1,22 +1,35 @@
-# test_filesystem, test_error_handler, test_logger:
-# Include dirs come transitively from file_manager_core (PUBLIC).
+# test_filesystem, test_error_handler, test_logger, test_file_creation,
+# test_file_operations, test_navigation_history, test_context_menu_action_state:
+# Qt-free: they link only fm_core. Include dirs come from it (PUBLIC).
 
 add_executable(test_filesystem test_file_system.cpp)
-target_link_libraries(test_filesystem PRIVATE file_manager_core GTest::gtest_main)
+target_link_libraries(test_filesystem PRIVATE fm_core GTest::gtest_main)
 gtest_discover_tests(test_filesystem)
 
 add_executable(test_error_handler test_error_handler.cpp)
-target_link_libraries(test_error_handler PRIVATE file_manager_core GTest::gtest_main)
+target_link_libraries(test_error_handler PRIVATE fm_core GTest::gtest_main)
 gtest_discover_tests(test_error_handler)
 
 add_executable(test_logger test_logger.cpp)
-target_link_libraries(test_logger PRIVATE file_manager_core GTest::gtest_main)
+target_link_libraries(test_logger PRIVATE fm_core GTest::gtest_main)
 gtest_discover_tests(test_logger)
+
+add_executable(test_file_creation test_file_creation.cpp)
+target_link_libraries(test_file_creation PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_file_creation)
+
+add_executable(test_file_operations test_file_operations.cpp)
+target_link_libraries(test_file_operations PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_file_operations)
+
+add_executable(test_navigation_history test_navigation_history.cpp)
+target_link_libraries(test_navigation_history PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_navigation_history)
 
 # add_test (not gtest_discover_tests) because this target depends on .so files
 # that are not guaranteed to exist at CMake configure/build time for POST_BUILD discovery.
 add_executable(test_plugin_manager test_plugin_manager.cpp)
-target_link_libraries(test_plugin_manager PRIVATE file_manager_core GTest::gtest_main ${CMAKE_DL_LIBS})
+target_link_libraries(test_plugin_manager PRIVATE fm_core GTest::gtest_main ${CMAKE_DL_LIBS})
 target_compile_definitions(test_plugin_manager PRIVATE PLUGIN_BUILD_DIR="${PLUGIN_BUILD_DIR}")
 add_dependencies(test_plugin_manager copy_plugin move_plugin delete_plugin)
 add_test(NAME PluginManagerTests COMMAND test_plugin_manager)
@@ -26,7 +39,7 @@ add_test(NAME PluginManagerTests COMMAND test_plugin_manager)
 add_executable(test_file_view test_file_view.cpp)
 target_link_libraries(test_file_view
     PRIVATE
-        file_manager_core
+        file_manager_gui
         GTest::gtest_main
         rapidcheck
         rapidcheck_gtest
@@ -38,7 +51,7 @@ gtest_discover_tests(test_file_view)
 add_executable(test_clipboard_manager test_clipboard_manager.cpp)
 target_link_libraries(test_clipboard_manager
     PRIVATE
-        file_manager_core
+        file_manager_gui
         GTest::gtest_main
         rapidcheck
         rapidcheck_gtest
@@ -49,7 +62,7 @@ gtest_discover_tests(test_clipboard_manager)
 add_executable(test_context_menu_action_state test_context_menu_action_state.cpp)
 target_link_libraries(test_context_menu_action_state
     PRIVATE
-        file_manager_core
+        fm_core
         GTest::gtest_main
         rapidcheck
         rapidcheck_gtest
@@ -60,7 +73,7 @@ gtest_discover_tests(test_context_menu_action_state)
 add_executable(test_cut_state_proxy_model test_cut_state_proxy_model.cpp)
 target_link_libraries(test_cut_state_proxy_model
     PRIVATE
-        file_manager_core
+        file_manager_gui
         GTest::gtest_main
         rapidcheck
         rapidcheck_gtest
@@ -72,7 +85,7 @@ gtest_discover_tests(test_cut_state_proxy_model)
 add_executable(test_properties_dialog test_properties_dialog.cpp)
 target_link_libraries(test_properties_dialog
     PRIVATE
-        file_manager_core
+        file_manager_gui
         GTest::gtest_main
         rapidcheck
         rapidcheck_gtest
@@ -84,7 +97,7 @@ gtest_discover_tests(test_properties_dialog)
 add_executable(test_theme test_theme.cpp)
 target_link_libraries(test_theme
     PRIVATE
-        file_manager_core
+        file_manager_gui
         GTest::gtest_main
         Qt6::Test
 )
@@ -92,15 +105,15 @@ gtest_discover_tests(test_theme)
 
 # FileFormat: sizes, dates, kinds and status text from the workspace design
 add_executable(test_file_format test_file_format.cpp)
-target_link_libraries(test_file_format PRIVATE file_manager_core GTest::gtest_main)
+target_link_libraries(test_file_format PRIVATE file_manager_gui GTest::gtest_main)
 gtest_discover_tests(test_file_format)
 
 # Workspace v3 widgets: view toggle, operation status, coming soon page, New button
 add_executable(test_workspace_widgets test_workspace_widgets.cpp)
-target_link_libraries(test_workspace_widgets PRIVATE file_manager_core GTest::gtest_main Qt6::Test)
+target_link_libraries(test_workspace_widgets PRIVATE file_manager_gui GTest::gtest_main Qt6::Test)
 gtest_discover_tests(test_workspace_widgets)
 
-# FileView empty-space menu, hidden files and New-menu file creation
+# FileView empty-space menu and hidden files (file creation: test_file_creation)
 add_executable(test_file_view_menus test_file_view_menus.cpp)
-target_link_libraries(test_file_view_menus PRIVATE file_manager_core GTest::gtest_main Qt6::Test)
+target_link_libraries(test_file_view_menus PRIVATE file_manager_gui GTest::gtest_main Qt6::Test)
 gtest_discover_tests(test_file_view_menus)
