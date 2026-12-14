@@ -410,6 +410,27 @@ TEST_F(FileTransferTest, MissingSourceIsAFailure) {
     EXPECT_EQ(result.failures[0].error, std::errc::no_such_file_or_directory);
 }
 
+TEST(FileTransfer, ChangedSinceComparesSizeAndNanosecondTime) {
+    struct stat before {};
+    before.st_size = 10;
+#if defined(__APPLE__)
+    before.st_mtimespec = {100, 5};
+#else
+    before.st_mtim = {100, 5};
+#endif
+    struct stat now = before;
+    EXPECT_FALSE(changedSince(before, now));
+    now.st_size = 11;
+    EXPECT_TRUE(changedSince(before, now));
+    now = before;
+#if defined(__APPLE__)
+    now.st_mtimespec.tv_nsec = 6;
+#else
+    now.st_mtim.tv_nsec = 6;
+#endif
+    EXPECT_TRUE(changedSince(before, now));  // same second, same size
+}
+
 TEST_F(FileTransferTest, KeepBothNames) {
     write(dst("report.pdf"), "");
     EXPECT_EQ(keepBothName(dst(), "report.pdf"), dst("report (copy).pdf"));

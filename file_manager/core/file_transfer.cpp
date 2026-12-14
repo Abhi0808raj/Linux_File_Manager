@@ -32,6 +32,7 @@ public:
         case Error::ReplaceContainsSource: return "the item to replace contains the source";
         case Error::NotSupported:          return "special files cannot be copied";
         case Error::Cancelled:             return "cancelled";
+        case Error::SourceChanged:         return "the file changed during the move, so it was kept";
         }
         return "unknown transfer error";
     }
@@ -250,6 +251,17 @@ std::uint64_t treeSize(const fs::path& path, Control* control)
         }
     }
     return total;
+}
+
+// shortcut: a same-size change within the file system's time granularity is missed; compare contents if that matters.
+bool changedSince(const struct stat& before, const struct stat& now)
+{
+#if defined(__APPLE__)
+    const timespec &a = before.st_mtimespec, &b = now.st_mtimespec;
+#else
+    const timespec &a = before.st_mtim, &b = now.st_mtim;
+#endif
+    return before.st_size != now.st_size || a.tv_sec != b.tv_sec || a.tv_nsec != b.tv_nsec;
 }
 
 std::error_code copyFile(const fs::path& source, const fs::path& destination,
@@ -506,11 +518,25 @@ private:
                 return;
             }
             // Another volume: copy, then remove the source if all of it arrived.
+            copied_.clear();
             copyEntry(item.source, target, relative);
             if (result_.failures.size() == failuresBefore && !control_.isCancelled()) {
-                fs::remove_all(item.source, ec);
-                if (ec) {
-                    fail(item.source, relative, ec);
+                // Remove only what was copied, children before folders: a file added
+                // during the move keeps its folder, instead of being lost.
+                std::error_code firstEc;
+                for (auto it = copied_.rbegin(); it != copied_.rend(); ++it) {
+                    // A file saved again after it was copied keeps its newer contents.
+                    struct stat now {};
+                    if (S_ISREG(it->info.st_mode) && ::lstat(it->path.c_str(), &now) == 0
+                        && changedSince(it->info, now))
+                        ec = Error::SourceChanged;
+                    else
+                        fs::remove(it->path, ec);
+                    if (ec && !firstEc)
+                        firstEc = ec;
+                }
+                if (firstEc) {
+                    fail(item.source, relative, firstEc);
                     return;
                 }
                 ++result_.itemsCompleted;
@@ -540,6 +566,8 @@ private:
             fs::copy_symlink(source, target, ec);
             if (ec)
                 fail(source, relative, ec);
+            else
+                copied_.push_back({source, {}});
             return;
         }
 
@@ -548,6 +576,7 @@ private:
                 fail(source, relative, ec ? ec : std::make_error_code(std::errc::file_exists));
                 return;
             }
+            copied_.push_back({source, {}});
             std::vector<fs::path> children;
             for (fs::directory_iterator it(source, ec), end; !ec && it != end; it.increment(ec))
                 children.push_back(it->path());
@@ -566,6 +595,10 @@ private:
 
         progress_.currentName = source.filename().string();
         report();
+        // Stat before copying: any later change shows up when the move deletes the source.
+        struct stat info {};
+        if (::lstat(source.c_str(), &info) != 0)
+            info = {};
         const std::uint64_t before = progress_.bytesDone;
         ec = copyFile(source, target, control_, [this](std::uint64_t bytes) {
             progress_.bytesDone += bytes;
@@ -578,6 +611,8 @@ private:
             const std::uint64_t size = fs::file_size(source, sizeEc);
             if (!sizeEc)
                 progress_.bytesDone = std::max(progress_.bytesDone, before + size);
+        } else {
+            copied_.push_back({source, info});
         }
     }
 
@@ -590,6 +625,11 @@ private:
     std::vector<std::uint64_t> sizes_;
     std::size_t conflictsLeft_ = 0;
     std::optional<Resolution> policy_;
+    struct Copied {
+        fs::path path;
+        struct stat info;  // as seen before copying; st_mode 0 for folders and links
+    };
+    std::vector<Copied> copied_;  // sources fully copied, in copy order
 };
 
 } // namespace
