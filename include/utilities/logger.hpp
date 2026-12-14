@@ -14,7 +14,8 @@ public:
   // Constructor that opens the log file
   // The file is opened in append mode so previous logs are preserved.
   // An absolute path is used as is. A relative path is resolved against
-  // logDirectory() when one is set, otherwise against the current directory.
+  // the directory given to setLogDirectory() when one is set, otherwise
+  // against the current directory.
   // Missing parent directories are created.
   Logger(const std::string& filename = "file_manager.log");
 
@@ -22,7 +23,6 @@ public:
   // at startup (to its per-user data dir) before anything logs; empty means
   // the current working directory.
   static void setLogDirectory(const std::string& directory);
-  static std::string logDirectory();
 
   // Destructor that ensures file is properly closed
   ~Logger();

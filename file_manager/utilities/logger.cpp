@@ -25,11 +25,6 @@ void Logger::setLogDirectory(const std::string& directory) {
     logDirectoryStorage() = directory;
 }
 
-std::string Logger::logDirectory() {
-    std::lock_guard<std::mutex> lock(logDirectoryMutex());
-    return logDirectoryStorage();
-}
-
 // Constructor that opens the log file
 Logger::Logger(const std::string& filename)
 {
@@ -37,7 +32,11 @@ Logger::Logger(const std::string& filename)
 
     fs::path path(filename);
     if (path.is_relative()) {
-        const std::string dir = logDirectory();
+        std::string dir;
+        {
+            std::lock_guard<std::mutex> lock(logDirectoryMutex());
+            dir = logDirectoryStorage();
+        }
         if (!dir.empty()) {
             path = fs::path(dir) / path;
         }

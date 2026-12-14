@@ -7,8 +7,12 @@
 #  undef assert
 #endif
 #include "utilities/logger.hpp"
+#include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <random>
+#include <string>
+#include <system_error>
 #include <thread>
 #include <vector>
 
@@ -109,4 +113,34 @@ TEST_F(LoggerTest, ConcurrentWritesAllMessagesReachLog) {
         ++pos;
     }
     EXPECT_EQ(count, kThreads * kMsgsPerThread);
+}
+
+// --- Log directory ---
+
+// Logs into a fresh temp folder; TearDown always resets the log directory
+// and removes the folder, even when an assertion fails.
+class LoggerDirectoryTest : public LoggerTest {
+protected:
+    fs::path dir;
+
+    void SetUp() override {
+        std::random_device rd;
+        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        dir = fs::temp_directory_path()
+            / ("fm_unit_logger_dir_" + std::to_string(stamp) + "_" + std::to_string(rd()));
+        logPath = dir / "x.log";
+    }
+
+    void TearDown() override {
+        Logger::setLogDirectory("");
+        std::error_code ec;
+        fs::remove_all(dir, ec);
+    }
+};
+
+TEST_F(LoggerDirectoryTest, RelativeFilenameIsWrittenInTheLogDirectory) {
+    Logger::setLogDirectory(dir.string());
+    { Logger logger("x.log"); logger.log(ErrorSeverity::INFO, "dir_msg"); }
+    ASSERT_TRUE(fs::exists(logPath));
+    EXPECT_NE(readLog().find("dir_msg"), std::string::npos);
 }
