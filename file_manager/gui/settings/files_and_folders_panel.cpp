@@ -1,0 +1,52 @@
+#include "gui/settings/settings_ui.hpp"
+
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QVBoxLayout>
+
+#include "gui/settings_controls.hpp"
+#include "gui/theme.hpp"
+
+QWidget* SettingsPanels::filesAndFolders(SettingsPage* page)
+{
+    using namespace SettingsUi;
+    Panel panel = makePanel(QObject::tr("Files & folders"));
+    QVBoxLayout* layout = panel.layout;
+
+    addSelectRow(layout, QObject::tr("Default view"),
+                 QObject::tr("Use this view for folders without a saved preference."),
+                 {QObject::tr("Details list"), QObject::tr("Icons"), QObject::tr("Compact list")}, 0);
+    addSelectRow(layout, QObject::tr("Sort by"),
+                 QObject::tr("Folders are grouped before files when enabled below."),
+                 {QObject::tr("Name · ascending"), QObject::tr("Name · descending"),
+                  QObject::tr("Size · ascending"), QObject::tr("Modified · descending")},
+                 0);
+    addSwitchRow(layout, QObject::tr("Folders first"),
+                 QObject::tr("Keep folders above files in sorted lists."), true);
+    addSwitchRow(layout, QObject::tr("Show hidden files"),
+                 QObject::tr("Include files whose names begin with a dot."), false);
+    addSwitchRow(layout, QObject::tr("Remember folder view"),
+                 QObject::tr("Save sorting and view mode separately for each folder."), true);
+
+    QVBoxLayout* card = addCard(layout, QObject::tr("Visible columns"));
+    auto* columns = new QHBoxLayout;
+    columns->setSpacing(Theme::instance().space(16));
+    for (const QString& name : {QObject::tr("Name"), QObject::tr("Size"), QObject::tr("Type"),
+                                QObject::tr("Modified")}) {
+        auto* box = new SettingCheckBox(name);
+        box->setChecked(true);
+        if (name == QObject::tr("Name")) {
+            // Always visible: inert but painted normally, unlike setEnabled(false).
+            box->setAttribute(Qt::WA_TransparentForMouseEvents);
+            box->setFocusPolicy(Qt::NoFocus);
+        }
+        columns->addWidget(box);
+    }
+    columns->addStretch();
+    card->addLayout(columns);
+    addNote(card, QObject::tr("Drag column headers in the file list to reorder them. "
+                              "Name always remains visible."));
+
+    addResetButton(layout, page);
+    return panel.widget;
+}

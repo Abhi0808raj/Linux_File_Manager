@@ -10,6 +10,8 @@
 
 namespace {
 int tabGap() { return Theme::instance().space(4); }
+// Tab data of the Settings tab; folder tabs hold an absolute path.
+const QString kSettingsTab = QStringLiteral("fm:settings");
 } // namespace
 
 FolderTabBar::FolderTabBar(QWidget* parent)
@@ -41,7 +43,29 @@ void FolderTabBar::setTabPath(int index, const QString& path)
 
 QString FolderTabBar::tabPath(int index) const
 {
-    return tabData(index).toString();
+    return isSettingsTab(index) ? QString() : tabData(index).toString();
+}
+
+int FolderTabBar::addSettingsTab()
+{
+    int index = settingsTabIndex();
+    if (index >= 0) return index;
+    index = addTab(tr("Settings"));
+    setTabData(index, kSettingsTab);
+    setTabToolTip(index, tr("Settings"));
+    return index;
+}
+
+bool FolderTabBar::isSettingsTab(int index) const
+{
+    return index >= 0 && tabData(index).toString() == kSettingsTab;
+}
+
+int FolderTabBar::settingsTabIndex() const
+{
+    for (int i = 0; i < count(); ++i)
+        if (isSettingsTab(i)) return i;
+    return -1;
 }
 
 QSize FolderTabBar::tabSizeHint(int) const
@@ -113,7 +137,8 @@ void FolderTabBar::paintEvent(QPaintEvent*)
         const int iconSize = WorkspaceLayout::kTabIconSize;
         const QRect iconRect(body.left() + theme.space(12),
                              body.top() + (body.height() - iconSize) / 2, iconSize, iconSize);
-        Theme::icon(QStringLiteral("folder")).paint(&painter, iconRect);
+        Theme::icon(isSettingsTab(i) ? QStringLiteral("settings") : QStringLiteral("folder"))
+            .paint(&painter, iconRect);
 
         const QRect close = closeRect(i);
         Theme::icon(QStringLiteral("close")).paint(&painter, close);

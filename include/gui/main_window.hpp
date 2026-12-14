@@ -22,6 +22,7 @@ class QStackedWidget;
 class QToolButton;
 class SearchField;
 class Toast;
+class SettingsPage;
 class ViewToggle;
 
 /**
@@ -37,9 +38,13 @@ class ViewToggle;
  * running one, clicking it opens the File operations screen, name
  * conflicts open the Conflict dialog, and a toast reports each result.
  *
+ * Settings opens as a "Settings" tab: SettingsPage replaces the sidebar
+ * and the content column while that tab is current.
+ *
  * Features that are designed but not built yet (grid and split view,
- * search, settings, preview pane, terminal) replace
- * the content column with a ComingSoonPage until "Back to files".
+ * search, preview pane, terminal) replace the content column with a
+ * ComingSoonPage until "Back to files" (or "Back to settings" when it
+ * was opened from Settings).
  *
  * The menu bar from mainwindow.ui holds the actions. It stays native on
  * macOS and is hidden elsewhere; the actions are also added to the window
@@ -54,10 +59,12 @@ public:
 
     /// Shows the "coming soon" screen for feature, e.g. tr("Grid view").
     void showComingSoon(const QString& feature);
-    /// Returns from the "coming soon" screen to the file list.
+    /// Returns from the "coming soon" screen or Settings to the file list.
     void showFiles();
     /// Shows the File operations screen (copy and move jobs).
     void showOperations();
+    /// Opens (or switches to) the Settings tab.
+    void showSettings();
 
 private slots:
     void updateFileMenuActions();
@@ -77,6 +84,8 @@ private:
     void onOperationFinished(FileOperation* operation);
     void askAboutConflict(FileOperation* operation, const QString& incoming,
                           const QString& existing, int remaining);
+    void showSettingsPage();
+    bool canCloseTab(int index) const;
 
     QToolButton* makeIconButton(QAction* action, const QIcon& icon);
 
@@ -95,6 +104,8 @@ private:
     ComingSoonPage*    comingSoon_  = nullptr;
     FileOperationsPage* operationsPage_ = nullptr;
     Toast*             toast_       = nullptr;
+    SettingsPage*      settingsPage_ = nullptr;
+    QWidget*           comingSoonReturn_ = nullptr;  // page "Back" returns to
     QLabel*            statusItems_ = nullptr;
     QLabel*            statusSpace_ = nullptr;
     QMenu*             newMenu_     = nullptr;

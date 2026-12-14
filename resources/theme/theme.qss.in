@@ -34,6 +34,12 @@ QToolTip {
 
 /* ---------- Text styles (property textStyle) ---------- */
 
+QLabel[textStyle="headline"] {
+    color: {{color.on-surface}};
+    font-size: {{type.Headline.size}};
+    font-weight: {{type.Headline.weight}};
+}
+
 QLabel[textStyle="title"] {
     color: {{color.on-surface}};
     font-size: {{type.Title.size}};
@@ -54,6 +60,13 @@ QLabel[textStyle="label"] {
 
 QLabel[textStyle="body"] {
     color: {{color.on-surface-variant}};
+    font-size: {{type.Body.size}};
+    font-weight: {{type.Body.weight}};
+}
+
+/* Body size in on-surface: a value next to its name (shortcut keys). */
+QLabel[textStyle="value"] {
+    color: {{color.on-surface}};
     font-size: {{type.Body.size}};
     font-weight: {{type.Body.weight}};
 }
@@ -496,6 +509,77 @@ QFrame#comparisonCard {
 QDialog#conflictDialog QCheckBox {
     color: {{color.on-surface}};
     spacing: {{space.8}};
+}
+
+/* ---------- Settings ---------- */
+
+/* "Settings categories" panel; its list reuses QListWidget[role="places"]. */
+QFrame#settingsNav {
+    background-color: {{color.surface-container}};
+    border: none;
+    border-radius: {{radius.panel}};
+}
+
+QScrollArea[role="settingsScroll"],
+QScrollArea[role="settingsScroll"] > QWidget > QWidget {
+    background-color: transparent;
+    border: none;
+}
+
+/* Group of related options (Visible columns, a plugin, Keyboard shortcuts) */
+QFrame[role="card"] {
+    background-color: {{color.surface-container}};
+    border: none;
+    border-radius: {{radius.large}};
+}
+
+/* Plugin status badge. Height is Caption line + 2 x 8 px padding, so half
+   of it (space.16) makes the pill; radius.pill is capped at half the
+   control height, which is too round here. */
+QLabel[role="badge"] {
+    background-color: {{color.primary-container}};
+    color: {{color.on-primary-container}};
+    font-size: {{type.Caption.size}};
+    font-weight: {{type.Caption.weight}};
+    border-radius: {{space.16}};
+    padding: {{space.8}};
+}
+
+/* FM / Select. SelectBox paints the chevron and the 2 px focus/open
+   border; the box and text come from here. */
+QComboBox[variant="select"] {
+    background-color: {{color.surface}};
+    color: {{color.on-surface}};
+    border: 1px solid {{color.outline}};
+    border-radius: {{radius.medium}};
+    padding: 0px {{space.40}} 0px {{space.12}};
+    font-size: {{type.Body.size}};
+    font-weight: {{type.Body.weight}};
+}
+
+QComboBox[variant="select"]:disabled {
+    color: {{color.on-surface|disabledContent}};
+    border-color: {{color.on-surface|disabledContainer}};
+}
+
+QComboBox[variant="select"]::drop-down {
+    border: none;
+    width: 0px;
+}
+
+QComboBox[variant="select"]::down-arrow {
+    image: none;
+}
+
+QComboBox[variant="select"] QAbstractItemView {
+    background-color: {{color.surface-container}};
+    color: {{color.on-surface}};
+    border: none;
+    border-radius: {{radius.medium}};
+    padding: {{space.4}};
+    outline: none;
+    selection-background-color: {{selection.fill}};
+    selection-color: {{color.on-primary-container}};
 }
 
 /* ---------- Scroll bars ---------- */

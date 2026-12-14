@@ -9,6 +9,7 @@
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
+#include <QDialog>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -33,6 +34,7 @@
 #include "gui/operation_status.hpp"
 #include "gui/search_field.hpp"
 #include "gui/toast.hpp"
+#include "gui/settings_page.hpp"
 #include "gui/view_toggle.hpp"
 #include "gui/workspace_layout.hpp"
 
@@ -236,11 +238,6 @@ TEST_F(WorkspaceIntegrationTest, UnbuiltFeaturesShowTheComingSoonScreen) {
     toggle->button(ViewToggle::View::List)->click();
     EXPECT_EQ(currentContent(window), files);
 
-    EXPECT_TRUE(settings->isEnabled());
-    settings->click();
-    EXPECT_EQ(soonFeature(window), "Settings screen");
-    page->backButton()->click();
-
     // The operation status opens the File operations screen, not "soon".
     emit status->clicked();
     auto* operations = window.findChild<QWidget*>(QStringLiteral("fileOperationsPage"));
@@ -250,6 +247,118 @@ TEST_F(WorkspaceIntegrationTest, UnbuiltFeaturesShowTheComingSoonScreen) {
 
     emit fileView->comingSoonRequested(QStringLiteral("Preview pane"));
     EXPECT_EQ(soonFeature(window), "Preview pane");
+}
+
+TEST_F(WorkspaceIntegrationTest, SettingsOpensAsATabInPlaceOfTheSidebar) {
+    MainWindow window;
+    auto* files = window.findChild<QWidget*>(QStringLiteral("filesPage"));
+    auto* settingsPage = window.findChild<SettingsPage*>(QStringLiteral("settingsPage"));
+    auto* button = window.findChild<QPushButton*>(QStringLiteral("settingsButton"));
+    auto* tabs = window.findChild<FolderTabBar*>();
+    auto* sidebar = window.findChild<NavigationSidebar*>();
+    auto* search = window.findChild<SearchField*>();
+    ASSERT_TRUE(files && settingsPage && button && tabs && sidebar && search);
+
+    button->click();
+    EXPECT_EQ(currentContent(window), settingsPage);
+    ASSERT_EQ(tabs->count(), 2);
+    EXPECT_TRUE(tabs->isSettingsTab(tabs->currentIndex()));
+    EXPECT_EQ(tabs->tabText(tabs->currentIndex()), "Settings");
+    EXPECT_TRUE(tabs->tabPath(tabs->currentIndex()).isEmpty());
+    EXPECT_TRUE(sidebar->isHidden());
+    EXPECT_EQ(search->lineEdit()->placeholderText(), "Search settings");
+
+    // Opening it again reuses the tab.
+    window.showSettings();
+    EXPECT_EQ(tabs->count(), 2);
+
+    // The folder tab brings the files and the sidebar back.
+    tabs->setCurrentIndex(0);
+    EXPECT_EQ(currentContent(window), files);
+    EXPECT_FALSE(sidebar->isHidden());
+    EXPECT_EQ(search->lineEdit()->placeholderText(), "Search this folder");
+
+    // The last folder tab cannot be closed; the Settings tab can.
+    emit tabs->tabCloseRequested(0);
+    EXPECT_EQ(tabs->count(), 2);
+    emit tabs->tabCloseRequested(tabs->settingsTabIndex());
+    EXPECT_EQ(tabs->count(), 1);
+    EXPECT_EQ(tabs->settingsTabIndex(), -1);
+}
+
+TEST_F(WorkspaceIntegrationTest, NavigatingFromSettingsReturnsToTheFolderTab) {
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    MainWindow window;
+    auto* files = window.findChild<QWidget*>(QStringLiteral("filesPage"));
+    auto* tabs = window.findChild<FolderTabBar*>();
+    auto* fileView = window.findChild<FileView*>(QStringLiteral("fileView"));
+    ASSERT_TRUE(files && tabs && fileView);
+
+    window.showSettings();
+    fileView->navigateTo(dir.path());
+    EXPECT_EQ(currentContent(window), files);
+    EXPECT_FALSE(tabs->isSettingsTab(tabs->currentIndex()));
+    EXPECT_EQ(tabs->tabPath(tabs->currentIndex()), fileView->currentPath());
+    EXPECT_GE(tabs->settingsTabIndex(), 0);  // Settings stays open
+}
+
+TEST_F(WorkspaceIntegrationTest, ComingSoonFromSettingsGoesBackToSettings) {
+    MainWindow window;
+    auto* page = window.findChild<ComingSoonPage*>(QStringLiteral("comingSoonPage"));
+    auto* settingsPage = window.findChild<SettingsPage*>(QStringLiteral("settingsPage"));
+    ASSERT_TRUE(page && settingsPage);
+
+    window.showSettings();
+    settingsPage->requestComingSoon(QStringLiteral("Plugin management"));
+    EXPECT_EQ(soonFeature(window), "Plugin management");
+    EXPECT_EQ(page->backButton()->text(), "Back to settings");
+    page->backButton()->click();
+    EXPECT_EQ(currentContent(window), settingsPage);
+
+    // From the files it still says "Back to files".
+    window.showFiles();
+    window.showComingSoon(QStringLiteral("Split view"));
+    EXPECT_EQ(page->backButton()->text(), "Back to files");
+}
+
+TEST_F(WorkspaceIntegrationTest, SettingsCategoriesAndResetConfirmation) {
+    SettingsPage settings;
+    using Category = SettingsPage::Category;
+    EXPECT_EQ(settings.currentCategory(), Category::General);
+    settings.showCategory(Category::About);
+    EXPECT_EQ(settings.currentCategory(), Category::About);
+
+    // Every category has its panel, headed by its name.
+    const QStringList names = {"General", "Appearance", "Files & folders", "Previews",
+                               "File operations", "Plugins", "Keyboard & accessibility", "About"};
+    for (int i = 0; i < names.size(); ++i) {
+        QWidget* panel = settings.panel(static_cast<Category>(i));
+        ASSERT_NE(panel, nullptr) << names[i].toStdString();
+        bool headed = false;
+        for (const QLabel* label : panel->findChildren<QLabel*>())
+            headed |= label->property("textStyle") == "headline" && label->text() == names[i];
+        EXPECT_TRUE(headed) << names[i].toStdString();
+    }
+
+    // About's "Keyboard shortcuts…" opens that category.
+    for (QPushButton* b : settings.panel(Category::About)->findChildren<QPushButton*>())
+        if (b->text() == QStringLiteral("Keyboard shortcuts…")) b->click();
+    EXPECT_EQ(settings.currentCategory(), Category::KeyboardAndAccessibility);
+
+    // "Reset this category…" asks first; Cancel closes without resetting.
+    auto* reset = settings.panel(Category::General)->findChild<QPushButton*>(
+        QStringLiteral("resetCategoryButton"));
+    ASSERT_NE(reset, nullptr);
+    reset->click();
+    auto* dialog = settings.findChild<QDialog*>(QStringLiteral("resetDialog"));
+    ASSERT_NE(dialog, nullptr);
+    EXPECT_TRUE(dialog->isVisible());
+    auto* cancel = dialog->findChild<QPushButton*>(QStringLiteral("resetCancel"));
+    ASSERT_NE(cancel, nullptr);
+    EXPECT_TRUE(cancel->isDefault());
+    cancel->click();
+    EXPECT_FALSE(dialog->isVisible());
 }
 
 TEST_F(WorkspaceIntegrationTest, SearchShowsComingSoonOnEnterWithText) {

@@ -29,4 +29,19 @@ constexpr int kKindTextWidth     = 104;
 constexpr int kModifiedTextWidth = 166;
 constexpr int kSizeTextWidth     = 90;
 
+// Settings pages (Figma "FM / Settings · General", node 23:644, and the
+// other categories on page 03).
+constexpr int kSettingsNavWidth     = 240;  // "Settings categories" panel
+constexpr int kSettingsContentWidth = 920;  // "Settings content" column
+constexpr int kSelectWidth          = 240;  // FM / Select in a setting row
+constexpr int kSwitchWidth          = 52;   // FM / Switch track
+constexpr int kSwitchHeight         = 24;
+constexpr int kRadioOptionWidth     = 220;  // FM / Radio option tile
+constexpr int kRadioSize            = 20;   // ring diameter
+constexpr int kCheckboxTarget       = 24;   // FM / Checkbox target
+constexpr int kCheckboxBox          = 18;   // box inside the target
+constexpr int kBadgeWidth           = 90;   // plugin status badge (minimum)
+constexpr int kShortcutNameWidth    = 180;  // "Keyboard shortcuts" name column
+constexpr int kResetDialogWidth     = 640;  // FM / Settings · Reset confirmation
+
 } // namespace WorkspaceLayout
