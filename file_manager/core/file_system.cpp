@@ -1,4 +1,7 @@
 #include "file_system.hpp"
+#include <cerrno>
+#include <cstdio>   // renameat2 (glibc >= 2.28), renamex_np (macOS)
+#include <fcntl.h>  // AT_FDCWD
 #include <fstream>
 #include <system_error>
 #include "error_handler.hpp"
@@ -83,6 +86,36 @@ bool FileSystem::copy(const fs::path& source, const fs::path& destination, bool 
     return true;
 }
 
+// rename(2) silently replaces an existing file, so refuse when the name is taken.
+// Atomic where the OS offers it; otherwise check, then rename.
+static void renameNoReplace(const fs::path& source, const fs::path& destination, std::error_code& ec) {
+    // A case-only rename on a case-insensitive disk: the "existing" destination is the source itself.
+    std::error_code ignored;
+    if (!fs::equivalent(source, destination, ignored)) {
+#if defined(__linux__) && defined(RENAME_NOREPLACE)
+        if (::renameat2(AT_FDCWD, source.c_str(), AT_FDCWD, destination.c_str(), RENAME_NOREPLACE) == 0)
+            return;
+        if (errno != EINVAL && errno != ENOSYS) {  // EINVAL: this filesystem lacks the flag
+            ec.assign(errno, std::generic_category());
+            return;
+        }
+#elif defined(__APPLE__)
+        if (::renamex_np(source.c_str(), destination.c_str(), RENAME_EXCL) == 0)
+            return;
+        if (errno != ENOTSUP && errno != EINVAL) {
+            ec.assign(errno, std::generic_category());
+            return;
+        }
+#endif
+        // shortcut: check-then-rename can race with another writer; only reached where the atomic call is missing.
+        if (fs::exists(fs::symlink_status(destination, ignored))) {
+            ec = std::make_error_code(std::errc::file_exists);
+            return;
+        }
+    }
+    fs::rename(source, destination, ec);
+}
+
 bool FileSystem::move(const fs::path& source, const fs::path& destination, bool overwrite) {
     std::error_code ec;
     //if destination already exists and overwrite is true, remove the destination first
@@ -98,7 +131,11 @@ bool FileSystem::move(const fs::path& source, const fs::path& destination, bool 
     //this is what moving basically is. We rename the path
     //If we want to move from one device to another we have to manually
     //copy the file and then remove from the origin
-    fs::rename(source,destination,ec);
+    if (overwrite) {
+        fs::rename(source,destination,ec);
+    } else {
+        renameNoReplace(source,destination,ec);
+    }
     if (ec) {
         FM_ERROR("Error moving: ", ec.message());
         return false;

@@ -38,7 +38,8 @@ public:
     static bool copy(const fs::path& source, const fs::path& destination, bool overwrite = false);
 
     // Moves or renames a file or directory
-    // `overwrite = true` allows replacing the destination if it exists
+    // `overwrite = true` allows replacing the destination if it exists;
+    // otherwise an existing destination makes it fail and nothing changes
     static bool move(const fs::path& source, const fs::path& destination, bool overwrite = false);
 
     // Returns the size of a file in bytes, if it exists and is a file

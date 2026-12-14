@@ -184,8 +184,12 @@ void FileActions::onRename()
         return;  // cancelled or unchanged — no-op
 
     if (!FileOperations::rename(toPath(path), toPath(newName.trimmed()).string())) {
+        // A case-only rename "exists" on a case-insensitive disk, so it is not a name clash.
+        const bool taken = QFileInfo::exists(QFileInfo(path).dir().filePath(newName.trimmed()))
+                           && newName.trimmed().compare(oldName, Qt::CaseInsensitive) != 0;
         QMessageBox::critical(view_.dialogParent(), tr("Rename Failed"),
-                              tr("Could not rename '%1' to '%2'.").arg(path, newName.trimmed()));
+                              taken ? tr("A file named '%1' already exists.").arg(newName.trimmed())
+                                    : tr("Could not rename '%1' to '%2'.").arg(path, newName.trimmed()));
     } else {
         view_.refresh();
     }

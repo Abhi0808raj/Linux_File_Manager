@@ -120,16 +120,12 @@ TEST_F(FileSystemTest, MoveOverwritesExistingWhenFlagSet) {
     EXPECT_EQ(*content, "moved");
 }
 
-TEST_F(FileSystemTest, MoveDefaultBehaviorReplacesExistingDestOnLinux) {
-    // On Linux, fs::rename atomically replaces dst even without overwrite=true.
-    // This test documents that POSIX behavior.
-    makeFile(tmp("msrc3.txt"), "replace");
-    makeFile(tmp("mdst3.txt"), "will be replaced");
-    EXPECT_TRUE(FileSystem::move(tmp("msrc3.txt"), tmp("mdst3.txt")));
-    EXPECT_FALSE(fs::exists(tmp("msrc3.txt")));
-    auto content = FileSystem::readFile(tmp("mdst3.txt"));
-    ASSERT_TRUE(content.has_value());
-    EXPECT_EQ(*content, "replace");
+TEST_F(FileSystemTest, MoveWithoutOverwriteRefusesAnExistingDestination) {
+    makeFile(tmp("msrc3.txt"), "source");
+    makeFile(tmp("mdst3.txt"), "keep me");
+    EXPECT_FALSE(FileSystem::move(tmp("msrc3.txt"), tmp("mdst3.txt")));
+    EXPECT_EQ(FileSystem::readFile(tmp("msrc3.txt")).value_or(""), "source");
+    EXPECT_EQ(FileSystem::readFile(tmp("mdst3.txt")).value_or(""), "keep me");
 }
 
 // --- remove ---
