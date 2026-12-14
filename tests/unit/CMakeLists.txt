@@ -58,6 +58,11 @@ target_link_libraries(test_clipboard_manager
 )
 gtest_discover_tests(test_clipboard_manager)
 
+# ContextMenuController: right-click decisions without the gui or its menus
+add_executable(test_context_menu_controller test_context_menu_controller.cpp)
+target_link_libraries(test_context_menu_controller PRIVATE fm_controllers GTest::gtest_main Qt6::Test)
+gtest_discover_tests(test_context_menu_controller)
+
 # ContextMenuActionState unit + property-based tests (RapidCheck + GoogleTest)
 add_executable(test_context_menu_action_state test_context_menu_action_state.cpp)
 target_link_libraries(test_context_menu_action_state
