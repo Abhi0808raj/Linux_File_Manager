@@ -61,6 +61,11 @@ target_link_libraries(test_clipboard_manager
 )
 gtest_discover_tests(test_clipboard_manager)
 
+# QString <-> std::filesystem::path: one encoding for core and Qt
+add_executable(test_path_conversion test_path_conversion.cpp)
+target_link_libraries(test_path_conversion PRIVATE fm_controllers GTest::gtest_main)
+gtest_discover_tests(test_path_conversion)
+
 # ContextMenuController: right-click decisions without the gui or its menus
 add_executable(test_context_menu_controller test_context_menu_controller.cpp)
 target_link_libraries(test_context_menu_controller PRIVATE fm_controllers GTest::gtest_main Qt6::Test)

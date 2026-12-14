@@ -1,5 +1,6 @@
 // file_manager/gui/properties_dialog.cpp
 #include "gui/properties_dialog.hpp"
+#include "controllers/path_conversion.hpp"
 #include "core/file_system.hpp"
 
 #include <QDateTime>
@@ -43,7 +44,7 @@ QString formatSize(std::optional<uintmax_t> bytes)
 QString formatPermissions(const QString& absolutePath)
 {
     std::error_code ec;
-    auto status = std::filesystem::status(absolutePath.toStdString(), ec);
+    auto status = std::filesystem::status(toPath(absolutePath), ec);
     if (ec)
         return QString();
 
@@ -83,8 +84,8 @@ PropertiesDialog::PropertiesDialog(const QString& absolutePath, QWidget* parent)
     : QDialog(parent)
 {
     // Determine type
-    bool isFile = FileSystem::isFile(absolutePath.toStdString());
-    bool isDir  = FileSystem::isDirectory(absolutePath.toStdString());
+    bool isFile = FileSystem::isFile(toPath(absolutePath));
+    bool isDir  = FileSystem::isDirectory(toPath(absolutePath));
 
     if (!isFile && !isDir) {
         // Path doesn't exist or is neither file nor directory
@@ -101,7 +102,7 @@ PropertiesDialog::PropertiesDialog(const QString& absolutePath, QWidget* parent)
 
     // Size: use FileSystem::fileSize for files, nullopt for directories
     if (isFile) {
-        auto sizeOpt = FileSystem::fileSize(absolutePath.toStdString());
+        auto sizeOpt = FileSystem::fileSize(toPath(absolutePath));
         if (!sizeOpt.has_value()) {
             valid_ = false;
             return;
@@ -112,7 +113,7 @@ PropertiesDialog::PropertiesDialog(const QString& absolutePath, QWidget* parent)
     }
 
     // Modified date
-    auto timeOpt = FileSystem::lastWriteTime(absolutePath.toStdString());
+    auto timeOpt = FileSystem::lastWriteTime(toPath(absolutePath));
     if (!timeOpt.has_value()) {
         valid_ = false;
         return;
