@@ -258,7 +258,8 @@ std::error_code copyFile(const fs::path& source, const fs::path& destination,
     if (!control.checkpoint())
         return Error::Cancelled;
 
-    Fd in(::open(source.c_str(), O_RDONLY | O_CLOEXEC));
+    // O_NONBLOCK: opening a FIFO would otherwise wait for a writer forever; no effect on regular files.
+    Fd in(::open(source.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK));
     if (!in.valid())
         return lastError();
     struct stat info {};
