@@ -499,11 +499,19 @@ private:
                 return;
             }
             // Another volume: copy, then remove the source if all of it arrived.
+            copied_.clear();
             copyEntry(item.source, target, relative);
             if (result_.failures.size() == failuresBefore && !control_.isCancelled()) {
-                fs::remove_all(item.source, ec);
-                if (ec) {
-                    fail(item.source, relative, ec);
+                // Remove only what was copied, children before folders: a file added
+                // during the move keeps its folder, instead of being lost.
+                std::error_code firstEc;
+                for (auto it = copied_.rbegin(); it != copied_.rend(); ++it) {
+                    fs::remove(*it, ec);
+                    if (ec && !firstEc)
+                        firstEc = ec;
+                }
+                if (firstEc) {
+                    fail(item.source, relative, firstEc);
                     return;
                 }
                 ++result_.itemsCompleted;
@@ -533,6 +541,8 @@ private:
             fs::copy_symlink(source, target, ec);
             if (ec)
                 fail(source, relative, ec);
+            else
+                copied_.push_back(source);
             return;
         }
 
@@ -541,6 +551,7 @@ private:
                 fail(source, relative, ec ? ec : std::make_error_code(std::errc::file_exists));
                 return;
             }
+            copied_.push_back(source);
             std::vector<fs::path> children;
             for (fs::directory_iterator it(source, ec), end; !ec && it != end; it.increment(ec))
                 children.push_back(it->path());
@@ -571,6 +582,8 @@ private:
             const std::uint64_t size = fs::file_size(source, sizeEc);
             if (!sizeEc)
                 progress_.bytesDone = std::max(progress_.bytesDone, before + size);
+        } else {
+            copied_.push_back(source);
         }
     }
 
@@ -583,6 +596,7 @@ private:
     std::vector<std::uint64_t> sizes_;
     std::size_t conflictsLeft_ = 0;
     std::optional<Resolution> policy_;
+    std::vector<fs::path> copied_;  // sources fully copied, in copy order
 };
 
 } // namespace
