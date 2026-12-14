@@ -54,8 +54,8 @@ void FileActions::newFile(const QString& templatePath)
     const QString suggested = templatePath.isEmpty()
         ? tr("New Text Document.txt")
         : QFileInfo(templatePath).fileName();
-    const QString unique = QString::fromStdString(
-        FileCreation::uniqueFileName(toPath(dir), suggested.toStdString()));
+    const QString unique = toQString(
+        FileCreation::uniqueFileName(toPath(dir), toPath(suggested).string()));
     bool ok = false;
     const QString name = QInputDialog::getText(
         view_.dialogParent(), tr("New File"), tr("File name:"),
@@ -64,7 +64,7 @@ void FileActions::newFile(const QString& templatePath)
         return;  // cancelled — no-op
 
     const std::error_code ec =
-        FileCreation::createFile(toPath(dir), name.toStdString(), toPath(templatePath));
+        FileCreation::createFile(toPath(dir), toPath(name).string(), toPath(templatePath));
     if (ec) {
         const QString error = ec == std::errc::invalid_argument
             ? tr("'%1' is not a valid file name.").arg(name)
@@ -183,7 +183,7 @@ void FileActions::onRename()
     if (!ok || newName.trimmed().isEmpty() || newName.trimmed() == oldName)
         return;  // cancelled or unchanged — no-op
 
-    if (!FileOperations::rename(toPath(path), newName.trimmed().toStdString())) {
+    if (!FileOperations::rename(toPath(path), toPath(newName.trimmed()).string())) {
         QMessageBox::critical(view_.dialogParent(), tr("Rename Failed"),
                               tr("Could not rename '%1' to '%2'.").arg(path, newName.trimmed()));
     } else {

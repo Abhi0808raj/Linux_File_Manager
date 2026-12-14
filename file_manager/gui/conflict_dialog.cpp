@@ -1,13 +1,13 @@
 #include "gui/conflict_dialog.hpp"
 
 #include <QCheckBox>
-#include <QFile>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
 #include <QVBoxLayout>
 
+#include "controllers/path_conversion.hpp"
 #include "gui/file_format.hpp"
 #include "gui/theme.hpp"
 #include "gui/workspace_layout.hpp"
@@ -129,10 +129,8 @@ ConflictDialog::ConflictDialog(const QString& incoming, const QString& existing,
     connect(replace_, &QPushButton::clicked, this, [this] { choose(transfer::Resolution::Replace); });
 
     // Consequences, never truncated.
-    const QString copyName = QFile::decodeName(QByteArray::fromStdString(
-        transfer::keepBothName(QFile::encodeName(out.absolutePath()).toStdString(),
-                               QFile::encodeName(name).toStdString())
-            .filename().string()));
+    const QString copyName =
+        toQString(transfer::keepBothName(toPath(out.absolutePath()), toPath(name)).filename());
     auto* note = new QLabel(
         folder ? tr("Keep both saves the incoming folder as %1. Replace moves the existing folder to Trash.")
                      .arg(copyName)

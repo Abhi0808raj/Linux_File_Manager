@@ -1,4 +1,5 @@
 #include "controllers/file_operation_queue.hpp"
+#include "controllers/path_conversion.hpp"
 
 #include <QFile>
 #include <QMetaMethod>
@@ -6,20 +7,6 @@
 
 #include <chrono>
 #include <cmath>
-
-namespace {
-
-std::filesystem::path toPath(const QString& path)
-{
-    return std::filesystem::path(QFile::encodeName(path).toStdString());
-}
-
-QString fromPath(const std::filesystem::path& path)
-{
-    return QFile::decodeName(QByteArray::fromStdString(path.string()));
-}
-
-} // namespace
 
 // --- FileOperation ----------------------------------------------------------
 
@@ -40,7 +27,7 @@ QStringList FileOperation::sources() const
 {
     QStringList list;
     for (const transfer::Item& item : items_)
-        list << fromPath(item.source);
+        list << toQString(item.source);
     return list;
 }
 
@@ -164,7 +151,7 @@ void FileOperation::start(const TrashFunction& trash, bool askConflicts)
         };
         if (askConflicts) {
             hooks.conflict = [self, control](const transfer::ConflictInfo& info) {
-                const Conflict conflict{fromPath(info.source), fromPath(info.destination),
+                const Conflict conflict{toQString(info.source), toQString(info.destination),
                                         int(info.remaining)};
                 QMetaObject::invokeMethod(self, [self, conflict] {
                     emit self->conflictRequested(conflict);
@@ -175,7 +162,7 @@ void FileOperation::start(const TrashFunction& trash, bool askConflicts)
         }
         if (trash) {
             hooks.trash = [trash](const std::filesystem::path& path, std::error_code& ec) {
-                const bool ok = trash(fromPath(path));
+                const bool ok = trash(toQString(path));
                 if (!ok)
                     ec = transfer::Error::TrashFailed;
                 return ok;
@@ -236,7 +223,7 @@ void FileOperation::applyResult(const transfer::Result& result)
     failures_.clear();
     failedItems_.clear();
     for (const transfer::Failure& f : result.failures) {
-        failures_.append({fromPath(f.source), fromPath(f.relative), reasonText(f.error)});
+        failures_.append({toQString(f.source), toQString(f.relative), reasonText(f.error)});
         failedItems_.push_back({f.source, f.relative});
     }
 
