@@ -11,6 +11,7 @@
 #include <iterator>
 #include <random>
 #include <string>
+#include <vector>
 
 #include "core/file_operations.hpp"
 
@@ -83,9 +84,39 @@ TEST_F(FileOperationsTest, RenameRenamesInPlace) {
     EXPECT_EQ(readFile(src / "new.txt"), "content");
 }
 
-// FileSystem::move is rename(2), which replaces an existing *file* silently
-// (unchanged behavior). It does fail when the name belongs to a non-empty
-// folder, which is what this checks.
+TEST_F(FileOperationsTest, RenameToATakenFileNameFailsAndKeepsBothFiles) {
+    makeFile(src / "a.txt", "a");
+    makeFile(src / "b.txt", "b");
+
+    EXPECT_FALSE(FileOperations::rename(src / "a.txt", "b.txt"));
+
+    EXPECT_EQ(readFile(src / "a.txt"), "a");
+    EXPECT_EQ(readFile(src / "b.txt"), "b");
+}
+
+TEST_F(FileOperationsTest, RenameToAnEmptyFolderNameFails) {
+    makeFile(src / "a.txt", "a");
+    fs::create_directories(src / "b");
+
+    EXPECT_FALSE(FileOperations::rename(src / "a.txt", "b"));
+
+    EXPECT_EQ(readFile(src / "a.txt"), "a");
+    EXPECT_TRUE(fs::is_directory(src / "b"));
+}
+
+// On a case-insensitive disk (default macOS) "A.txt" already "exists": it is a.txt itself.
+TEST_F(FileOperationsTest, RenameThatOnlyChangesCaseWorks) {
+    makeFile(src / "a.txt", "content");
+
+    EXPECT_TRUE(FileOperations::rename(src / "a.txt", "A.txt"));
+
+    std::vector<std::string> names;
+    for (const auto& e : fs::directory_iterator(src))
+        names.push_back(e.path().filename().string());
+    EXPECT_EQ(names, std::vector<std::string>{"A.txt"});
+    EXPECT_EQ(readFile(src / "A.txt"), "content");
+}
+
 TEST_F(FileOperationsTest, RenameToANonEmptyFolderNameFails) {
     fs::create_directories(src / "a");
     makeFile(src / "a" / "keep.txt", "a");
