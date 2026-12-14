@@ -21,6 +21,7 @@ class FileActions;
 class QMenu;
 class QAction;
 class QAbstractItemView;
+class FileOperationQueue;
 
 enum class ViewMode { Table, List };
 
@@ -71,6 +72,10 @@ public:
     // empty, otherwise a copy of the template. Asks for the name first.
     // Naming and creation live in core (FileCreation).
     void newFile(const QString& templatePath = QString());
+
+    // Copies and moves started by Paste run here, off the UI thread. The
+    // window shows their progress, conflicts and results. Owned by FileActions.
+    FileOperationQueue* operationQueue() const;
 
 public slots:
     void goBack();

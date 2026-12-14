@@ -93,7 +93,7 @@ Still to do: check the latest Actions run at https://github.com/Abhi0808raj/Linu
 | ~~M5~~ | `file_manager/gui/main_window.cpp` | ~~The sidebar click handler was connected twice, so each click pushed two identical history entries.~~ | ✅ **Fixed 2026-12-10.** Slot renamed to `onSidebarItemClicked`; test `SidebarClickAddsOneHistoryEntry` (failed before the fix, passes after). |
 | ~~M6~~ | `file_manager/gui/main_window.cpp` (File menu) | ~~New Folder, Copy, Paste and Delete in the menu bar did nothing.~~ | ✅ **Fixed 2026-12-10.** Connected to the `FileView` handlers (now public slots); the menu items are enabled from `FileView::currentActionState()` each time the menu opens. Tests `FileMenuStatesWithNoSelection` and `FileMenuCopyThenPasteCopiesFile`. Keyboard shortcuts are still to do (Phase 2.4); they will need the enabled state to update on selection change, not only when the menu opens. |
 | **M7** | `file_manager/core/file_system.cpp:86-106` | `move()` uses `fs::rename`, which fails across devices or mounts. | On `std::errc::cross_device_link`, copy and then remove. |
-| **M8** | `FileView::onPaste` | Pasting where the name already exists fails, including paste into the same folder. | Add a conflict dialog (keep both / replace / skip) following the Figma *Dialog → Conflict* variant. Never replace when the dialog is dismissed (PRD). |
+| ~~M8~~ | `FileView::onPaste` | ~~Pasting where the name already exists fails, including paste into the same folder.~~ | ✅ **Fixed 2026-12-15.** Paste runs in the background (`FileOperationQueue`, `transfer::run`). A name conflict opens the Figma *Dialog → Conflict* (Cancel transfer / Skip / Keep both / Replace, apply to the rest); dismissing it cancels and never replaces; Replace moves the existing item to Trash. Pasting into the same folder saves "name (copy)". |
 | **M9** | `FileView::onOpenWith` | Uses `xdg-open`, which is Linux-only and opens the default app instead of offering a choice. | Per-platform implementation; keep the typed-command prompt only as a fallback. |
 
 Minor items m1–m15 are listed in [CodeBaseAnalysis.md §6](CodeBaseAnalysis.md#6-known-bugs--code-quality-issues). Quick wins:
@@ -111,7 +111,7 @@ Minor items m1–m15 are listed in [CodeBaseAnalysis.md §6](CodeBaseAnalysis.md
 3. **Phase 2.4, keyboard shortcuts:** F2, Del, Ctrl+C/X/V, F5, Alt+←/→/↑, Ctrl+H. Use `QKeySequence::StandardKey` where available.
 4. **Phase 2.5, address bar:** a `QLineEdit` (Figma *Field*) synced with `FileView::pathChanged`; Enter navigates.
 5. **Phase 2.11, theme adapter:** generate QPalette + QSS from `docs/design/tokens.json` with Light/Dark and Comfortable/Compact. This is where the Figma work enters the app.
-6. **M7, M8 and trash** (`QFile::moveToTrash`). Then move file operations off the GUI thread, with progress and cancel (PRD FM-05; Figma *Progress* and *Operations and recovery* screen).
+6. **M7 and trash for Delete** (`QFile::moveToTrash`). Copy and move already run off the GUI thread with progress, pause, cancel, per-file errors and retry (PRD FM-05; Figma *Progress*, *Toast* and the *File operations* screen 24:2235). Delete still runs on the GUI thread.
 7. Then: sidebar rework (2.7), search (2.8), tabs and split view (2.12), and Phase 3 plugin wiring.
 
 ---

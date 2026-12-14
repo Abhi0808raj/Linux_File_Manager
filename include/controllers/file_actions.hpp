@@ -5,6 +5,7 @@
 
 #include "controllers/clipboard_manager.hpp"
 
+class FileOperationQueue;
 class FileViewContext;
 class FileViewTestAccess;
 
@@ -22,6 +23,9 @@ public:
     explicit FileActions(FileViewContext& view, QObject* parent = nullptr);
 
     const ClipboardManager& clipboard() const { return clipboard_; }
+
+    // Copies and moves started by Paste run here, off the UI thread.
+    FileOperationQueue* queue() const { return queue_; }
 
     // Opens a folder in the view, or a file with its default application
     // (symlinks followed). Shows an error box when that fails.
@@ -47,4 +51,5 @@ public slots:
 private:
     FileViewContext& view_;
     ClipboardManager clipboard_;
+    FileOperationQueue* queue_ = nullptr;  // owned; paste jobs
 };

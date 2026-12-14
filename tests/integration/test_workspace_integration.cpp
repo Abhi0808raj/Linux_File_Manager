@@ -10,6 +10,8 @@
 #include <QAction>
 #include <QApplication>
 #include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -17,16 +19,20 @@
 #include <QSettings>
 #include <QStackedWidget>
 #include <QTemporaryDir>
+#include <QTest>
 #include <QToolButton>
 
 #include "gui/coming_soon_page.hpp"
+#include "gui/conflict_dialog.hpp"
 #include "gui/dropdown_button.hpp"
+#include "controllers/file_operation_queue.hpp"
 #include "gui/file_view.hpp"
 #include "gui/folder_tab_bar.hpp"
 #include "gui/main_window.hpp"
 #include "gui/navigation_sidebar.hpp"
 #include "gui/operation_status.hpp"
 #include "gui/search_field.hpp"
+#include "gui/toast.hpp"
 #include "gui/view_toggle.hpp"
 #include "gui/workspace_layout.hpp"
 
@@ -70,6 +76,21 @@ protected:
     static QString soonFeature(MainWindow& window) {
         auto* page = window.findChild<ComingSoonPage*>(QStringLiteral("comingSoonPage"));
         return page && currentContent(window) == page ? page->feature() : QString();
+    }
+
+    template <typename Pred>
+    static bool waitFor(Pred done, int timeoutMs = 10000) {
+        QElapsedTimer timer;
+        timer.start();
+        while (!done() && timer.elapsed() < timeoutMs)
+            QTest::qWait(10);
+        return done();
+    }
+
+    static void write(const QString& path, const QByteArray& content) {
+        QFile f(path);
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write(content);
     }
 
     static QTemporaryDir* settingsDir_;
@@ -220,9 +241,12 @@ TEST_F(WorkspaceIntegrationTest, UnbuiltFeaturesShowTheComingSoonScreen) {
     EXPECT_EQ(soonFeature(window), "Settings screen");
     page->backButton()->click();
 
+    // The operation status opens the File operations screen, not "soon".
     emit status->clicked();
-    EXPECT_EQ(soonFeature(window), "Operations panel");
-    page->backButton()->click();
+    auto* operations = window.findChild<QWidget*>(QStringLiteral("fileOperationsPage"));
+    ASSERT_NE(operations, nullptr);
+    EXPECT_EQ(currentContent(window), operations);
+    toggle->button(ViewToggle::View::List)->click();
 
     emit fileView->comingSoonRequested(QStringLiteral("Preview pane"));
     EXPECT_EQ(soonFeature(window), "Preview pane");
@@ -271,4 +295,84 @@ TEST_F(WorkspaceIntegrationTest, HiddenFilesDefaultOnAndRemembered) {
     auto* fileView = reopened.findChild<FileView*>(QStringLiteral("fileView"));
     ASSERT_NE(fileView, nullptr);
     EXPECT_FALSE(fileView->showHiddenFiles());
+}
+
+// --- Background copy and move (Figma 24:1087 status line, 24:2235 screen) ---
+
+TEST_F(WorkspaceIntegrationTest, PasteShowsProgressThenAToast) {
+    QTemporaryDir dir;
+    write(dir.filePath("a.txt"), "a");
+    QDir(dir.path()).mkdir("dst");
+    MainWindow window;
+    window.resize(1280, 800);
+    window.show();
+    auto* status = window.findChild<OperationStatus*>();
+    auto* toast = window.findChild<Toast*>();
+    auto* fileView = window.findChild<FileView*>(QStringLiteral("fileView"));
+    ASSERT_TRUE(status && toast && fileView);
+
+    FileOperation* op = fileView->operationQueue()->enqueue(
+        FileOperation::Kind::Copy, {dir.filePath("a.txt")}, dir.filePath("dst"));
+
+    EXPECT_FALSE(status->isHidden()) << "the status line shows the running job";
+    EXPECT_EQ(status->text(), "Preparing to copy 1 item");
+    ASSERT_TRUE(waitFor([op] { return op->isFinished(); }));
+    EXPECT_TRUE(status->isHidden());
+    EXPECT_TRUE(toast->isVisible());
+    EXPECT_EQ(toast->message(), "1 item copied");
+    EXPECT_TRUE(QFile::exists(dir.filePath("dst/a.txt")));
+}
+
+TEST_F(WorkspaceIntegrationTest, NameConflictOpensTheConflictDialog) {
+    QTemporaryDir dir;
+    QDir(dir.path()).mkdir("dst");
+    write(dir.filePath("a.txt"), "new");
+    write(dir.filePath("dst/a.txt"), "old");
+    MainWindow window;
+    window.show();
+    auto* fileView = window.findChild<FileView*>(QStringLiteral("fileView"));
+    ASSERT_NE(fileView, nullptr);
+
+    FileOperation* op = fileView->operationQueue()->enqueue(
+        FileOperation::Kind::Copy, {dir.filePath("a.txt")}, dir.filePath("dst"));
+    ConflictDialog* dialog = nullptr;
+    ASSERT_TRUE(waitFor([&] { return (dialog = window.findChild<ConflictDialog*>()) != nullptr; }));
+    EXPECT_FALSE(op->isFinished()) << "the job waits for the answer";
+
+    dialog->keepBothButton()->click();
+    ASSERT_TRUE(waitFor([op] { return op->isFinished(); }));
+    EXPECT_EQ(op->state(), FileOperation::State::Completed);
+    QFile copy(dir.filePath("dst/a (copy).txt"));
+    ASSERT_TRUE(copy.open(QIODevice::ReadOnly));
+    EXPECT_EQ(copy.readAll(), "new");
+}
+
+TEST_F(WorkspaceIntegrationTest, FailedJobShowsReviewAndDetailsOpensTheScreen) {
+    QTemporaryDir dir;
+    QDir(dir.path()).mkdir("dst");
+    write(dir.filePath("a.txt"), "a");
+    QFile::setPermissions(dir.filePath("dst"), QFile::ReadOwner | QFile::ExeOwner);
+    if (QFileInfo(dir.filePath("dst")).isWritable())
+        GTEST_SKIP() << "running with permissions that ignore read-only folders";
+    MainWindow window;
+    window.show();
+    auto* status = window.findChild<OperationStatus*>();
+    auto* toast = window.findChild<Toast*>();
+    auto* fileView = window.findChild<FileView*>(QStringLiteral("fileView"));
+    auto* operations = window.findChild<QWidget*>(QStringLiteral("fileOperationsPage"));
+    ASSERT_TRUE(status && toast && fileView && operations);
+
+    FileOperation* op = fileView->operationQueue()->enqueue(
+        FileOperation::Kind::Copy, {dir.filePath("a.txt")}, dir.filePath("dst"));
+    ASSERT_TRUE(waitFor([op] { return op->isFinished(); }));
+
+    EXPECT_TRUE(status->isError());
+    EXPECT_EQ(status->text(), "1 file could not be copied · Review");
+    EXPECT_EQ(toast->kind(), Toast::Kind::Error);
+    toast->actionButton()->click();  // "Details"
+    EXPECT_EQ(currentContent(window), operations);
+
+    fileView->operationQueue()->dismiss(op);
+    EXPECT_TRUE(status->isHidden()) << "dismissing the failure clears the status line";
+    QFile::setPermissions(dir.filePath("dst"), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
 }

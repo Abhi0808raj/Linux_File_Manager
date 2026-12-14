@@ -8,6 +8,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Qt6 setup
 find_package(Qt6 REQUIRED COMPONENTS Widgets Test)
+find_package(Threads REQUIRED)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)  # This is important for .qrc files
 set(CMAKE_AUTOUIC ON)
@@ -61,6 +62,9 @@ target_sources(fm_core
         ${CORE_SOURCES}
         ${UTILITY_SOURCES}
 )
+
+# transfer::Control uses std::mutex and std::condition_variable.
+target_link_libraries(fm_core PUBLIC Threads::Threads)
 
 target_include_directories(fm_core PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include

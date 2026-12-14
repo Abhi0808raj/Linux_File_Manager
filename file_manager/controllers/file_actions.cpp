@@ -4,6 +4,7 @@
 #include "core/file_system.hpp"
 
 #include "controllers/file_actions.hpp"
+#include "controllers/file_operation_queue.hpp"
 #include "controllers/file_view_context.hpp"
 #include "controllers/path_conversion.hpp"
 
@@ -18,7 +19,19 @@
 FileActions::FileActions(FileViewContext& view, QObject* parent)
     : QObject(parent)
     , view_(view)
+    , queue_(new FileOperationQueue(this))
 {
+    // Reload the folder when a finished job changed it.
+    connect(queue_, &FileOperationQueue::operationFinished, this, [this](FileOperation* op) {
+        const QString here = QDir::cleanPath(view_.currentPath());
+        bool touched = QDir::cleanPath(op->destination()) == here;
+        if (op->kind() == FileOperation::Kind::Move) {
+            for (const QString& source : op->sources())
+                touched = touched || QDir::cleanPath(QFileInfo(source).absolutePath()) == here;
+        }
+        if (touched)
+            view_.refresh();
+    });
 }
 
 void FileActions::onFolderProperties()
@@ -134,32 +147,22 @@ void FileActions::onCut()
 
 void FileActions::onPaste()
 {
-    std::vector<fs::path> sources;
-    for (const QString& src : clipboard_.paths())
-        sources.push_back(toPath(src));
-    const ClipboardOperation op = clipboard_.operation();
-    const auto mode = op == ClipboardOperation::Copy
-        ? FileOperations::TransferMode::Copy
-        : FileOperations::TransferMode::Move;
+    const QList<QString> sources = clipboard_.paths();
+    const QString destination = view_.currentPath();
+    if (sources.isEmpty() || destination.isEmpty())
+        return;
+    const bool cut = clipboard_.operation() == ClipboardOperation::Cut;
 
-    QStringList failures;
-    for (const auto& failure : FileOperations::paste(sources, mode, toPath(view_.currentPath()))) {
-        failures << QStringLiteral("%1 → %2")
-                        .arg(toQString(failure.source), toQString(failure.destination));
-    }
+    // Returns at once: the copy or move runs on a worker thread, and the
+    // window reports progress, asks about name conflicts and shows failures.
+    queue_->enqueue(cut ? FileOperation::Kind::Move : FileOperation::Kind::Copy,
+                    sources, destination);
 
-    if (op == ClipboardOperation::Cut) {
+    // Cut items are on their way; they can't be pasted a second time.
+    if (cut) {
         clipboard_.clear();
         view_.clearCutPaths();
     }
-
-    if (!failures.isEmpty()) {
-        QMessageBox::critical(view_.dialogParent(), tr("Paste Failed"),
-                              tr("The following items could not be pasted:\n%1")
-                                  .arg(failures.join(QLatin1Char('\n'))));
-    }
-
-    view_.refresh();
 }
 
 void FileActions::onRename()

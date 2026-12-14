@@ -12,9 +12,8 @@ class QProgressBar;
  *   Running  96 px progress track + "Copying 3 files · 42%"
  *   Error    error icon + "2 files could not be copied · Review"
  * Clicking it emits clicked(); the owner opens the File operations view.
- *
- * Nothing drives it yet: paste still copies on the UI thread. A background
- * transfer queue should call showProgress() / showError() / clear().
+ * MainWindow drives it from FileOperationQueue (paste runs in the
+ * background).
  */
 class OperationStatus : public QWidget {
     Q_OBJECT

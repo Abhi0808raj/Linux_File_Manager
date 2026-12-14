@@ -122,3 +122,14 @@ gtest_discover_tests(test_workspace_widgets)
 add_executable(test_file_view_menus test_file_view_menus.cpp)
 target_link_libraries(test_file_view_menus PRIVATE file_manager_gui GTest::gtest_main Qt6::Test)
 gtest_discover_tests(test_file_view_menus)
+
+# transfer::run: chunked copy, progress, pause/cancel, conflicts (Qt-free)
+add_executable(test_file_transfer test_file_transfer.cpp)
+target_link_libraries(test_file_transfer PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_file_transfer)
+
+# Background file operations: queue, wording, FM / Progress, Toast, Conflict
+# dialog and the File operations screen
+add_executable(test_file_operation_queue test_file_operation_queue.cpp)
+target_link_libraries(test_file_operation_queue PRIVATE file_manager_gui GTest::gtest_main Qt6::Test)
+gtest_discover_tests(test_file_operation_queue PROPERTIES TIMEOUT 120)

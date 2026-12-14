@@ -331,6 +331,11 @@ void FileView::newFile(const QString& templatePath)
     actions_->newFile(templatePath);
 }
 
+FileOperationQueue* FileView::operationQueue() const
+{
+    return actions_->queue();
+}
+
 void FileView::onCopy()      { actions_->onCopy(); }
 void FileView::onPaste()     { actions_->onPaste(); }
 void FileView::onDelete()    { actions_->onDelete(); }
