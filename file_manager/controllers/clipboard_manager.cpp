@@ -1,4 +1,4 @@
-#include "gui/clipboard_manager.hpp"
+#include "controllers/clipboard_manager.hpp"
 
 void ClipboardManager::set(const QList<QString>& paths, ClipboardOperation op)
 {

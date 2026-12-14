@@ -47,7 +47,7 @@ gtest_discover_tests(test_file_view)
 add_executable(test_clipboard_manager test_clipboard_manager.cpp)
 target_link_libraries(test_clipboard_manager
     PRIVATE
-        file_manager_gui
+        fm_controllers
         GTest::gtest_main
         rapidcheck
         rapidcheck_gtest

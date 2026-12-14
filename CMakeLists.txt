@@ -31,6 +31,12 @@ file(GLOB_RECURSE CORE_SOURCES
 file(GLOB_RECURSE GUI_SOURCES
         "${CMAKE_CURRENT_SOURCE_DIR}/file_manager/gui/*.cpp"
 )
+file(GLOB_RECURSE CONTROLLER_HEADERS
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/controllers/*.hpp"
+)
+file(GLOB_RECURSE CONTROLLER_SOURCES
+        "${CMAKE_CURRENT_SOURCE_DIR}/file_manager/controllers/*.cpp"
+)
 file(GLOB_RECURSE UTILITY_SOURCES
         "${CMAKE_CURRENT_SOURCE_DIR}/file_manager/utilities/*.cpp"
 )
@@ -70,7 +76,31 @@ set_target_properties(fm_core PROPERTIES
         POSITION_INDEPENDENT_CODE ON
 )
 
-# Qt Widgets GUI on top of fm_core.
+# Controllers: file actions between the widgets and fm_core. May use Qt
+# (dialogs included) but never include/gui; NoGuiInControllers below checks
+# that, since include/ is on this include path.
+add_library(fm_controllers STATIC)
+
+target_sources(fm_controllers
+        PRIVATE
+        ${CONTROLLER_HEADERS}
+        ${CONTROLLER_SOURCES}
+)
+
+target_include_directories(fm_controllers PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/controllers
+)
+
+target_link_libraries(fm_controllers
+        PUBLIC fm_core Qt6::Widgets
+)
+
+set_target_properties(fm_controllers PROPERTIES
+        POSITION_INDEPENDENT_CODE ON
+)
+
+# Qt Widgets GUI on top of fm_controllers and fm_core.
 add_library(file_manager_gui STATIC)
 
 target_sources(file_manager_gui
@@ -85,7 +115,7 @@ target_include_directories(file_manager_gui PUBLIC
 )
 
 target_link_libraries(file_manager_gui
-        PUBLIC fm_core Qt6::Widgets
+        PUBLIC fm_controllers fm_core Qt6::Widgets
 )
 
 # Theme inputs, compiled into the GUI library so the app and the tests
@@ -184,6 +214,12 @@ add_test(NAME NoHardcodedColors
 add_test(NAME NoQtInCore
         COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
                 -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckNoQtInCore.cmake
+)
+
+# Layering guard: controllers/ never includes a gui/ header.
+add_test(NAME NoGuiInControllers
+        COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckNoGuiInControllers.cmake
 )
 
 #Only for testing

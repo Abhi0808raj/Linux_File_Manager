@@ -34,7 +34,7 @@
 #include <QTextStream>
 
 #include "core/file_system.hpp"
-#include "gui/clipboard_manager.hpp"
+#include "controllers/clipboard_manager.hpp"
 #include "gui/file_view.hpp"
 
 // ---------------------------------------------------------------------------
