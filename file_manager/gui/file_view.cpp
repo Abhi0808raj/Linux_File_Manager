@@ -3,7 +3,6 @@
 #include <QAction>
 #include <QDesktopServices>
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QHeaderView>
 #include <QInputDialog>
@@ -14,7 +13,8 @@
 #include <QProcess>
 #include <QUrl>
 
-#include "core/file_system.hpp"
+#include "core/file_creation.hpp"
+#include "core/file_operations.hpp"
 #include "gui/context_menu_action_state.hpp"
 #include "gui/file_context_menu.hpp"
 #include "gui/file_header_view.hpp"
@@ -22,6 +22,21 @@
 #include "gui/properties_dialog.hpp"
 #include "gui/theme.hpp"
 #include "gui/workspace_layout.hpp"
+
+namespace {
+
+// Core works on std::filesystem paths; Qt strings are UTF-8 on that side.
+fs::path toPath(const QString& path)
+{
+    return fs::path(path.toStdString());
+}
+
+QString toQString(const fs::path& path)
+{
+    return QString::fromStdString(path.string());
+}
+
+} // namespace
 
 FileView::FileView(QWidget* parent)
     : QWidget(parent)
@@ -381,84 +396,26 @@ void FileView::newFile(const QString& templatePath)
     const QString suggested = templatePath.isEmpty()
         ? tr("New Text Document.txt")
         : QFileInfo(templatePath).fileName();
+    const QString unique = QString::fromStdString(
+        FileCreation::uniqueFileName(toPath(dir), suggested.toStdString()));
     bool ok = false;
     const QString name = QInputDialog::getText(
         this, tr("New File"), tr("File name:"),
-        QLineEdit::Normal, uniqueFileName(dir, suggested), &ok).trimmed();
+        QLineEdit::Normal, unique, &ok).trimmed();
     if (!ok || name.isEmpty())
         return;  // cancelled — no-op
 
-    QString error;
-    if (!createFile(dir, name, templatePath, &error)) {
+    const std::error_code ec =
+        FileCreation::createFile(toPath(dir), name.toStdString(), toPath(templatePath));
+    if (ec) {
+        const QString error = ec == std::errc::invalid_argument
+            ? tr("'%1' is not a valid file name.").arg(name)
+            : QString::fromStdString(ec.message());
         QMessageBox::critical(this, tr("New File Failed"),
                               tr("Could not create '%1'.\n%2").arg(name, error));
         return;
     }
     refresh();
-}
-
-QString FileView::uniqueFileName(const QString& dir, const QString& name)
-{
-    const QDir folder(dir);
-    auto taken = [&folder](const QString& candidate) {
-        const QFileInfo info(folder.filePath(candidate));
-        return info.exists() || info.isSymLink();  // a broken link still blocks the name
-    };
-    if (!taken(name))
-        return name;
-
-    // "notes.txt" -> "notes 2.txt"; a leading dot (".env") is not an extension.
-    const int dot = name.lastIndexOf(QLatin1Char('.'));
-    const QString base = dot > 0 ? name.left(dot) : name;
-    const QString extension = dot > 0 ? name.mid(dot) : QString();
-    for (int n = 2;; ++n) {
-        const QString candidate = base + QLatin1Char(' ') + QString::number(n) + extension;
-        if (!taken(candidate))
-            return candidate;
-    }
-}
-
-bool FileView::createFile(const QString& dir, const QString& name,
-                          const QString& templatePath, QString* error)
-{
-    auto fail = [error](const QString& message) {
-        if (error) *error = message;
-        return false;
-    };
-    if (name.isEmpty() || name == QLatin1String(".") || name == QLatin1String("..")
-        || name.contains(QLatin1Char('/')))
-        return fail(tr("'%1' is not a valid file name.").arg(name));
-
-    QFile source(templatePath);
-    if (!templatePath.isEmpty() && !source.open(QIODevice::ReadOnly))
-        return fail(source.errorString());
-
-    // NewOnly fails if anything already has the name: never overwrite.
-    QFile target(QDir(dir).filePath(name));
-    if (!target.open(QIODevice::WriteOnly | QIODevice::NewOnly))
-        return fail(target.errorString());
-
-    if (source.isOpen()) {
-        while (!source.atEnd()) {
-            const QByteArray chunk = source.read(64 * 1024);
-            if (chunk.isEmpty() && source.error() != QFileDevice::NoError) {
-                const QString message = source.errorString();
-                target.remove();
-                return fail(message);
-            }
-            if (target.write(chunk) != chunk.size()) {
-                const QString message = target.errorString();
-                target.remove();
-                return fail(message);
-            }
-        }
-    }
-    if (!target.flush()) {
-        const QString message = target.errorString();
-        target.remove();
-        return fail(message);
-    }
-    return true;
 }
 
 void FileView::onOpen()
@@ -528,23 +485,18 @@ void FileView::onCut()
 
 void FileView::onPaste()
 {
-    QStringList failures;
-    const QList<QString> sources = clipboard_.paths();
+    std::vector<fs::path> sources;
+    for (const QString& src : clipboard_.paths())
+        sources.push_back(toPath(src));
     const ClipboardOperation op = clipboard_.operation();
+    const auto mode = op == ClipboardOperation::Copy
+        ? FileOperations::TransferMode::Copy
+        : FileOperations::TransferMode::Move;
 
-    for (const QString& src : sources) {
-        const QString dest = QDir(currentPath()).filePath(QFileInfo(src).fileName());
-        bool success = false;
-
-        if (op == ClipboardOperation::Copy) {
-            success = FileSystem::copy(src.toStdString(), dest.toStdString());
-        } else {
-            success = FileSystem::move(src.toStdString(), dest.toStdString());
-        }
-
-        if (!success) {
-            failures << QStringLiteral("%1 \u2192 %2").arg(src, dest);
-        }
+    QStringList failures;
+    for (const auto& failure : FileOperations::paste(sources, mode, toPath(currentPath()))) {
+        failures << QStringLiteral("%1 \u2192 %2")
+                        .arg(toQString(failure.source), toQString(failure.destination));
     }
 
     if (op == ClipboardOperation::Cut) {
@@ -579,8 +531,7 @@ void FileView::onRename()
     if (!ok || newName.trimmed().isEmpty() || newName.trimmed() == oldName)
         return;  // cancelled or unchanged — no-op
 
-    const QString newPath = QDir(currentPath()).filePath(newName.trimmed());
-    if (!FileSystem::move(path.toStdString(), newPath.toStdString())) {
+    if (!FileOperations::rename(toPath(path), newName.trimmed().toStdString())) {
         QMessageBox::critical(this, tr("Rename Failed"),
                               tr("Could not rename '%1' to '%2'.").arg(path, newName.trimmed()));
     } else {
@@ -609,12 +560,13 @@ void FileView::onDelete()
     if (result != QMessageBox::Yes)
         return;
 
+    std::vector<fs::path> targets;
+    for (const QString& path : paths)
+        targets.push_back(toPath(path));
+
     QStringList failures;
-    for (const QString& path : paths) {
-        if (!FileSystem::remove(path.toStdString())) {
-            failures << path;
-        }
-    }
+    for (const fs::path& failed : FileOperations::removeAll(targets))
+        failures << toQString(failed);
 
     if (!failures.isEmpty()) {
         QMessageBox::critical(this, tr("Delete Failed"),
@@ -637,7 +589,7 @@ void FileView::onNewFolder()
         return;  // cancelled — no-op
 
     const QString targetPath = QDir(currentPath()).filePath(name.trimmed());
-    if (!FileSystem::createDirectory(targetPath.toStdString())) {
+    if (FileCreation::createFolder(toPath(targetPath))) {
         QMessageBox::critical(this, tr("New Folder Failed"),
                               tr("Could not create folder '%1'.").arg(targetPath));
     } else {

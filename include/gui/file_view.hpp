@@ -67,15 +67,8 @@ public:
 
     // Creates a file in the current folder: empty when templatePath is
     // empty, otherwise a copy of the template. Asks for the name first.
+    // Naming and creation live in core (FileCreation).
     void newFile(const QString& templatePath = QString());
-
-    // name, or "name 2", "name 3"... before the extension, whichever does
-    // not exist in dir yet. "notes.txt" -> "notes 2.txt".
-    static QString uniqueFileName(const QString& dir, const QString& name);
-    // Creates dir/name as an empty file or a copy of templatePath. Never
-    // overwrites. Returns false and fills *error on failure.
-    static bool createFile(const QString& dir, const QString& name,
-                           const QString& templatePath, QString* error = nullptr);
 
 public slots:
     void goBack();
