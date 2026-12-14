@@ -2,12 +2,12 @@
 
 #include <QAction>
 #include <QDir>
-#include <QFileInfo>
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QMenu>
 #include <QModelIndex>
 
+#include "controllers/context_menu_controller.hpp"
 #include "controllers/file_actions.hpp"
 #include "controllers/path_conversion.hpp"
 #include "core/context_menu_action_state.hpp"
@@ -118,10 +118,20 @@ FileView::FileView(QWidget* parent)
     connect(menus_, &FileContextMenu::comingSoonRequested, this, &FileView::comingSoonRequested);
     connect(menus_, &FileContextMenu::folderPropertiesRequested,
             actions_, &FileActions::onFolderProperties);
+
+    // --- Right-click: the controller decides, the menus draw ---
+    menuController_ = new ContextMenuController(*this, *actions_, this);
+    connect(menuController_, &ContextMenuController::actionStateChanged,
+            menus_, &FileContextMenu::applyActionState);
+    connect(menuController_, &ContextMenuController::folderPropertiesEnabledChanged,
+            menus_, &FileContextMenu::setFolderPropertiesEnabled);
+    connect(menuController_, &ContextMenuController::itemMenuRequested,
+            this, [this](const QPoint& global) { menus_->itemMenu()->exec(global); });
+    connect(menuController_, &ContextMenuController::backgroundMenuRequested,
+            this, [this](const QPoint& global) { menus_->backgroundMenu()->exec(global); });
     connect(menus_, &FileContextMenu::backgroundMenuAboutToShow, this, [this] {
-        updateActionStates();
-        syncSortMenu();
-        menus_->setFolderPropertiesEnabled(!currentPath().isEmpty());
+        menuController_->prepareBackgroundMenu();
+        syncSortMenu();  // sort state lives in the table header
     });
 
     // Show Hidden Files: added to this widget so its shortcut works while
@@ -135,9 +145,9 @@ FileView::FileView(QWidget* parent)
     listView_->setContextMenuPolicy(Qt::CustomContextMenu);
 
     connect(tableView_, &QWidget::customContextMenuRequested,
-            this, &FileView::onContextMenuRequested);
+            this, [this](const QPoint& pos) { menuController_->handleRequest(tableView_, pos); });
     connect(listView_, &QWidget::customContextMenuRequested,
-            this, &FileView::onContextMenuRequested);
+            this, [this](const QPoint& pos) { menuController_->handleRequest(listView_, pos); });
 }
 
 FileView::~FileView() = default;
@@ -290,22 +300,6 @@ void FileView::onDirectoryLoaded(const QString& path)
     emit statusChanged(dirCount, fileCount);
 }
 
-// ---------------------------------------------------------------------------
-// Context-menu slot and helpers
-// ---------------------------------------------------------------------------
-
-void FileView::onContextMenuRequested(const QPoint& pos)
-{
-    resolveSelectionForContextMenu(pos);
-    updateActionStates();
-    const QPoint global = activeView()->viewport()->mapToGlobal(pos);
-    // Empty space gets the folder menu; files and folders get their own.
-    if (activeView()->indexAt(pos).isValid())
-        menus_->itemMenu()->exec(global);
-    else
-        menus_->backgroundMenu()->exec(global);
-}
-
 // Checks the sort the table shows now; clicking a column header changes it too.
 void FileView::syncSortMenu()
 {
@@ -377,11 +371,6 @@ QStringList FileView::selectedPaths() const
     return paths;
 }
 
-bool FileView::currentPathIsWritable() const
-{
-    return QFileInfo(currentPath()).isWritable();
-}
-
 QAbstractItemView* FileView::activeView() const
 {
     return (stack_->currentIndex() == 0)
@@ -389,48 +378,9 @@ QAbstractItemView* FileView::activeView() const
         : static_cast<QAbstractItemView*>(listView_);
 }
 
-void FileView::resolveSelectionForContextMenu(const QPoint& pos)
-{
-    QAbstractItemView* view = activeView();
-    if (!view)
-        return;
-
-    const QModelIndex idx = view->indexAt(pos);
-    QItemSelectionModel* sel = view->selectionModel();
-    if (!sel)
-        return;
-
-    if (idx.isValid()) {
-        // If the clicked index is not already part of the selection, replace selection
-        if (!sel->isSelected(idx)) {
-            sel->select(idx, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
-        }
-        // Otherwise preserve existing multi-selection (no-op)
-    } else {
-        // Empty-area click — clear selection
-        sel->clearSelection();
-    }
-}
-
 ContextMenuActionState FileView::currentActionState() const
 {
-    const QStringList paths = selectedPaths();
-    const int selectionCount = paths.size();
-    const bool isWritable = currentPathIsWritable();
-    const bool clipboardEmpty = actions_->clipboard().isEmpty();
-
-    // Determine if the single selected item is a file
-    bool selectionIsFile = false;
-    if (selectionCount == 1) {
-        selectionIsFile = QFileInfo(paths.first()).isFile();
-    }
-
-    return ContextMenuActionState::compute(selectionCount, isWritable, clipboardEmpty, selectionIsFile);
-}
-
-void FileView::updateActionStates()
-{
-    menus_->applyActionState(currentActionState());
+    return menuController_->actionState();
 }
 
 void FileView::applyThemeMetrics()

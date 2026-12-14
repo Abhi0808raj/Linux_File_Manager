@@ -16,6 +16,7 @@
 #include "gui/cut_state_proxy_model.hpp"
 #include "gui/file_context_menu.hpp"
 
+class ContextMenuController;
 class FileActions;
 class QMenu;
 class QAction;
@@ -124,9 +125,6 @@ private slots:
     void onItemActivated(const QModelIndex& index);
     void onDirectoryLoaded(const QString& path);
 
-    // Context-menu action slots (Req 1.3, 1.5)
-    void onContextMenuRequested(const QPoint& pos);
-
 private:
     void syncSortMenu();
 
@@ -138,10 +136,7 @@ private:
     QWidget* dialogParent() override;
 
     // --- Context-menu helpers ---
-    bool        currentPathIsWritable() const;
     QAbstractItemView* activeView() const;
-    void resolveSelectionForContextMenu(const QPoint& pos);
-    void updateActionStates();
     // Row height and column widths from the theme; re-run when it changes.
     void applyThemeMetrics();
     void emitSelectionSummary();
@@ -150,4 +145,5 @@ private:
     FileActions*        actions_     = nullptr;   // owned; holds the clipboard
     CutStateProxyModel* proxy_       = nullptr;   // owned; wraps model_
     FileContextMenu*    menus_       = nullptr;   // owned; both right-click menus
+    ContextMenuController* menuController_ = nullptr;  // owned; decides what a right-click does
 };
