@@ -239,14 +239,15 @@ TEST_F(CutStateProxyModelTest, SetCutPathsWithEmptySetClearsState) {
 }
 
 // ---------------------------------------------------------------------------
-// Test: dataChanged signal includes Qt::ForegroundRole in roles vector
+// Test: dataChanged signal includes IsCutRole in roles vector
 //
-// The dataChanged emission should specify Qt::ForegroundRole so views
-// know which role changed (optimization hint for Qt's view framework).
+// The dataChanged emission should specify IsCutRole so views know which
+// role changed and repaint the dimmed icon. (Cut items used to dim their
+// text via Qt::ForegroundRole; the design now dims only the icon.)
 //
 // Validates: Requirements 5.5
 // ---------------------------------------------------------------------------
-TEST_F(CutStateProxyModelTest, DataChangedIncludesForegroundRole) {
+TEST_F(CutStateProxyModelTest, DataChangedIncludesIsCutRole) {
     QSignalSpy spy(proxy_, &QAbstractItemModel::dataChanged);
     ASSERT_TRUE(spy.isValid());
 
@@ -259,8 +260,8 @@ TEST_F(CutStateProxyModelTest, DataChangedIncludesForegroundRole) {
     ASSERT_GE(args.size(), 3);
     const QList<int> roles = args.at(2).value<QList<int>>();
 
-    EXPECT_TRUE(roles.contains(Qt::ForegroundRole))
-        << "dataChanged should specify Qt::ForegroundRole in the roles list";
+    EXPECT_TRUE(roles.contains(CutStateProxyModel::IsCutRole))
+        << "dataChanged should specify IsCutRole in the roles list";
 }
 
 // ---------------------------------------------------------------------------

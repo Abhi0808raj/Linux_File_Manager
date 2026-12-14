@@ -1,25 +1,69 @@
 #include "gui/main_window.hpp"
-#include "gui/file_view.hpp"
 #include "ui_mainwindow.h"
 
+#include <QActionGroup>
+#include <QDesktopServices>
 #include <QDir>
+#include <QFileInfo>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
 #include <QMenu>
-#include <QSplitter>
-#include <QStatusBar>
+#include <QMenuBar>
+#include <QSettings>
+#include <QStackedWidget>
+#include <QStandardPaths>
+#include <QStorageInfo>
 #include <QString>
-#include <QTreeWidgetItem>
+#include <QToolButton>
+#include <QUrl>
+#include <QVBoxLayout>
+
+#include "gui/breadcrumb_bar.hpp"
+#include "gui/coming_soon_page.hpp"
+#include "gui/dropdown_button.hpp"
+#include "gui/file_format.hpp"
+#include "gui/file_view.hpp"
+#include "gui/folder_tab_bar.hpp"
+#include "gui/navigation_sidebar.hpp"
+#include "gui/operation_status.hpp"
+#include "gui/search_field.hpp"
+#include "gui/theme.hpp"
+#include "gui/view_toggle.hpp"
+#include "gui/workspace_layout.hpp"
+
+namespace {
+const char* kShowHiddenKey = "view/showHiddenFiles";
+
+QString templatesFolder()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::TemplatesLocation);
+}
+} // namespace
 
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent),
       ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    setWindowTitle(tr("File Manager"));
 
-    setupModernUI();
+    setupAppearanceMenu();
+    setupWorkspace();
+    setupNewMenu();
     setupConnections();
+    setupTabs();
+    restoreViewSettings();
 
-    // Set initial path to Home — FileView owns navigation now.
-    ui->fileView->navigateTo(QDir::homePath());
+    // On macOS the menu bar lives at the top of the screen. Elsewhere it is
+    // hidden; the toolbar, context menus and shortcuts cover its actions.
+    if (!menuBar()->isNativeMenuBar())
+        menuBar()->hide();
+
+    // Start at Home. FileView owns navigation. The file list starts with
+    // keyboard focus, as in other file managers.
+    fileView_->navigateTo(QDir::homePath());
+    fileView_->setFocus(Qt::OtherFocusReason);
 }
 
 MainWindow::~MainWindow()
@@ -27,104 +71,428 @@ MainWindow::~MainWindow()
     delete ui;
 }
 
-void MainWindow::setupModernUI() {
-    setWindowTitle("File Manager");
+QToolButton* MainWindow::makeIconButton(QAction* action, const QIcon& icon)
+{
+    action->setIcon(icon);
+    auto* button = new QToolButton(this);
+    button->setDefaultAction(action);
+    button->setProperty("variant", QStringLiteral("icon"));
+    button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    button->setAutoRaise(true);
+    button->setCursor(Qt::PointingHandCursor);
+    button->setIconSize(QSize(WorkspaceLayout::kNavIconSize, WorkspaceLayout::kNavIconSize));
+    iconButtons_.append(button);
+    return button;
+}
 
-    // Configure splitter
-    ui->mainSplitter->setSizes({250, 950});
-    ui->mainSplitter->setStretchFactor(0, 0);  // Sidebar doesn't stretch
-    ui->mainSplitter->setStretchFactor(1, 1);  // Main content stretches
+void MainWindow::setupWorkspace()
+{
+    const Theme& theme = Theme::instance();
+    const QString iconRole = QStringLiteral("on-surface-variant");
 
-    // Configure toolbar
-    ui->toolBar->setIconSize(QSize(20, 20));
-    ui->toolBar->setMovable(false);
+    QWidget* root = ui->centralwidget;
+    root->setObjectName(QStringLiteral("workspace"));
+    auto* rootLayout = new QVBoxLayout(root);
+    rootLayout->setContentsMargins(theme.space(24), theme.space(24), theme.space(24), theme.space(24));
+    rootLayout->setSpacing(theme.space(20));
 
-    // Sidebar tree widget
-    ui->navigationTreeWidget->setRootIsDecorated(true);
-    ui->navigationTreeWidget->expandAll();
+    // --- App toolbar ----------------------------------------------------------
+    // Navigation cluster, folder tabs and "+", then search on the right.
+    auto* toolbar = new QHBoxLayout;
+    toolbar->setSpacing(theme.space(12));
+
+    auto* navCluster = new QWidget(this);
+    navCluster->setObjectName(QStringLiteral("navCluster"));
+    navCluster->setFixedWidth(WorkspaceLayout::kNavClusterWidth);
+    auto* nav = new QHBoxLayout(navCluster);
+    nav->setContentsMargins(0, 0, 0, 0);
+    nav->setSpacing(theme.space(4));
+    nav->addWidget(makeIconButton(ui->actionBack, Theme::icon(QStringLiteral("back"), iconRole)));
+    nav->addWidget(makeIconButton(ui->actionForward, Theme::icon(QStringLiteral("forward"), iconRole)));
+    nav->addWidget(makeIconButton(ui->actionUp, Theme::icon(QStringLiteral("arrow_up"), iconRole)));
+    nav->addSpacing(theme.space(8));
+    newButton_ = new DropdownButton(tr("New"), navCluster);
+    newButton_->setObjectName(QStringLiteral("newButton"));
+    newButton_->setToolTip(tr("Create a folder or file"));
+    nav->addWidget(newButton_);
+    nav->addStretch(1);
+    toolbar->addWidget(navCluster);
+
+    tabs_ = new FolderTabBar(this);
+    toolbar->addWidget(tabs_);
+    newTabAction_ = new QAction(tr("New Tab"), this);
+    newTabAction_->setObjectName(QStringLiteral("actionNewTab"));
+    newTabAction_->setShortcut(QKeySequence::AddTab);
+    newTabAction_->setToolTip(tr("Open the current folder in a new tab"));
+    QToolButton* newTab = makeIconButton(newTabAction_, Theme::icon(QStringLiteral("plus"), iconRole));
+    newTab->setObjectName(QStringLiteral("newTabButton"));
+    toolbar->addWidget(newTab);
+    toolbar->addStretch(1);
+
+    search_ = new SearchField(tr("Search this folder"), this);
+    toolbar->addWidget(search_);
+    rootLayout->addLayout(toolbar);
+
+    // --- Window content: sidebar + content column ---------------------------
+    auto* body = new QHBoxLayout;
+    body->setSpacing(theme.space(24));
+
+    sidebar_ = new NavigationSidebar(this);
+    body->addWidget(sidebar_, 0, Qt::AlignTop);
+
+    contentStack_ = new QStackedWidget(this);
+    contentStack_->setObjectName(QStringLiteral("contentStack"));
+    filesPage_ = new QWidget(contentStack_);
+    filesPage_->setObjectName(QStringLiteral("filesPage"));
+    auto* content = new QVBoxLayout(filesPage_);
+    content->setContentsMargins(0, 0, 0, 0);
+    content->setSpacing(theme.space(16));
+
+    // Location row: breadcrumb, then the view controls on the right.
+    auto* location = new QHBoxLayout;
+    location->setSpacing(theme.space(8));
+    breadcrumb_ = new BreadcrumbBar(filesPage_);
+    location->addWidget(breadcrumb_, 1);
+    viewToggle_ = new ViewToggle(filesPage_);
+    location->addWidget(viewToggle_);
+    splitViewAction_ = new QAction(tr("Split View"), this);
+    splitViewAction_->setObjectName(QStringLiteral("actionSplitView"));
+    splitViewAction_->setToolTip(tr("Split view"));
+    QToolButton* split = makeIconButton(splitViewAction_, Theme::icon(QStringLiteral("split"), iconRole));
+    split->setObjectName(QStringLiteral("splitViewButton"));
+    location->addWidget(split);
+    content->addLayout(location);
+
+    // File list
+    fileView_ = new FileView(filesPage_);
+    fileView_->setObjectName(QStringLiteral("fileView"));
+    content->addWidget(fileView_, 1);
+
+    // Status line: item counts and file operations on the left, free space
+    // on the right.
+    auto* statusRow = new QHBoxLayout;
+    statusRow->setSpacing(theme.space(16));
+    statusItems_ = new QLabel(filesPage_);
+    statusItems_->setObjectName(QStringLiteral("statusItems"));
+    statusItems_->setProperty("textStyle", QStringLiteral("caption"));
+    operationStatus_ = new OperationStatus(filesPage_);
+    statusSpace_ = new QLabel(filesPage_);
+    statusSpace_->setObjectName(QStringLiteral("statusSpace"));
+    statusSpace_->setProperty("textStyle", QStringLiteral("caption"));
+    statusRow->addWidget(statusItems_);
+    statusRow->addWidget(operationStatus_);
+    statusRow->addStretch(1);
+    statusRow->addWidget(statusSpace_);
+    content->addLayout(statusRow);
+
+    comingSoon_ = new ComingSoonPage(contentStack_);
+    contentStack_->addWidget(filesPage_);
+    contentStack_->addWidget(comingSoon_);
+    contentStack_->setCurrentWidget(filesPage_);
+
+    body->addWidget(contentStack_, 1);
+    rootLayout->addLayout(body, 1);
+
+    applyThemeMetrics();
+}
+
+void MainWindow::applyThemeMetrics()
+{
+    const int size = Theme::instance().metrics().controlHeight;
+    for (QToolButton* button : std::as_const(iconButtons_))
+        button->setFixedSize(size, size);
+}
+
+void MainWindow::showComingSoon(const QString& feature)
+{
+    comingSoon_->showFeature(feature);
+    contentStack_->setCurrentWidget(comingSoon_);
+    comingSoon_->setFocus(Qt::OtherFocusReason);
+}
+
+void MainWindow::showFiles()
+{
+    if (contentStack_->currentWidget() == filesPage_)
+        return;
+    contentStack_->setCurrentWidget(filesPage_);
+    fileView_->setFocus(Qt::OtherFocusReason);
+}
+
+// "New" (FM / Menu): Folder, Text Document, one item per file in the
+// user's Templates folder, Open Templates Folder, then New Window.
+void MainWindow::setupNewMenu()
+{
+    newMenu_ = new QMenu(this);
+    newMenu_->setObjectName(QStringLiteral("newMenu"));
+    newButton_->setMenu(newMenu_);
+
+    // The File menu's New Folder owns the window-wide shortcut. The New
+    // menu's copy shows it and answers only while the menu is open, so the
+    // two never compete.
+    ui->actionNewFolder->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_N));
+    newFolderItem_ = new QAction(tr("Folder"), this);
+    newFolderItem_->setShortcut(ui->actionNewFolder->shortcut());
+    newFolderItem_->setShortcutContext(Qt::WidgetShortcut);
+    newFolderItem_->setShortcutVisibleInContextMenu(true);
+    connect(newFolderItem_, &QAction::triggered, this, [this] {
+        showFiles();
+        fileView_->onNewFolder();
+    });
+
+    newTextItem_ = new QAction(tr("Text Document"), this);
+    connect(newTextItem_, &QAction::triggered, this, [this] {
+        showFiles();
+        fileView_->newFile();
+    });
+
+    openTemplates_ = new QAction(tr("Open Templates Folder"), this);
+    connect(openTemplates_, &QAction::triggered, this, [] {
+        const QString folder = templatesFolder();
+        if (folder.isEmpty())
+            return;
+        QDir().mkpath(folder);
+        QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
+    });
+
+    newWindow_ = new QAction(tr("New Window"), this);
+    newWindow_->setObjectName(QStringLiteral("actionNewWindow"));
+    newWindow_->setShortcut(QKeySequence::New);
+    newWindow_->setShortcutVisibleInContextMenu(true);
+    connect(newWindow_, &QAction::triggered, this, [] {
+        auto* window = new MainWindow;
+        window->setAttribute(Qt::WA_DeleteOnClose);
+        window->show();
+    });
+    addAction(newWindow_);
+
+    // Templates can change between openings, so the list is rebuilt each time.
+    connect(newMenu_, &QMenu::aboutToShow, this, &MainWindow::rebuildNewMenu);
+    rebuildNewMenu();
+}
+
+void MainWindow::rebuildNewMenu()
+{
+    newMenu_->clear();  // deletes the template items the menu owns
+
+    const bool canCreate = fileView_->currentActionState().newFolder;
+    newFolderItem_->setEnabled(canCreate);
+    newTextItem_->setEnabled(canCreate);
+
+    newMenu_->addAction(newFolderItem_);
+    newMenu_->addSeparator();
+    newMenu_->addAction(newTextItem_);
+
+    const QString folder = templatesFolder();
+    if (!folder.isEmpty()) {
+        const QFileInfoList templates =
+            QDir(folder).entryInfoList(QDir::Files | QDir::Readable, QDir::Name | QDir::IgnoreCase);
+        for (const QFileInfo& info : templates) {
+            QAction* item = newMenu_->addAction(info.completeBaseName());
+            item->setToolTip(info.fileName());
+            item->setEnabled(canCreate);
+            const QString path = info.absoluteFilePath();
+            connect(item, &QAction::triggered, this, [this, path] {
+                showFiles();
+                fileView_->newFile(path);
+            });
+        }
+        newMenu_->addAction(openTemplates_);
+    }
+    newMenu_->addSeparator();
+    newMenu_->addAction(newWindow_);
 }
 
 void MainWindow::setupConnections() {
-    FileView* fv = ui->fileView;
+    FileView* fv = fileView_;
 
     // Initial action states must match an empty FileView: no history yet,
     // so back/forward/up are all impossible. FileView's capability signals
     // are flip-only (Requirements 3.9–3.11) — they do not re-emit "false"
     // on the first home navigation because the value never changed from
-    // its starting false. Without this explicit init the toolbar would
-    // show all three buttons enabled at startup but they'd do nothing.
+    // its starting false. Without this explicit init the buttons would
+    // show enabled at startup but they'd do nothing.
     ui->actionBack->setEnabled(false);
     ui->actionForward->setEnabled(false);
     ui->actionUp->setEnabled(false);
 
-    // FileView → MainWindow UI sync
-    connect(fv, &FileView::pathChanged, this, [this](const QString& path) {
-        setWindowTitle("File Manager - " + path);
-        statusBar()->showMessage(path);
+    // Keyboard shortcuts. The actions are added to the window so their
+    // shortcuts work even where the menu bar is hidden.
+    ui->actionBack->setShortcut(QKeySequence::Back);
+    ui->actionForward->setShortcut(QKeySequence::Forward);
+    ui->actionUp->setShortcut(QKeySequence(Qt::ALT | Qt::Key_Up));
+    ui->actionRefresh->setShortcut(QKeySequence::Refresh);
+    addActions({ui->actionBack, ui->actionForward, ui->actionUp, ui->actionRefresh,
+                ui->actionNewFolder, ui->actionCopy, ui->actionPaste, ui->actionDelete});
+
+    auto* editLocation = new QAction(tr("Edit Location"), this);
+    editLocation->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L));
+    connect(editLocation, &QAction::triggered, this, [this] {
+        showFiles();
+        breadcrumb_->startEditing();
     });
-    connect(fv, &FileView::statusChanged, this, &MainWindow::updateStatusBar);
+    addAction(editLocation);
+
+    // FileView → workspace
+    connect(fv, &FileView::pathChanged, this, &MainWindow::onPathChanged);
+    connect(fv, &FileView::statusChanged, this, &MainWindow::updateStatusLine);
+    connect(fv, &FileView::selectionSummaryChanged, this, [this](int count, qint64 bytes) {
+        selectedCount_ = count;
+        selectedBytes_ = bytes;
+        updateStatusLine();
+    });
     connect(fv, &FileView::canGoBackChanged,    ui->actionBack,    &QAction::setEnabled);
     connect(fv, &FileView::canGoForwardChanged, ui->actionForward, &QAction::setEnabled);
     connect(fv, &FileView::canGoUpChanged,      ui->actionUp,      &QAction::setEnabled);
+    connect(fv, &FileView::comingSoonRequested, this, &MainWindow::showComingSoon);
 
-    // Toolbar actions → FileView slots
+    // History actions → FileView
     connect(ui->actionBack,    &QAction::triggered, fv, &FileView::goBack);
     connect(ui->actionForward, &QAction::triggered, fv, &FileView::goForward);
     connect(ui->actionUp,      &QAction::triggered, fv, &FileView::goUp);
     connect(ui->actionRefresh, &QAction::triggered, fv, &FileView::refresh);
 
-    // File menu actions → FileView file actions (they act on the current
-    // selection and folder).
+    // File actions → FileView (they act on the current selection and folder).
     connect(ui->actionNewFolder, &QAction::triggered, fv, &FileView::onNewFolder);
     connect(ui->actionCopy,      &QAction::triggered, fv, &FileView::onCopy);
     connect(ui->actionPaste,     &QAction::triggered, fv, &FileView::onPaste);
     connect(ui->actionDelete,    &QAction::triggered, fv, &FileView::onDelete);
 
     // Enable File menu items from the same rules as the context menu, each
-    // time the menu opens. Without this, Copy with nothing selected would
+    // time a menu opens. Without this, Copy with nothing selected would
     // overwrite the clipboard with an empty selection.
     connect(ui->menuFile, &QMenu::aboutToShow, this, &MainWindow::updateFileMenuActions);
 
-    // Sidebar navigation
-    connect(ui->navigationTreeWidget, &QTreeWidget::itemClicked,
-            this, &MainWindow::onSidebarItemClicked);
+    // Sidebar and breadcrumb navigation
+    connect(sidebar_, &NavigationSidebar::locationRequested, fv, &FileView::navigateTo);
+    connect(breadcrumb_, &BreadcrumbBar::pathRequested, fv, &FileView::navigateTo);
+
+    // Location row view controls. List is the only view so far.
+    connect(viewToggle_, &ViewToggle::viewRequested, this, [this](ViewToggle::View view) {
+        if (view == ViewToggle::View::Grid) {
+            showComingSoon(tr("Grid view"));
+        } else {
+            fileView_->setViewMode(ViewMode::Table);
+            showFiles();
+        }
+    });
+    connect(splitViewAction_, &QAction::triggered, this, [this] { showComingSoon(tr("Split view")); });
+
+    // Search runs on Enter once it exists.
+    connect(search_->lineEdit(), &QLineEdit::returnPressed, this, [this] {
+        if (!search_->lineEdit()->text().trimmed().isEmpty())
+            showComingSoon(tr("Search"));
+    });
+
+    connect(sidebar_, &NavigationSidebar::settingsRequested, this,
+            [this] { showComingSoon(tr("Settings screen")); });
+    connect(operationStatus_, &OperationStatus::clicked, this,
+            [this] { showComingSoon(tr("Operations panel")); });
+    connect(comingSoon_, &ComingSoonPage::backRequested, this, &MainWindow::showFiles);
+}
+
+void MainWindow::setupTabs()
+{
+    tabs_->addFolderTab(QDir::homePath());
+
+    // Switching tabs opens that tab's folder. Tabs share one file list and
+    // one Back/Forward history for now.
+    connect(tabs_, &QTabBar::currentChanged, this, [this](int index) {
+        showFiles();
+        const QString path = tabs_->tabPath(index);
+        if (index >= 0 && !path.isEmpty() && path != fileView_->currentPath())
+            fileView_->navigateTo(path);
+    });
+    connect(tabs_, &QTabBar::tabCloseRequested, this, [this](int index) {
+        if (tabs_->count() > 1) tabs_->removeTab(index);
+    });
+
+    connect(newTabAction_, &QAction::triggered, this, [this] {
+        tabs_->setCurrentIndex(tabs_->addFolderTab(fileView_->currentPath()));
+    });
+    auto* closeTab = new QAction(tr("Close Tab"), this);
+    closeTab->setShortcut(QKeySequence::Close);
+    connect(closeTab, &QAction::triggered, this, [this] {
+        if (tabs_->count() > 1) tabs_->removeTab(tabs_->currentIndex());
+    });
+    addActions({newTabAction_, closeTab});
+}
+
+// Hidden files are shown unless the user turned them off last time.
+void MainWindow::restoreViewSettings()
+{
+    fileView_->setShowHiddenFiles(QSettings().value(kShowHiddenKey, true).toBool());
+    connect(fileView_, &FileView::showHiddenFilesChanged, this, [](bool show) {
+        QSettings().setValue(kShowHiddenKey, show);
+    });
+    ui->menuView->addSeparator();
+    ui->menuView->addAction(fileView_->showHiddenAction());
+}
+
+void MainWindow::onPathChanged(const QString& path)
+{
+    showFiles();
+    setWindowTitle(FileFormat::folderName(path));
+    breadcrumb_->setPath(path);
+    sidebar_->setCurrentPath(path);
+    if (tabs_->currentIndex() >= 0)
+        tabs_->setTabPath(tabs_->currentIndex(), path);
+    updateStatusLine();
+}
+
+void MainWindow::updateStatusLine()
+{
+    statusItems_->setText(FileFormat::itemSummary(fileView_->itemCount(),
+                                                  selectedCount_, selectedBytes_));
+    const QStorageInfo volume(fileView_->currentPath());
+    statusSpace_->setText(volume.isValid() ? FileFormat::available(volume.bytesAvailable())
+                                           : QString());
+}
+
+void MainWindow::setupAppearanceMenu() {
+    Theme& theme = Theme::instance();
+
+    // Two independent choices: color mode and density.
+    auto* modeGroup = new QActionGroup(this);
+    QAction* light = modeGroup->addAction(tr("&Light"));
+    QAction* dark  = modeGroup->addAction(tr("&Dark"));
+
+    auto* densityGroup = new QActionGroup(this);
+    QAction* comfortable = densityGroup->addAction(tr("&Comfortable"));
+    QAction* compact     = densityGroup->addAction(tr("C&ompact"));
+
+    for (QAction* a : {light, dark, comfortable, compact})
+        a->setCheckable(true);
+
+    themeMenu_ = ui->menuView->addMenu(tr("&Theme"));
+    themeMenu_->addActions(modeGroup->actions());
+    densityMenu_ = ui->menuView->addMenu(tr("&Density"));
+    densityMenu_->addActions(densityGroup->actions());
+
+    auto syncChecks = [=, &theme] {
+        light->setChecked(theme.mode() == Theme::Mode::Light);
+        dark->setChecked(theme.mode() == Theme::Mode::Dark);
+        comfortable->setChecked(theme.density() == Theme::Density::Comfortable);
+        compact->setChecked(theme.density() == Theme::Density::Compact);
+    };
+    syncChecks();
+
+    connect(light, &QAction::triggered, this, [&theme] { theme.setMode(Theme::Mode::Light); });
+    connect(dark,  &QAction::triggered, this, [&theme] { theme.setMode(Theme::Mode::Dark); });
+    connect(comfortable, &QAction::triggered, this,
+            [&theme] { theme.setDensity(Theme::Density::Comfortable); });
+    connect(compact, &QAction::triggered, this,
+            [&theme] { theme.setDensity(Theme::Density::Compact); });
+
+    connect(&theme, &Theme::changed, this, [this, syncChecks] {
+        syncChecks();
+        applyThemeMetrics();
+    });
 }
 
 void MainWindow::updateFileMenuActions() {
-    const ContextMenuActionState state = ui->fileView->currentActionState();
+    const ContextMenuActionState state = fileView_->currentActionState();
     ui->actionNewFolder->setEnabled(state.newFolder);
     ui->actionCopy->setEnabled(state.copy);
     ui->actionPaste->setEnabled(state.paste);
     ui->actionDelete->setEnabled(state.del);
-}
-
-void MainWindow::updateStatusBar(int dirCount, int fileCount) {
-    ui->sidebarStatusLabel->setText(
-        QString("%1 dir(s), %2 file(s)").arg(dirCount).arg(fileCount));
-}
-
-void MainWindow::onSidebarItemClicked(QTreeWidgetItem* item, int column) {
-    Q_UNUSED(column)
-
-    if (!item) return;
-
-    const QString location = item->text(0);
-    QString path;
-
-    // Map sidebar items to actual paths
-    if (location == "Home") {
-        path = QDir::homePath();
-    } else if (location == "Desktop") {
-        path = QDir::homePath() + "/Desktop";
-    } else if (location == "Downloads") {
-        path = QDir::homePath() + "/Downloads";
-    } else if (location == "Bookmarks") {
-        path = QDir::homePath();  // Default to home for bookmarks
-    } else if (location == "Filesystem") {
-        path = "/";
-    }
-
-    if (!path.isEmpty() && QDir(path).exists()) {
-        ui->fileView->navigateTo(path);
-    }
 }

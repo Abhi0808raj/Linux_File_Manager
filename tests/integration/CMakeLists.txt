@@ -32,3 +32,13 @@ target_link_libraries(test_context_menu_integration PRIVATE
     rapidcheck_gtest
 )
 gtest_discover_tests(test_context_menu_integration)
+
+# MainWindow on workspace layout v3 (toolbar, New menu, coming soon screen,
+# saved Show Hidden Files).
+add_executable(test_workspace_integration test_workspace_integration.cpp)
+target_link_libraries(test_workspace_integration PRIVATE
+    file_manager_core
+    GTest::gtest_main
+    Qt6::Test
+)
+gtest_discover_tests(test_workspace_integration)

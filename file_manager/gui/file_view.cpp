@@ -1,8 +1,10 @@
 #include "gui/file_view.hpp"
 
 #include <QAction>
+#include <QActionGroup>
 #include <QDesktopServices>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QHeaderView>
 #include <QInputDialog>
@@ -15,7 +17,11 @@
 
 #include "core/file_system.hpp"
 #include "gui/context_menu_action_state.hpp"
+#include "gui/file_header_view.hpp"
+#include "gui/file_row_delegate.hpp"
 #include "gui/properties_dialog.hpp"
+#include "gui/theme.hpp"
+#include "gui/workspace_layout.hpp"
 
 FileView::FileView(QWidget* parent)
     : QWidget(parent)
@@ -47,23 +53,45 @@ FileView::FileView(QWidget* parent)
     layout->addWidget(stack_);
     setLayout(layout);
 
-    // --- QTableView configuration ---
-    tableView_->setAlternatingRowColors(true);
+    // --- QTableView configuration (FM / File row list) ---
+    tableView_->setObjectName(QStringLiteral("fileTable"));
+    tableView_->setHorizontalHeader(new FileHeaderView(tableView_));
+    tableView_->setItemDelegate(new FileRowDelegate(tableView_, {
+        [this](const QModelIndex& idx) { return model_->fileInfo(proxy_->mapToSource(idx)); },
+        [](const QModelIndex& idx) { return idx.data(CutStateProxyModel::IsCutRole).toBool(); },
+    }));
+    tableView_->setFrameShape(QFrame::NoFrame);
+    tableView_->setShowGrid(false);
+    tableView_->setWordWrap(false);
+    tableView_->setAlternatingRowColors(false);
     tableView_->setSelectionBehavior(QAbstractItemView::SelectRows);
     tableView_->setSortingEnabled(true);
     tableView_->verticalHeader()->setVisible(false);
-    tableView_->horizontalHeader()->setStretchLastSection(true);
-    tableView_->setColumnWidth(0, 200);  // Name
-    tableView_->setColumnWidth(1, 80);   // Size
-    tableView_->setColumnWidth(2, 80);   // Type
-    tableView_->setColumnWidth(3, 150);  // Date Modified
+    // Name takes the spare width so Size stays against the right edge.
+    tableView_->horizontalHeader()->setStretchLastSection(false);
+    tableView_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    // Design column order: Name, Kind, Modified, Size. Only the visual order
+    // changes; logical columns stay QFileSystemModel's (0 Name, 1 Size,
+    // 2 Type, 3 Date Modified), so sorting and tests by column number work.
+    QHeaderView* header = tableView_->horizontalHeader();
+    header->moveSection(header->visualIndex(2), 1);  // Kind after Name
+    header->moveSection(header->visualIndex(3), 2);  // Modified after Kind
     tableView_->sortByColumn(0, Qt::AscendingOrder);
 
     // --- QListView configuration ---
     listView_->setViewMode(QListView::ListMode);
 
+    // --- Density (row height) from the theme ---
+    applyThemeMetrics();
+    connect(&Theme::instance(), &Theme::changed, this, &FileView::applyThemeMetrics);
+
+    // --- Selection summary for the status line ---
+    connect(tableView_->selectionModel(), &QItemSelectionModel::selectionChanged,
+            this, &FileView::emitSelectionSummary);
+
     // --- Default state ---
     viewMode_     = ViewMode::Table;
+    setFocusProxy(tableView_);  // focusing the FileView focuses the active list
     historyIndex_ = -1;
 
     // --- Double-click connections ---
@@ -112,6 +140,8 @@ FileView::FileView(QWidget* parent)
     connect(actDelete_,     &QAction::triggered, this, &FileView::onDelete);
     connect(actNewFolder_,  &QAction::triggered, this, &FileView::onNewFolder);
     connect(actProperties_, &QAction::triggered, this, &FileView::onProperties);
+
+    buildBackgroundMenu();
 
     // --- Context menu policy on both views ---
     tableView_->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -189,6 +219,7 @@ void FileView::setViewMode(ViewMode mode)
 {
     stack_->setCurrentIndex(mode == ViewMode::Table ? 0 : 1);
     viewMode_ = mode;
+    setFocusProxy(activeView());
 }
 
 ViewMode FileView::currentViewMode() const
@@ -304,7 +335,233 @@ void FileView::onContextMenuRequested(const QPoint& pos)
 {
     resolveSelectionForContextMenu(pos);
     updateActionStates();
-    contextMenu_->exec(activeView()->viewport()->mapToGlobal(pos));
+    const QPoint global = activeView()->viewport()->mapToGlobal(pos);
+    // Empty space gets the folder menu; files and folders get their own.
+    if (activeView()->indexAt(pos).isValid())
+        contextMenu_->exec(global);
+    else
+        backgroundMenu_->exec(global);
+}
+
+// FM / Context menu, State=Background: what can be done to the folder itself.
+void FileView::buildBackgroundMenu()
+{
+    backgroundMenu_ = new QMenu(this);
+    backgroundMenu_->setObjectName(QStringLiteral("backgroundMenu"));
+
+    // New Folder and Paste share the item menu's actions, so their enabled
+    // state comes from the same rules (updateActionStates()).
+    backgroundMenu_->addAction(actNewFolder_);
+    backgroundMenu_->addAction(actPaste_);
+    backgroundMenu_->addSeparator();
+
+    // Sort By: logical columns of QFileSystemModel (0 Name, 1 Size, 2 Type,
+    // 3 Date Modified), listed in the design's column order.
+    QMenu* sortMenu = backgroundMenu_->addMenu(tr("Sort By"));
+    sortMenu->setObjectName(QStringLiteral("sortMenu"));
+    sortColumns_ = new QActionGroup(sortMenu);
+    const QList<QPair<QString, int>> columns = {
+        {tr("Name"), 0}, {tr("Kind"), 2}, {tr("Date Modified"), 3}, {tr("Size"), 1}};
+    for (const auto& [label, column] : columns) {
+        QAction* a = sortColumns_->addAction(label);
+        a->setCheckable(true);
+        a->setData(column);
+    }
+    sortMenu->addActions(sortColumns_->actions());
+    sortMenu->addSeparator();
+    auto* orders = new QActionGroup(sortMenu);
+    actSortAscending_ = orders->addAction(tr("Ascending"));
+    actSortDescending_ = orders->addAction(tr("Descending"));
+    actSortAscending_->setCheckable(true);
+    actSortDescending_->setCheckable(true);
+    sortMenu->addActions(orders->actions());
+
+    auto applySort = [this] {
+        QAction* checked = sortColumns_->checkedAction();
+        setSortColumn(checked ? checked->data().toInt() : 0,
+                      actSortDescending_->isChecked() ? Qt::DescendingOrder
+                                                      : Qt::AscendingOrder);
+    };
+    connect(sortColumns_, &QActionGroup::triggered, this, applySort);
+    connect(orders, &QActionGroup::triggered, this, applySort);
+
+    // View Mode: only List exists. Grid opens the "coming soon" screen and
+    // List stays checked.
+    QMenu* viewMenu = backgroundMenu_->addMenu(tr("View Mode"));
+    viewMenu->setObjectName(QStringLiteral("viewModeMenu"));
+    QAction* list = viewMenu->addAction(tr("List"));
+    list->setCheckable(true);
+    list->setChecked(true);
+    connect(list, &QAction::triggered, this, [this, list] {
+        list->setChecked(true);
+        setViewMode(ViewMode::Table);
+    });
+    QAction* grid = viewMenu->addAction(tr("Grid"));
+    connect(grid, &QAction::triggered, this, [this] { emit comingSoonRequested(tr("Grid view")); });
+
+    // Show Hidden Files: Cmd+Shift+. as in Finder on macOS (Cmd+H hides the
+    // app there), Ctrl+H elsewhere. Added to this widget so the shortcut
+    // works while the window is active.
+    actShowHidden_ = backgroundMenu_->addAction(tr("Show Hidden Files"));
+    actShowHidden_->setCheckable(true);
+    actShowHidden_->setChecked(showHiddenFiles());
+#ifdef Q_OS_MACOS
+    actShowHidden_->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Period));
+#else
+    actShowHidden_->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_H));
+#endif
+    actShowHidden_->setShortcutContext(Qt::WindowShortcut);
+    actShowHidden_->setShortcutVisibleInContextMenu(true);
+    connect(actShowHidden_, &QAction::triggered, this, &FileView::setShowHiddenFiles);
+    addAction(actShowHidden_);
+
+    QAction* preview = backgroundMenu_->addAction(tr("Preview Pane"));
+    connect(preview, &QAction::triggered, this,
+            [this] { emit comingSoonRequested(tr("Preview pane")); });
+    QAction* terminal = backgroundMenu_->addAction(tr("Open Terminal Here"));
+    connect(terminal, &QAction::triggered, this,
+            [this] { emit comingSoonRequested(tr("Terminal integration")); });
+    backgroundMenu_->addSeparator();
+
+    QAction* properties = backgroundMenu_->addAction(tr("Properties"));
+    connect(properties, &QAction::triggered, this, &FileView::onFolderProperties);
+
+    connect(backgroundMenu_, &QMenu::aboutToShow, this, [this, properties] {
+        updateActionStates();
+        syncSortMenu();
+        properties->setEnabled(!currentPath().isEmpty());
+    });
+}
+
+// Checks the sort the table shows now; clicking a column header changes it too.
+void FileView::syncSortMenu()
+{
+    const QHeaderView* header = tableView_->horizontalHeader();
+    const int section = header->sortIndicatorSection();
+    for (QAction* a : sortColumns_->actions())
+        a->setChecked(a->data().toInt() == section);
+    const bool descending = header->sortIndicatorOrder() == Qt::DescendingOrder;
+    actSortDescending_->setChecked(descending);
+    actSortAscending_->setChecked(!descending);
+}
+
+void FileView::setShowHiddenFiles(bool show)
+{
+    actShowHidden_->setChecked(show);
+    QDir::Filters filter = model_->filter();
+    if (filter.testFlag(QDir::Hidden) == show)
+        return;
+    filter.setFlag(QDir::Hidden, show);
+    model_->setFilter(filter);
+    // The model re-filters loaded folders without a new directoryLoaded.
+    if (!currentPath().isEmpty())
+        onDirectoryLoaded(currentPath());
+    emit showHiddenFilesChanged(show);
+}
+
+bool FileView::showHiddenFiles() const
+{
+    return model_->filter().testFlag(QDir::Hidden);
+}
+
+void FileView::onFolderProperties()
+{
+    const QString path = currentPath();
+    if (path.isEmpty())
+        return;
+    if (!PropertiesDialog::showFor(path, this)) {
+        QMessageBox::critical(this, tr("Properties"),
+                              tr("Could not read metadata for '%1'.").arg(path));
+    }
+}
+
+void FileView::newFile(const QString& templatePath)
+{
+    const QString dir = currentPath();
+    if (dir.isEmpty())
+        return;
+
+    const QString suggested = templatePath.isEmpty()
+        ? tr("New Text Document.txt")
+        : QFileInfo(templatePath).fileName();
+    bool ok = false;
+    const QString name = QInputDialog::getText(
+        this, tr("New File"), tr("File name:"),
+        QLineEdit::Normal, uniqueFileName(dir, suggested), &ok).trimmed();
+    if (!ok || name.isEmpty())
+        return;  // cancelled — no-op
+
+    QString error;
+    if (!createFile(dir, name, templatePath, &error)) {
+        QMessageBox::critical(this, tr("New File Failed"),
+                              tr("Could not create '%1'.\n%2").arg(name, error));
+        return;
+    }
+    refresh();
+}
+
+QString FileView::uniqueFileName(const QString& dir, const QString& name)
+{
+    const QDir folder(dir);
+    auto taken = [&folder](const QString& candidate) {
+        const QFileInfo info(folder.filePath(candidate));
+        return info.exists() || info.isSymLink();  // a broken link still blocks the name
+    };
+    if (!taken(name))
+        return name;
+
+    // "notes.txt" -> "notes 2.txt"; a leading dot (".env") is not an extension.
+    const int dot = name.lastIndexOf(QLatin1Char('.'));
+    const QString base = dot > 0 ? name.left(dot) : name;
+    const QString extension = dot > 0 ? name.mid(dot) : QString();
+    for (int n = 2;; ++n) {
+        const QString candidate = base + QLatin1Char(' ') + QString::number(n) + extension;
+        if (!taken(candidate))
+            return candidate;
+    }
+}
+
+bool FileView::createFile(const QString& dir, const QString& name,
+                          const QString& templatePath, QString* error)
+{
+    auto fail = [error](const QString& message) {
+        if (error) *error = message;
+        return false;
+    };
+    if (name.isEmpty() || name == QLatin1String(".") || name == QLatin1String("..")
+        || name.contains(QLatin1Char('/')))
+        return fail(tr("'%1' is not a valid file name.").arg(name));
+
+    QFile source(templatePath);
+    if (!templatePath.isEmpty() && !source.open(QIODevice::ReadOnly))
+        return fail(source.errorString());
+
+    // NewOnly fails if anything already has the name: never overwrite.
+    QFile target(QDir(dir).filePath(name));
+    if (!target.open(QIODevice::WriteOnly | QIODevice::NewOnly))
+        return fail(target.errorString());
+
+    if (source.isOpen()) {
+        while (!source.atEnd()) {
+            const QByteArray chunk = source.read(64 * 1024);
+            if (chunk.isEmpty() && source.error() != QFileDevice::NoError) {
+                const QString message = source.errorString();
+                target.remove();
+                return fail(message);
+            }
+            if (target.write(chunk) != chunk.size()) {
+                const QString message = target.errorString();
+                target.remove();
+                return fail(message);
+            }
+        }
+    }
+    if (!target.flush()) {
+        const QString message = target.errorString();
+        target.remove();
+        return fail(message);
+    }
+    return true;
 }
 
 void FileView::onOpen()
@@ -583,4 +840,39 @@ void FileView::updateActionStates()
     actDelete_->setEnabled(state.del);
     actNewFolder_->setEnabled(state.newFolder);
     actProperties_->setEnabled(state.properties);
+}
+
+void FileView::applyThemeMetrics()
+{
+    // QTableView rows are sized by the vertical header, not by ::item QSS.
+    QHeaderView* rows = tableView_->verticalHeader();
+    const int rowHeight = Theme::instance().metrics().rowHeight;
+    rows->setMinimumSectionSize(rowHeight);
+    rows->setDefaultSectionSize(rowHeight);
+    rows->setSectionResizeMode(QHeaderView::Fixed);
+
+    // Column widths follow the design's text widths plus row padding.
+    for (int column = 0; column < model_->columnCount(); ++column)
+        tableView_->setColumnWidth(column, FileRowDelegate::columnWidth(column));
+    QHeaderView* header = tableView_->horizontalHeader();
+    header->setFixedHeight(header->sizeHint().height());
+    const int icon = WorkspaceLayout::kNavIconSize;
+    tableView_->setIconSize(QSize(icon, icon));
+}
+
+int FileView::itemCount() const
+{
+    const QModelIndex root = model_->index(currentPath());
+    return root.isValid() ? model_->rowCount(root) : 0;
+}
+
+void FileView::emitSelectionSummary()
+{
+    const QModelIndexList rows = tableView_->selectionModel()->selectedRows(0);
+    qint64 bytes = 0;
+    for (const QModelIndex& row : rows) {
+        const QModelIndex src = proxy_->mapToSource(row);
+        if (!model_->isDir(src)) bytes += model_->size(src);
+    }
+    emit selectionSummaryChanged(rows.size(), bytes);
 }

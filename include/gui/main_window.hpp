@@ -1,17 +1,43 @@
 #pragma once
 
 #include <QMainWindow>
-#include <QTreeWidgetItem>
 
 // Forward declaration of the auto-generated UI class
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
 QT_END_NAMESPACE
 
-// Forward declaration — full definition lives in include/gui/file_view.hpp
-// and is pulled in transitively via ui_mainwindow.h in main_window.cpp.
+class BreadcrumbBar;
+class ComingSoonPage;
+class DropdownButton;
 class FileView;
+class FolderTabBar;
+class NavigationSidebar;
+class OperationStatus;
+class QLabel;
+class QMenu;
+class QStackedWidget;
+class QToolButton;
+class SearchField;
+class ViewToggle;
 
+/**
+ * The workspace from Figma "FM / Workspace" (layout v3):
+ *
+ *   App toolbar   Back / Forward / Up, "New" menu | folder tabs, + | search
+ *   Sidebar       Places (Favorites, Devices) and Settings
+ *   Content       location row (breadcrumb, List/Grid toggle, split view),
+ *                 file list, status line (items, file operation progress,
+ *                 free space on the right)
+ *
+ * Features that are designed but not built yet (grid and split view,
+ * search, settings, the operations panel, preview pane, terminal) replace
+ * the content column with a ComingSoonPage until "Back to files".
+ *
+ * The menu bar from mainwindow.ui holds the actions. It stays native on
+ * macOS and is hidden elsewhere; the actions are also added to the window
+ * so their shortcuts work everywhere.
+ */
 class MainWindow : public QMainWindow {
     Q_OBJECT
 
@@ -19,14 +45,54 @@ public:
     MainWindow(QWidget* parent = nullptr);
     ~MainWindow();
 
+    /// Shows the "coming soon" screen for feature, e.g. tr("Grid view").
+    void showComingSoon(const QString& feature);
+    /// Returns from the "coming soon" screen to the file list.
+    void showFiles();
+
 private slots:
-    void onSidebarItemClicked(QTreeWidgetItem* item, int column);
-    void updateStatusBar(int dirCount, int fileCount);
     void updateFileMenuActions();
+    void updateStatusLine();
 
 private:
-    void setupModernUI();
+    void setupWorkspace();
     void setupConnections();
+    void setupAppearanceMenu();
+    void setupNewMenu();
+    void rebuildNewMenu();
+    void setupTabs();
+    void restoreViewSettings();
+    void applyThemeMetrics();
+    void onPathChanged(const QString& path);
+
+    QToolButton* makeIconButton(QAction* action, const QIcon& icon);
 
     Ui::MainWindow* ui;
+
+    FileView*          fileView_    = nullptr;
+    NavigationSidebar* sidebar_     = nullptr;
+    BreadcrumbBar*     breadcrumb_  = nullptr;
+    FolderTabBar*      tabs_        = nullptr;
+    SearchField*       search_      = nullptr;
+    DropdownButton*    newButton_   = nullptr;
+    ViewToggle*        viewToggle_  = nullptr;
+    OperationStatus*   operationStatus_ = nullptr;
+    QStackedWidget*    contentStack_ = nullptr;
+    QWidget*           filesPage_   = nullptr;
+    ComingSoonPage*    comingSoon_  = nullptr;
+    QLabel*            statusItems_ = nullptr;
+    QLabel*            statusSpace_ = nullptr;
+    QMenu*             newMenu_     = nullptr;
+    QMenu*             themeMenu_   = nullptr;
+    QMenu*             densityMenu_ = nullptr;
+    QAction*           newTabAction_    = nullptr;
+    QAction*           splitViewAction_ = nullptr;
+    QAction*           newFolderItem_   = nullptr;  // "Folder" in the New menu
+    QAction*           newTextItem_     = nullptr;  // "Text Document"
+    QAction*           openTemplates_   = nullptr;
+    QAction*           newWindow_       = nullptr;
+    QList<QToolButton*> iconButtons_;
+
+    int    selectedCount_ = 0;
+    qint64 selectedBytes_ = 0;
 };

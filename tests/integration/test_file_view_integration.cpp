@@ -27,6 +27,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QMenu>
+#include <QListWidget>
 #include <QSignalSpy>
 #include <QString>
 #include <QTableView>
@@ -219,22 +220,21 @@ TEST_F(FileViewIntegrationTest, MainWindowActionForwardWiring) {
 // two identical history entries, and the first Back press appeared to do
 // nothing.
 //
-// Click "Filesystem" once (navigates home -> "/"), then check that
-// pathChanged fired once and that a single Back returns to home.
+// Click "Computer" in the Places sidebar once (navigates home -> "/"), then
+// check that pathChanged fired once and that a single Back returns to home.
 // ---------------------------------------------------------------------------
 TEST_F(FileViewIntegrationTest, SidebarClickAddsOneHistoryEntry) {
     MainWindow mainWindow;
 
-    auto* tree       = mainWindow.findChild<QTreeWidget*>("navigationTreeWidget");
+    auto* devices    = mainWindow.findChild<QListWidget*>("devicesList");
     auto* fileView   = mainWindow.findChild<FileView*>("fileView");
     auto* actionBack = mainWindow.findChild<QAction*>("actionBack");
-    ASSERT_NE(tree,       nullptr) << "navigationTreeWidget not found in MainWindow";
+    ASSERT_NE(devices,    nullptr) << "devicesList not found in MainWindow";
     ASSERT_NE(fileView,   nullptr) << "fileView not found in MainWindow";
     ASSERT_NE(actionBack, nullptr) << "actionBack not found in MainWindow";
 
-    const QList<QTreeWidgetItem*> matches =
-        tree->findItems("Filesystem", Qt::MatchExactly | Qt::MatchRecursive);
-    ASSERT_EQ(matches.size(), 1) << "Expected exactly one 'Filesystem' sidebar item";
+    const QList<QListWidgetItem*> matches = devices->findItems("Computer", Qt::MatchExactly);
+    ASSERT_EQ(matches.size(), 1) << "Expected exactly one 'Computer' sidebar item";
 
     const QString homePath = fileView->currentPath();
     ASSERT_NE(QDir(homePath), QDir("/")) << "Test needs home to differ from /";
@@ -242,7 +242,7 @@ TEST_F(FileViewIntegrationTest, SidebarClickAddsOneHistoryEntry) {
     QSignalSpy spy(fileView, &FileView::pathChanged);
     ASSERT_TRUE(spy.isValid());
 
-    emit tree->itemClicked(matches.first(), 0);
+    emit devices->itemClicked(matches.first());
 
     EXPECT_EQ(spy.count(), 1) << "One sidebar click should navigate exactly once";
     EXPECT_EQ(QDir(fileView->currentPath()).canonicalPath().toStdString(),
