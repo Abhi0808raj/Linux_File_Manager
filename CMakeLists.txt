@@ -180,6 +180,12 @@ add_test(NAME NoHardcodedColors
                 -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckNoHardcodedColors.cmake
 )
 
+# Layering guard: core/ and utilities/ stay Qt-free (fm_core links no Qt).
+add_test(NAME NoQtInCore
+        COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckNoQtInCore.cmake
+)
+
 #Only for testing
 # --- Modular Testing ---
 option(TEST_PLUGIN_MANAGER_ONLY "Plugin Manager test only" OFF)
