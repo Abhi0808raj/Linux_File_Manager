@@ -6,9 +6,11 @@
 #include <atomic>
 #include <chrono>
 #include <fstream>
+#include <future>
 #include <random>
 #include <thread>
 
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -351,6 +353,25 @@ TEST_F(FileTransferTest, RetryOfANestedFileRecreatesItsFolder) {
     const Result result = run(Operation::Copy, {{src("Folder/a.txt"), "Folder/a.txt"}}, dst(), control);
     EXPECT_EQ(result.itemsCompleted, 1u);
     EXPECT_EQ(read(dst("Folder/a.txt")), "a");
+}
+
+TEST_F(FileTransferTest, NamedPipeIsRefusedWithoutHanging) {
+    ASSERT_EQ(::mkfifo(src("pipe").c_str(), 0600), 0);
+    Control control;
+
+    auto job = std::async(std::launch::async, [&] {
+        return run(Operation::Copy, itemsFor({src("pipe")}), dst(), control);
+    });
+    if (job.wait_for(std::chrono::seconds(5)) != std::future_status::ready) {
+        // Give the blocked open() a writer so the test ends instead of hanging.
+        ::close(::open(src("pipe").c_str(), O_WRONLY | O_NONBLOCK));
+        FAIL() << "copying a FIFO blocked in open()";
+    }
+    const Result result = job.get();
+
+    ASSERT_EQ(result.failures.size(), 1u);
+    EXPECT_EQ(result.failures[0].error, make_error_code(Error::NotSupported));
+    EXPECT_FALSE(fs::exists(fs::symlink_status(dst("pipe"))));
 }
 
 TEST_F(FileTransferTest, MissingSourceIsAFailure) {
