@@ -44,7 +44,7 @@ public:
     QWidget* panel(Category category) const;
 
     /// "Reset this category…": opens the reset confirmation (FM / Settings ·
-    /// Reset confirmation, 23:341). "Reset category" calls resetCategory()
+    /// Reset confirmation, 23:1341). "Reset category" calls resetCategory()
     /// for the category shown when it opened; Cancel changes nothing.
     void confirmReset();
 
