@@ -61,6 +61,10 @@ public:
     void setShowHiddenFiles(bool show);
     bool showHiddenFiles() const;
 
+    // Settings > General > "Open files and folders": open on a single click
+    // instead of a double click. Off by default.
+    void setSingleClickOpen(bool on) { singleClickOpen_ = on; }
+
     // Right-click menus: one for files and folders, one for empty space
     // (Figma FM / Context menu State=File/Folder and State=Background).
     QMenu* itemMenu() const { return menus_->itemMenu(); }
@@ -112,6 +116,7 @@ private:
 
     NavigationHistory history_;                    // visited folders (core)
     ViewMode          viewMode_ = ViewMode::Table;
+    bool              singleClickOpen_ = false;
 
     // Cached capability booleans — used to emit change signals only on flip
     bool prevCanGoBack_    = false;

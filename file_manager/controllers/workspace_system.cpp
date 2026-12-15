@@ -22,6 +22,9 @@ const char* kTabsKey = "general/tabs";
 const char* kCurrentTabKey = "general/currentTab";
 // Indexed by StartupLocation.
 const char* const kStartupNames[] = {"home", "desktop", "documents", "last"};
+const char* kActivationKey = "general/openItemsWith";
+// Indexed by ItemActivation.
+const char* const kActivationNames[] = {"double", "single"};
 } // namespace
 
 namespace WorkspaceSystem {
@@ -115,6 +118,20 @@ Tabs startupTabs()
         }
     }
     return {{startupFolder()}, 0};
+}
+
+ItemActivation itemActivation()
+{
+    const QString saved = QSettings().value(kActivationKey).toString();
+    for (int i = 0; i < int(std::size(kActivationNames)); ++i)
+        if (saved == QLatin1String(kActivationNames[i]))
+            return static_cast<ItemActivation>(i);
+    return ItemActivation::DoubleClick;
+}
+
+void setItemActivation(ItemActivation activation)
+{
+    QSettings().setValue(kActivationKey, QLatin1String(kActivationNames[int(activation)]));
 }
 
 QString templatesFolder()

@@ -247,6 +247,9 @@ void MainWindow::showFiles()
     if (contentStack_->currentWidget() == filesPage_)
         return;
     contentStack_->setCurrentWidget(filesPage_);
+    // Re-read here so a change made in Settings applies as soon as the list is back.
+    fileView_->setSingleClickOpen(WorkspaceSystem::itemActivation()
+                                  == WorkspaceSystem::ItemActivation::SingleClick);
     fileView_->setFocus(Qt::OtherFocusReason);
 }
 
@@ -582,6 +585,8 @@ void MainWindow::setupTabs()
 void MainWindow::restoreViewSettings()
 {
     fileView_->setShowHiddenFiles(WorkspaceSystem::showHiddenFiles());
+    fileView_->setSingleClickOpen(WorkspaceSystem::itemActivation()
+                                  == WorkspaceSystem::ItemActivation::SingleClick);
     connect(fileView_, &FileView::showHiddenFilesChanged, this, &WorkspaceSystem::setShowHiddenFiles);
     ui->menuView->addSeparator();
     ui->menuView->addAction(fileView_->showHiddenAction());

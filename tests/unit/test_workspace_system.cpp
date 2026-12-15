@@ -180,4 +180,29 @@ TEST_F(WorkspaceSystemTest, NoTemplatesInAMissingFolder)
     EXPECT_TRUE(WorkspaceSystem::templateFiles(folder.filePath(QStringLiteral("missing"))).isEmpty());
 }
 
+TEST_F(WorkspaceSystemTest, ItemsOpenWithDoubleClickUntilChosen)
+{
+    EXPECT_EQ(WorkspaceSystem::itemActivation(), WorkspaceSystem::ItemActivation::DoubleClick);
+}
+
+TEST_F(WorkspaceSystemTest, ItemActivationIsSavedByName)
+{
+    using WorkspaceSystem::ItemActivation;
+    WorkspaceSystem::setItemActivation(ItemActivation::SingleClick);
+    EXPECT_EQ(WorkspaceSystem::itemActivation(), ItemActivation::SingleClick);
+    EXPECT_EQ(QSettings().value(QStringLiteral("general/openItemsWith")).toString(),
+              QStringLiteral("single"));
+
+    WorkspaceSystem::setItemActivation(ItemActivation::DoubleClick);
+    EXPECT_EQ(WorkspaceSystem::itemActivation(), ItemActivation::DoubleClick);
+    EXPECT_EQ(QSettings().value(QStringLiteral("general/openItemsWith")).toString(),
+              QStringLiteral("double"));
+}
+
+TEST_F(WorkspaceSystemTest, UnknownItemActivationIsDoubleClick)
+{
+    QSettings().setValue(QStringLiteral("general/openItemsWith"), QStringLiteral("triple"));
+    EXPECT_EQ(WorkspaceSystem::itemActivation(), WorkspaceSystem::ItemActivation::DoubleClick);
+}
+
 } // namespace
