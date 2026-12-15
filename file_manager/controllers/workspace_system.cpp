@@ -28,6 +28,9 @@ const char* const kActivationNames[] = {"double", "single"};
 const char* kNewTabKey = "general/newTabLocation";
 // Indexed by NewTabLocation.
 const char* const kNewTabNames[] = {"current", "home", "startup"};
+const char* kStatusBarKey = "appearance/showStatusBar";
+const char* kIconSizeKey = "appearance/iconSize";
+const char* kPreviewPaneKey = "appearance/showPreviewPane";
 } // namespace
 
 namespace WorkspaceSystem {
@@ -172,6 +175,51 @@ void resetGeneral()
     QSettings settings;
     for (const char* key : {kStartupKey, kRestoreTabsKey, kActivationKey, kNewTabKey})
         settings.remove(QLatin1String(key));
+}
+
+bool showStatusBar()
+{
+    return QSettings().value(kStatusBarKey, true).toBool();
+}
+
+void setShowStatusBar(bool show)
+{
+    QSettings().setValue(kStatusBarKey, show);
+}
+
+void resetStatusBar()
+{
+    QSettings().remove(QLatin1String(kStatusBarKey));
+}
+
+IconSize iconSize()
+{
+    return display::parseIconSize(QSettings().value(kIconSizeKey).toString().toStdString());
+}
+
+void setIconSize(IconSize size)
+{
+    QSettings().setValue(kIconSizeKey, QLatin1String(display::iconSizeName(size)));
+}
+
+void resetIconSize()
+{
+    QSettings().remove(QLatin1String(kIconSizeKey));
+}
+
+bool showPreviewPane()
+{
+    return QSettings().value(kPreviewPaneKey, false).toBool();
+}
+
+void setShowPreviewPane(bool show)
+{
+    QSettings().setValue(kPreviewPaneKey, show);
+}
+
+void resetPreviewPane()
+{
+    QSettings().remove(QLatin1String(kPreviewPaneKey));
 }
 
 QString templatesFolder()

@@ -28,7 +28,8 @@ RowState rowState(const QStyleOptionViewItem& option, const QAbstractItemView* v
 
 /// Paints the row background, indicator and focus border into rect.
 /// indicatorX is the bar's left edge; indicatorInset its top/bottom inset.
+/// Without indicator, no bar: FM / File tile marks selection with a check badge.
 void paintRow(QPainter* painter, const QRectF& rect, const RowState& state,
-              qreal indicatorX, qreal indicatorInset);
+              qreal indicatorX, qreal indicatorInset, bool indicator = true);
 
 } // namespace ItemPainting

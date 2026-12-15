@@ -4,6 +4,8 @@
 #include <QString>
 #include <QStringList>
 
+#include "core/icon_size.hpp"
+
 // What the main window needs from settings and the system, so the gui only
 // draws. Synchronous: callers run on the GUI thread.
 namespace WorkspaceSystem {
@@ -68,6 +70,28 @@ QString newTabFolder(const QString& currentFolder);
 // defaults. The last folder and the saved tabs are kept: they are history,
 // not preferences.
 void resetGeneral();
+
+// Settings > Appearance > "Show status bar"; on until turned off, as it was
+// always shown before the setting existed.
+bool showStatusBar();
+void setShowStatusBar(bool show);
+void resetStatusBar();
+
+// Settings > Appearance > "Icon size" for the grid view. The enum and its
+// pixel sizes live in core (display::IconSize).
+using IconSize = display::IconSize;
+
+// Saved by name (appearance/iconSize). Medium when nothing, or an unknown
+// name, is saved.
+IconSize iconSize();
+void setIconSize(IconSize size);
+void resetIconSize();
+
+// Settings > Appearance > "Show preview pane"; off until turned on.
+bool showPreviewPane();
+void setShowPreviewPane(bool show);
+// Back to the default (hidden).
+void resetPreviewPane();
 
 // The user's templates folder for "New from template"; empty if the system
 // has none.

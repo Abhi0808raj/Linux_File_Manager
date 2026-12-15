@@ -14,6 +14,8 @@
 
 #include <optional>
 
+#include "controllers/theme_settings.hpp"
+
 class QApplication;
 
 /**
@@ -23,8 +25,10 @@ class QApplication;
  * template (resources/theme/theme.qss.in) whose placeholders Theme fills.
  *
  * Mode (Light/Dark) and Density (Comfortable/Compact) are independent and
- * can change at runtime: setMode()/setDensity() emit changed(), and the
- * owner re-applies the theme. Widgets that size themselves in C++ (row
+ * can change at runtime: setModeChoice()/setMode()/setDensity() emit
+ * changed(), and the owner re-applies the theme. The user's choice
+ * (Light/Dark/System) is kept apart from the shown mode; while it is
+ * System, the shown mode follows the desktop's color scheme live. Widgets that size themselves in C++ (row
  * heights, icon sizes) also listen to changed() and re-read metrics().
  *
  * Placeholder syntax in the template, written {{token}}:
@@ -79,14 +83,18 @@ public:
               QString* error = nullptr);
     bool isLoaded() const { return loaded_; }
 
+    /// The mode on screen. With ModeChoice::System this is the system's.
     Mode mode() const { return mode_; }
     Density density() const { return density_; }
+    ModeChoice modeChoice() const { return choice_; }
+    void setModeChoice(ModeChoice choice);
+    /// Same as setModeChoice(Light or Dark).
     void setMode(Mode mode);
     void setDensity(Density density);
 
-    /// Restores mode and density from QSettings. With no saved mode, the
-    /// system color scheme is used where Qt can report it (Qt 6.5+).
-    /// Does not emit changed().
+    /// Restores the mode choice and density from QSettings (missing means
+    /// System and Comfortable). Emits changed() if anything differs, so it
+    /// also re-applies defaults after resetThemeChoice().
     void restoreSettings();
     void saveSettings() const;
 
@@ -160,10 +168,12 @@ private:
     static QString px(int value) { return QString::number(value) + QStringLiteral("px"); }
     static int weightValue(const QString& name);
     QJsonObject densityObject() const;
+    void show(ModeChoice choice, Density density);
 
     bool loaded_ = false;
     bool styleApplied_ = false;
     Mode mode_ = Mode::Light;
+    ModeChoice choice_ = ModeChoice::Light;
     Density density_ = Density::Comfortable;
 
     QJsonObject tokens_;

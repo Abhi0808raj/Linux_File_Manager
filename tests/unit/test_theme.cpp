@@ -114,6 +114,20 @@ TEST_F(ThemeTest, SetModeAndDensityEmitChangedOnlyOnRealChange) {
     EXPECT_EQ(spy.count(), 2);
 }
 
+TEST_F(ThemeTest, ModeChoiceIsKeptApartFromTheShownMode) {
+    theme_.setModeChoice(ModeChoice::Dark);
+    EXPECT_EQ(theme_.modeChoice(), ModeChoice::Dark);
+    EXPECT_EQ(theme_.mode(), Theme::Mode::Dark);
+
+    QSignalSpy spy(&theme_, &Theme::changed);
+    theme_.setModeChoice(ModeChoice::System);
+    EXPECT_EQ(theme_.modeChoice(), ModeChoice::System);
+    EXPECT_EQ(spy.count(), 1);
+
+    theme_.setMode(Theme::Mode::Light);
+    EXPECT_EQ(theme_.modeChoice(), ModeChoice::Light);
+}
+
 TEST_F(ThemeTest, StateLayerSuffixProducesTranslucentColor) {
     QTemporaryDir dir;
     ASSERT_TRUE(dir.isValid());

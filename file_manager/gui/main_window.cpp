@@ -13,6 +13,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QSplitter>
 #include <QStackedWidget>
 #include <QString>
 #include <QToolButton>
@@ -32,6 +33,7 @@
 #include "gui/navigation_sidebar.hpp"
 #include "gui/operation_status.hpp"
 #include "gui/operation_text.hpp"
+#include "gui/preview_pane.hpp"
 #include "gui/search_field.hpp"
 #include "gui/settings_page.hpp"
 #include "gui/theme.hpp"
@@ -162,14 +164,25 @@ void MainWindow::setupWorkspace()
     location->addWidget(split);
     content->addLayout(location);
 
-    // File list
-    fileView_ = new FileView(filesPage_);
+    // File list, and the preview pane on its right (hidden unless turned on)
+    auto* splitter = new QSplitter(Qt::Horizontal, filesPage_);
+    splitter->setChildrenCollapsible(false);
+    fileView_ = new FileView(splitter);
     fileView_->setObjectName(QStringLiteral("fileView"));
-    content->addWidget(fileView_, 1);
+    previewPane_ = new PreviewPane(splitter);
+    previewPane_->hide();
+    splitter->addWidget(fileView_);
+    splitter->addWidget(previewPane_);
+    splitter->setStretchFactor(0, 3);
+    splitter->setStretchFactor(1, 1);
+    content->addWidget(splitter, 1);
 
     // Status line: item counts and file operations on the left, free space
-    // on the right.
-    auto* statusRow = new QHBoxLayout;
+    // on the right. In its own widget so Settings can hide it.
+    statusBar_ = new QWidget(filesPage_);
+    statusBar_->setObjectName(QStringLiteral("statusBar"));
+    auto* statusRow = new QHBoxLayout(statusBar_);
+    statusRow->setContentsMargins(0, 0, 0, 0);
     statusRow->setSpacing(theme.space(16));
     statusItems_ = new QLabel(filesPage_);
     statusItems_->setObjectName(QStringLiteral("statusItems"));
@@ -182,7 +195,7 @@ void MainWindow::setupWorkspace()
     statusRow->addWidget(operationStatus_);
     statusRow->addStretch(1);
     statusRow->addWidget(statusSpace_);
-    content->addLayout(statusRow);
+    content->addWidget(statusBar_);
 
     comingSoon_ = new ComingSoonPage(contentStack_);
     operationsPage_ = new FileOperationsPage(fileView_->operationQueue(), contentStack_);
@@ -250,7 +263,23 @@ void MainWindow::showFiles()
     // Re-read here so a change made in Settings applies as soon as the list is back.
     fileView_->setSingleClickOpen(WorkspaceSystem::itemActivation()
                                   == WorkspaceSystem::ItemActivation::SingleClick);
+    statusBar_->setVisible(WorkspaceSystem::showStatusBar());
+    fileView_->setGridIconSize(display::iconPixels(WorkspaceSystem::iconSize()));
+    setPreviewVisible(WorkspaceSystem::showPreviewPane());
     fileView_->setFocus(Qt::OtherFocusReason);
+}
+
+void MainWindow::setPreviewVisible(bool show)
+{
+    previewPane_->setVisible(show);
+    // Hidden: stop reading, and updatePreview() does nothing until it is shown again.
+    previewPane_->setSelection(show ? fileView_->selectedInfos() : QFileInfoList());
+}
+
+void MainWindow::updatePreview()
+{
+    if (!previewPane_->isHidden())
+        previewPane_->setSelection(fileView_->selectedInfos());
 }
 
 void MainWindow::showSettings()
@@ -392,6 +421,7 @@ void MainWindow::setupConnections() {
         selectedCount_ = count;
         selectedBytes_ = bytes;
         updateStatusLine();
+        updatePreview();
     });
     connect(fv, &FileView::canGoBackChanged,    ui->actionBack,    &QAction::setEnabled);
     connect(fv, &FileView::canGoForwardChanged, ui->actionForward, &QAction::setEnabled);
@@ -419,14 +449,14 @@ void MainWindow::setupConnections() {
     connect(sidebar_, &NavigationSidebar::locationRequested, fv, &FileView::navigateTo);
     connect(breadcrumb_, &BreadcrumbBar::pathRequested, fv, &FileView::navigateTo);
 
-    // Location row view controls. List is the only view so far.
+    // Location row view controls. The toggle follows the view, which the
+    // context menu's View Mode can also change.
     connect(viewToggle_, &ViewToggle::viewRequested, this, [this](ViewToggle::View view) {
-        if (view == ViewToggle::View::Grid) {
-            showComingSoon(tr("Grid view"));
-        } else {
-            fileView_->setViewMode(ViewMode::Table);
-            showFiles();
-        }
+        fileView_->setViewMode(view == ViewToggle::View::Grid ? ViewMode::Grid : ViewMode::Table);
+        showFiles();
+    });
+    connect(fv, &FileView::viewModeChanged, this, [this](ViewMode mode) {
+        viewToggle_->setView(mode == ViewMode::Grid ? ViewToggle::View::Grid : ViewToggle::View::List);
     });
     connect(splitViewAction_, &QAction::triggered, this, [this] { showComingSoon(tr("Split view")); });
 
@@ -588,6 +618,9 @@ void MainWindow::restoreViewSettings()
     fileView_->setShowHiddenFiles(WorkspaceSystem::showHiddenFiles());
     fileView_->setSingleClickOpen(WorkspaceSystem::itemActivation()
                                   == WorkspaceSystem::ItemActivation::SingleClick);
+    statusBar_->setVisible(WorkspaceSystem::showStatusBar());
+    fileView_->setGridIconSize(display::iconPixels(WorkspaceSystem::iconSize()));
+    setPreviewVisible(WorkspaceSystem::showPreviewPane());
     connect(fileView_, &FileView::showHiddenFilesChanged, this, &WorkspaceSystem::setShowHiddenFiles);
     ui->menuView->addSeparator();
     ui->menuView->addAction(fileView_->showHiddenAction());
@@ -603,6 +636,7 @@ void MainWindow::onPathChanged(const QString& path)
     if (tabs_->currentIndex() >= 0)
         tabs_->setTabPath(tabs_->currentIndex(), path);
     updateStatusLine();
+    updatePreview();
 }
 
 void MainWindow::updateStatusLine()
@@ -620,12 +654,13 @@ void MainWindow::setupAppearanceMenu() {
     auto* modeGroup = new QActionGroup(this);
     QAction* light = modeGroup->addAction(tr("&Light"));
     QAction* dark  = modeGroup->addAction(tr("&Dark"));
+    QAction* system = modeGroup->addAction(tr("&System"));
 
     auto* densityGroup = new QActionGroup(this);
     QAction* comfortable = densityGroup->addAction(tr("&Comfortable"));
     QAction* compact     = densityGroup->addAction(tr("C&ompact"));
 
-    for (QAction* a : {light, dark, comfortable, compact})
+    for (QAction* a : {light, dark, system, comfortable, compact})
         a->setCheckable(true);
 
     themeMenu_ = ui->menuView->addMenu(tr("&Theme"));
@@ -634,15 +669,18 @@ void MainWindow::setupAppearanceMenu() {
     densityMenu_->addActions(densityGroup->actions());
 
     auto syncChecks = [=, &theme] {
-        light->setChecked(theme.mode() == Theme::Mode::Light);
-        dark->setChecked(theme.mode() == Theme::Mode::Dark);
+        light->setChecked(theme.modeChoice() == ModeChoice::Light);
+        dark->setChecked(theme.modeChoice() == ModeChoice::Dark);
+        system->setChecked(theme.modeChoice() == ModeChoice::System);
         comfortable->setChecked(theme.density() == Theme::Density::Comfortable);
         compact->setChecked(theme.density() == Theme::Density::Compact);
     };
     syncChecks();
 
-    connect(light, &QAction::triggered, this, [&theme] { theme.setMode(Theme::Mode::Light); });
-    connect(dark,  &QAction::triggered, this, [&theme] { theme.setMode(Theme::Mode::Dark); });
+    connect(light, &QAction::triggered, this, [&theme] { theme.setModeChoice(ModeChoice::Light); });
+    connect(dark,  &QAction::triggered, this, [&theme] { theme.setModeChoice(ModeChoice::Dark); });
+    connect(system, &QAction::triggered, this,
+            [&theme] { theme.setModeChoice(ModeChoice::System); });
     connect(comfortable, &QAction::triggered, this,
             [&theme] { theme.setDensity(Theme::Density::Comfortable); });
     connect(compact, &QAction::triggered, this,

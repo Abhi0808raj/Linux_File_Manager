@@ -11,6 +11,7 @@
 #include <QDir>
 #include <QFileSystemModel>
 #include <QHeaderView>
+#include <QListView>
 #include <QMenu>
 #include <QSignalSpy>
 #include <QTableView>
@@ -113,15 +114,50 @@ TEST_F(FileViewMenusTest, UnbuiltFeaturesAskForTheComingSoonScreen) {
 
     find(view.backgroundMenu(), "Preview Pane")->trigger();
     find(view.backgroundMenu(), "Open Terminal Here")->trigger();
-    QMenu* viewMode = find(view.backgroundMenu(), "View Mode")->menu();
-    find(viewMode, "Grid")->trigger();
 
-    ASSERT_EQ(spy.count(), 3);
+    ASSERT_EQ(spy.count(), 2);
     EXPECT_EQ(spy.at(0).at(0).toString(), "Preview pane");
     EXPECT_EQ(spy.at(1).at(0).toString(), "Terminal integration");
-    EXPECT_EQ(spy.at(2).at(0).toString(), "Grid view");
-    EXPECT_TRUE(find(viewMode, "List")->isChecked());
+}
+
+TEST_F(FileViewMenusTest, ViewModeMenuSwitchesBetweenListAndGrid) {
+    FileView view;
+    QSignalSpy spy(&view, &FileView::viewModeChanged);
+    QMenu* viewMode = find(view.backgroundMenu(), "View Mode")->menu();
+
+    find(viewMode, "Grid")->trigger();
+    EXPECT_EQ(view.currentViewMode(), ViewMode::Grid);
+    emit view.backgroundMenu()->aboutToShow();
+    EXPECT_TRUE(find(viewMode, "Grid")->isChecked());
+    EXPECT_FALSE(find(viewMode, "List")->isChecked());
+
+    find(viewMode, "List")->trigger();
     EXPECT_EQ(view.currentViewMode(), ViewMode::Table);
+    ASSERT_EQ(spy.count(), 2);
+    EXPECT_EQ(spy.at(0).at(0).value<ViewMode>(), ViewMode::Grid);
+    EXPECT_EQ(spy.at(1).at(0).value<ViewMode>(), ViewMode::Table);
+}
+
+// The grid shares the table's selection, so the status line and file
+// actions see what was picked in either view.
+TEST_F(FileViewMenusTest, GridSharesTheTableSelection) {
+    FileView view;
+    auto* table = view.findChild<QTableView*>();
+    auto* grid = view.findChild<QListView*>(QStringLiteral("fileGrid"));
+    ASSERT_NE(table, nullptr);
+    ASSERT_NE(grid, nullptr);
+    EXPECT_EQ(grid->viewMode(), QListView::IconMode);
+    EXPECT_EQ(grid->selectionModel(), table->selectionModel());
+    EXPECT_EQ(grid->selectionBehavior(), QAbstractItemView::SelectRows);
+}
+
+TEST_F(FileViewMenusTest, GridIconSizeDefaultsToMediumAndCanChange) {
+    FileView view;
+    auto* grid = view.findChild<QListView*>(QStringLiteral("fileGrid"));
+    ASSERT_NE(grid, nullptr);
+    EXPECT_EQ(grid->iconSize(), QSize(64, 64));
+    view.setGridIconSize(96);
+    EXPECT_EQ(grid->iconSize(), QSize(96, 96));
 }
 
 TEST_F(FileViewMenusTest, SortByMenuSortsTheTable) {

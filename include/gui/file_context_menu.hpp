@@ -36,6 +36,8 @@ public:
     void applyActionState(const ContextMenuActionState& state);
     // Checks the Sort By entries matching the given column and order.
     void syncSort(int section, Qt::SortOrder order);
+    // Checks View Mode > Grid when grid is true, else List.
+    void syncViewMode(bool grid);
     // The background menu's "Properties" (of the current folder).
     void setFolderPropertiesEnabled(bool enabled);
 
@@ -52,9 +54,10 @@ signals:
 
     // Sort By: a logical QFileSystemModel column and an order.
     void sortRequested(int column, Qt::SortOrder order);
-    // View Mode > List.
+    // View Mode > List and View Mode > Grid.
     void listViewRequested();
-    // A menu item for a designed but unbuilt feature, e.g. "Grid view".
+    void gridViewRequested();
+    // A menu item for a designed but unbuilt feature, e.g. "Preview pane".
     void comingSoonRequested(const QString& feature);
     void showHiddenToggled(bool show);
     void folderPropertiesRequested();
@@ -71,6 +74,8 @@ private:
     QAction*      actSortDescending_ = nullptr;
     QAction*      actSortAscending_  = nullptr;
     QAction*      actShowHidden_     = nullptr;
+    QAction*      actListView_       = nullptr;
+    QAction*      actGridView_       = nullptr;
     QAction*      actFolderProperties_ = nullptr;
 
     // Created once, reused; only enabled state changes per show.

@@ -776,7 +776,7 @@ RC_GTEST_PROP(FileViewPropertyTests, CapabilitySignalsReflectHistoryState, ()) {
 // ---------------------------------------------------------------------------
 // Feature: fileview-refactor, Property 5: View mode persistence independent of current path
 //
-// For any view mode m in {ViewMode::Table, ViewMode::List} and any valid
+// For any view mode m in {ViewMode::Table, ViewMode::Grid} and any valid
 // directory path p drawn from a QTemporaryDir-built pool, the sequence
 //
 //     navigateTo(p);
@@ -827,10 +827,10 @@ RC_GTEST_PROP(FileViewPropertyTests, ViewModePersistsIndependentOfCurrentPath, (
     // -----------------------------------------------------------------------
     // Generate the inputs:
     //   - p: an arbitrary valid path from the pool.
-    //   - m: an arbitrary ViewMode from {Table, List}.
+    //   - m: an arbitrary ViewMode from {Table, Grid}.
     // -----------------------------------------------------------------------
     const QString p = *rc::gen::elementOf(validPaths);
-    const ViewMode m = *rc::gen::element(ViewMode::Table, ViewMode::List);
+    const ViewMode m = *rc::gen::element(ViewMode::Table, ViewMode::Grid);
 
     // -----------------------------------------------------------------------
     // Apply the sequence to a fresh FileView.

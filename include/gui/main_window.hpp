@@ -16,6 +16,7 @@ class FileView;
 class FolderTabBar;
 class NavigationSidebar;
 class OperationStatus;
+class PreviewPane;
 class QLabel;
 class QMenu;
 class QStackedWidget;
@@ -31,8 +32,8 @@ class ViewToggle;
  *   App toolbar   Back / Forward / Up, "New" menu | folder tabs, + | search
  *   Sidebar       Places (Favorites, Devices) and Settings
  *   Content       location row (breadcrumb, List/Grid toggle, split view),
- *                 file list, status line (items, file operation progress,
- *                 free space on the right)
+ *                 file list with an optional preview pane, status line
+ *                 (items, file operation progress, free space on the right)
  *
  * Copies and moves run in the background: the status line shows the
  * running one, clicking it opens the File operations screen, name
@@ -41,8 +42,8 @@ class ViewToggle;
  * Settings opens as a "Settings" tab: SettingsPage replaces the sidebar
  * and the content column while that tab is current.
  *
- * Features that are designed but not built yet (grid and split view,
- * search, preview pane, terminal) replace the content column with a
+ * Features that are designed but not built yet (split view,
+ * search, terminal) replace the content column with a
  * ComingSoonPage until "Back to files" (or "Back to settings" when it
  * was opened from Settings).
  *
@@ -89,6 +90,8 @@ private:
                           const QString& existing, int remaining);
     void showSettingsPage();
     bool canCloseTab(int index) const;
+    void setPreviewVisible(bool show);
+    void updatePreview();
 
     QToolButton* makeIconButton(QAction* action, const QIcon& icon);
 
@@ -102,6 +105,7 @@ private:
     DropdownButton*    newButton_   = nullptr;
     ViewToggle*        viewToggle_  = nullptr;
     OperationStatus*   operationStatus_ = nullptr;
+    PreviewPane*       previewPane_ = nullptr;
     QStackedWidget*    contentStack_ = nullptr;
     QWidget*           filesPage_   = nullptr;
     ComingSoonPage*    comingSoon_  = nullptr;
@@ -111,6 +115,7 @@ private:
     QWidget*           comingSoonReturn_ = nullptr;  // page "Back" returns to
     QLabel*            statusItems_ = nullptr;
     QLabel*            statusSpace_ = nullptr;
+    QWidget*           statusBar_ = nullptr;
     QMenu*             newMenu_     = nullptr;
     QMenu*             themeMenu_   = nullptr;
     QMenu*             densityMenu_ = nullptr;

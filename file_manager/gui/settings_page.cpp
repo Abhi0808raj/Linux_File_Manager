@@ -11,6 +11,7 @@
 #include <QStyledItemDelegate>
 #include <QVBoxLayout>
 
+#include "controllers/theme_settings.hpp"
 #include "controllers/workspace_system.hpp"
 #include "gui/item_painting.hpp"
 #include "gui/settings/settings_ui.hpp"
@@ -150,7 +151,13 @@ SettingsPage::SettingsPage(QWidget* parent)
     };
     entries_ = {
         {&SettingsPanels::general,                  &WorkspaceSystem::resetGeneral},
-        {&SettingsPanels::appearance,               nullptr},
+        {&SettingsPanels::appearance,               [] {
+             resetThemeChoice();
+             Theme::instance().restoreSettings();  // put the defaults on screen now
+             WorkspaceSystem::resetIconSize();
+             WorkspaceSystem::resetPreviewPane();
+             WorkspaceSystem::resetStatusBar();
+         }},
         {&SettingsPanels::filesAndFolders,          nullptr},
         {&SettingsPanels::previews,                 nullptr},
         {&SettingsPanels::fileOperations,           nullptr},

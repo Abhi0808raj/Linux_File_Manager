@@ -277,4 +277,67 @@ TEST_F(WorkspaceSystemTest, ResetGeneralRestoresDefaultsAndKeepsHistory)
     EXPECT_EQ(savedTabs().folders, QStringList({QStringLiteral("/tmp")}));
 }
 
+TEST_F(WorkspaceSystemTest, StatusBarShownUntilTurnedOff)
+{
+    EXPECT_TRUE(WorkspaceSystem::showStatusBar());
+    WorkspaceSystem::setShowStatusBar(false);
+    EXPECT_FALSE(WorkspaceSystem::showStatusBar());
+    WorkspaceSystem::setShowStatusBar(true);
+    EXPECT_TRUE(WorkspaceSystem::showStatusBar());
+}
+
+TEST_F(WorkspaceSystemTest, ResetStatusBarShowsItAgain)
+{
+    WorkspaceSystem::setShowStatusBar(false);
+    WorkspaceSystem::resetStatusBar();
+    EXPECT_TRUE(WorkspaceSystem::showStatusBar());
+}
+
+TEST_F(WorkspaceSystemTest, IconSizeIsMediumUntilChosen)
+{
+    EXPECT_EQ(WorkspaceSystem::iconSize(), WorkspaceSystem::IconSize::Medium);
+}
+
+TEST_F(WorkspaceSystemTest, IconSizeIsSavedByName)
+{
+    using WorkspaceSystem::IconSize;
+    WorkspaceSystem::setIconSize(IconSize::Large);
+    EXPECT_EQ(WorkspaceSystem::iconSize(), IconSize::Large);
+    EXPECT_EQ(QSettings().value(QStringLiteral("appearance/iconSize")).toString(), QStringLiteral("large"));
+    WorkspaceSystem::setIconSize(IconSize::Small);
+    EXPECT_EQ(QSettings().value(QStringLiteral("appearance/iconSize")).toString(), QStringLiteral("small"));
+}
+
+TEST_F(WorkspaceSystemTest, UnknownIconSizeIsMedium)
+{
+    QSettings().setValue(QStringLiteral("appearance/iconSize"), QStringLiteral("enormous"));
+    EXPECT_EQ(WorkspaceSystem::iconSize(), WorkspaceSystem::IconSize::Medium);
+}
+
+TEST_F(WorkspaceSystemTest, ResetIconSizeGoesBackToMedium)
+{
+    WorkspaceSystem::setIconSize(WorkspaceSystem::IconSize::Small);
+    WorkspaceSystem::resetIconSize();
+    EXPECT_EQ(WorkspaceSystem::iconSize(), WorkspaceSystem::IconSize::Medium);
+    EXPECT_FALSE(QSettings().contains(QStringLiteral("appearance/iconSize")));
+}
+
+TEST_F(WorkspaceSystemTest, PreviewPaneHiddenUntilTurnedOn)
+{
+    EXPECT_FALSE(WorkspaceSystem::showPreviewPane());
+    WorkspaceSystem::setShowPreviewPane(true);
+    EXPECT_TRUE(WorkspaceSystem::showPreviewPane());
+    EXPECT_TRUE(QSettings().value(QStringLiteral("appearance/showPreviewPane")).toBool());
+    WorkspaceSystem::setShowPreviewPane(false);
+    EXPECT_FALSE(WorkspaceSystem::showPreviewPane());
+}
+
+TEST_F(WorkspaceSystemTest, ResetPreviewPaneHidesIt)
+{
+    WorkspaceSystem::setShowPreviewPane(true);
+    WorkspaceSystem::resetPreviewPane();
+    EXPECT_FALSE(WorkspaceSystem::showPreviewPane());
+    EXPECT_FALSE(QSettings().contains(QStringLiteral("appearance/showPreviewPane")));
+}
+
 } // namespace
