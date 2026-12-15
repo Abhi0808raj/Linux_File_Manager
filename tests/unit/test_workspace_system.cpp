@@ -60,6 +60,52 @@ TEST_F(WorkspaceSystemTest, HiddenFilesUseTheExistingKey)
     EXPECT_FALSE(WorkspaceSystem::showHiddenFiles());
 }
 
+TEST_F(WorkspaceSystemTest, StartupIsHomeUntilChosen)
+{
+    EXPECT_EQ(WorkspaceSystem::startupLocation(), WorkspaceSystem::StartupLocation::Home);
+    EXPECT_EQ(WorkspaceSystem::startupFolder(), QDir::homePath());
+}
+
+TEST_F(WorkspaceSystemTest, StartupChoiceIsSavedByName)
+{
+    using WorkspaceSystem::StartupLocation;
+    for (StartupLocation location : {StartupLocation::Home, StartupLocation::Desktop,
+                                     StartupLocation::Documents, StartupLocation::LastVisited}) {
+        WorkspaceSystem::setStartupLocation(location);
+        EXPECT_EQ(WorkspaceSystem::startupLocation(), location);
+    }
+    EXPECT_EQ(QSettings().value(QStringLiteral("general/startupLocation")).toString(),
+              QStringLiteral("last"));
+}
+
+TEST_F(WorkspaceSystemTest, UnknownStartupChoiceIsHome)
+{
+    QSettings().setValue(QStringLiteral("general/startupLocation"), QStringLiteral("nowhere"));
+    EXPECT_EQ(WorkspaceSystem::startupLocation(), WorkspaceSystem::StartupLocation::Home);
+}
+
+TEST_F(WorkspaceSystemTest, StartupOpensTheLastVisitedFolder)
+{
+    QTemporaryDir folder;
+    ASSERT_TRUE(folder.isValid());
+    WorkspaceSystem::setStartupLocation(WorkspaceSystem::StartupLocation::LastVisited);
+    WorkspaceSystem::setLastFolder(folder.path());
+    EXPECT_EQ(WorkspaceSystem::startupFolder(), folder.path());
+}
+
+TEST_F(WorkspaceSystemTest, StartupFallsBackToHomeWhenTheFolderIsGone)
+{
+    QTemporaryDir folder;
+    ASSERT_TRUE(folder.isValid());
+    WorkspaceSystem::setStartupLocation(WorkspaceSystem::StartupLocation::LastVisited);
+    WorkspaceSystem::setLastFolder(folder.filePath(QStringLiteral("deleted")));
+    EXPECT_EQ(WorkspaceSystem::startupFolder(), QDir::homePath());
+
+    // Never visited anything yet.
+    QSettings().remove(QStringLiteral("general/lastFolder"));
+    EXPECT_EQ(WorkspaceSystem::startupFolder(), QDir::homePath());
+}
+
 TEST_F(WorkspaceSystemTest, TemplatesAreVisibleFilesByNameIgnoringCase)
 {
     QTemporaryDir folder;

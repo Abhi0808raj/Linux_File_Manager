@@ -59,9 +59,9 @@ MainWindow::MainWindow(QWidget* parent)
     if (!menuBar()->isNativeMenuBar())
         menuBar()->hide();
 
-    // Start at Home. FileView owns navigation. The file list starts with
-    // keyboard focus, as in other file managers.
-    fileView_->navigateTo(homeFolder());
+    // Start at the folder chosen in Settings > General. FileView owns
+    // navigation. The file list starts with keyboard focus, as in other file managers.
+    fileView_->navigateTo(WorkspaceSystem::startupFolder());
     fileView_->setFocus(Qt::OtherFocusReason);
 }
 
@@ -573,6 +573,7 @@ void MainWindow::onPathChanged(const QString& path)
     setWindowTitle(FileFormat::folderName(path));
     breadcrumb_->setPath(path);
     sidebar_->setCurrentPath(path);
+    WorkspaceSystem::setLastFolder(path);
     if (tabs_->currentIndex() >= 0)
         tabs_->setTabPath(tabs_->currentIndex(), path);
     updateStatusLine();

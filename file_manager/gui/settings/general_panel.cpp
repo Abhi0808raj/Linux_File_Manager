@@ -3,15 +3,24 @@
 #include <QObject>
 #include <QWidget>
 
+#include "controllers/workspace_system.hpp"
+#include "gui/settings_controls.hpp"
+
 QWidget* SettingsPanels::general(SettingsPage* page)
 {
     auto panel = SettingsUi::makePanel(QObject::tr("General"));
 
-    SettingsUi::addSelectRow(panel.layout, QObject::tr("Startup location"),
-                             QObject::tr("Choose the folder shown when a new window opens."),
-                             {QObject::tr("Home"), QObject::tr("Desktop"),
-                              QObject::tr("Documents"), QObject::tr("Last visited folder")},
-                             0);
+    // Options in StartupLocation order.
+    SelectBox* startup = SettingsUi::addSelectRow(
+        panel.layout, QObject::tr("Startup location"),
+        QObject::tr("Choose the folder shown when a new window opens."),
+        {QObject::tr("Home"), QObject::tr("Desktop"),
+         QObject::tr("Documents"), QObject::tr("Last visited folder")},
+        static_cast<int>(WorkspaceSystem::startupLocation()));
+    QObject::connect(startup, &QComboBox::currentIndexChanged, startup, [](int index) {
+        if (index >= 0)
+            WorkspaceSystem::setStartupLocation(static_cast<WorkspaceSystem::StartupLocation>(index));
+    });
     SettingsUi::addSwitchRow(panel.layout, QObject::tr("Restore previous tabs"),
                              QObject::tr("Reopen your last workspace when the application starts."),
                              true);
