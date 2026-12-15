@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Qt6 setup
-find_package(Qt6 REQUIRED COMPONENTS Widgets Test)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Concurrent Test)
 find_package(Threads REQUIRED)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)  # This is important for .qrc files
@@ -97,7 +97,7 @@ target_include_directories(fm_controllers PUBLIC
 )
 
 target_link_libraries(fm_controllers
-        PUBLIC fm_core Qt6::Widgets
+        PUBLIC fm_core Qt6::Widgets Qt6::Concurrent
 )
 
 set_target_properties(fm_controllers PROPERTIES

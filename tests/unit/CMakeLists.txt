@@ -46,6 +46,11 @@ add_executable(test_icon_size test_icon_size.cpp)
 target_link_libraries(test_icon_size PRIVATE fm_core GTest::gtest_main)
 gtest_discover_tests(test_icon_size)
 
+# preview_rules: what the preview pane shows and how much it reads (Qt-free)
+add_executable(test_preview_rules test_preview_rules.cpp)
+target_link_libraries(test_preview_rules PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_preview_rules)
+
 # add_test (not gtest_discover_tests) because this target depends on .so files
 # that are not guaranteed to exist at CMake configure/build time for POST_BUILD discovery.
 add_executable(test_plugin_manager test_plugin_manager.cpp)
@@ -188,3 +193,8 @@ gtest_discover_tests(test_path_input)
 add_executable(test_workspace_system test_workspace_system.cpp)
 target_link_libraries(test_workspace_system PRIVATE fm_controllers GTest::gtest_main)
 gtest_discover_tests(test_workspace_system)
+
+# PreviewLoader: reads previews off the GUI thread, answers only the newest (QCoreApplication only)
+add_executable(test_preview_loader test_preview_loader.cpp)
+target_link_libraries(test_preview_loader PRIVATE fm_controllers GTest::gtest_main Qt6::Test)
+gtest_discover_tests(test_preview_loader)

@@ -30,6 +30,7 @@ const char* kNewTabKey = "general/newTabLocation";
 const char* const kNewTabNames[] = {"current", "home", "startup"};
 const char* kStatusBarKey = "appearance/showStatusBar";
 const char* kIconSizeKey = "appearance/iconSize";
+const char* kPreviewPaneKey = "appearance/showPreviewPane";
 } // namespace
 
 namespace WorkspaceSystem {
@@ -204,6 +205,21 @@ void setIconSize(IconSize size)
 void resetIconSize()
 {
     QSettings().remove(QLatin1String(kIconSizeKey));
+}
+
+bool showPreviewPane()
+{
+    return QSettings().value(kPreviewPaneKey, false).toBool();
+}
+
+void setShowPreviewPane(bool show)
+{
+    QSettings().setValue(kPreviewPaneKey, show);
+}
+
+void resetPreviewPane()
+{
+    QSettings().remove(QLatin1String(kPreviewPaneKey));
 }
 
 QString templatesFolder()
