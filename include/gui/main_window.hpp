@@ -111,6 +111,7 @@ private:
     QWidget*           comingSoonReturn_ = nullptr;  // page "Back" returns to
     QLabel*            statusItems_ = nullptr;
     QLabel*            statusSpace_ = nullptr;
+    QWidget*           statusBar_ = nullptr;
     QMenu*             newMenu_     = nullptr;
     QMenu*             themeMenu_   = nullptr;
     QMenu*             densityMenu_ = nullptr;

@@ -69,6 +69,12 @@ QString newTabFolder(const QString& currentFolder);
 // not preferences.
 void resetGeneral();
 
+// Settings > Appearance > "Show status bar"; on until turned off, as it was
+// always shown before the setting existed.
+bool showStatusBar();
+void setShowStatusBar(bool show);
+void resetStatusBar();
+
 // The user's templates folder for "New from template"; empty if the system
 // has none.
 QString templatesFolder();

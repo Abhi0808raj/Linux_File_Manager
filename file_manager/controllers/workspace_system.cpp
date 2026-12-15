@@ -28,6 +28,7 @@ const char* const kActivationNames[] = {"double", "single"};
 const char* kNewTabKey = "general/newTabLocation";
 // Indexed by NewTabLocation.
 const char* const kNewTabNames[] = {"current", "home", "startup"};
+const char* kStatusBarKey = "appearance/showStatusBar";
 } // namespace
 
 namespace WorkspaceSystem {
@@ -172,6 +173,21 @@ void resetGeneral()
     QSettings settings;
     for (const char* key : {kStartupKey, kRestoreTabsKey, kActivationKey, kNewTabKey})
         settings.remove(QLatin1String(key));
+}
+
+bool showStatusBar()
+{
+    return QSettings().value(kStatusBarKey, true).toBool();
+}
+
+void setShowStatusBar(bool show)
+{
+    QSettings().setValue(kStatusBarKey, show);
+}
+
+void resetStatusBar()
+{
+    QSettings().remove(QLatin1String(kStatusBarKey));
 }
 
 QString templatesFolder()
