@@ -19,6 +19,8 @@ const char* kShowHiddenKey = "view/showHiddenFiles";
 const char* kVisibleColumnsKey = "files/visibleColumns";
 const char* kSortByKey = "files/sortBy";
 const char* kFoldersFirstKey = "files/foldersFirst";
+const char* kRememberFolderViewKey = "files/rememberFolderView";
+const char* kFolderViewsKey = "folderViews/recent";
 const char* kStartupKey = "general/startupLocation";
 const char* kLastFolderKey = "general/lastFolder";
 const char* kRestoreTabsKey = "general/restoreTabs";
@@ -71,6 +73,45 @@ void setFoldersFirst(bool on)
     QSettings().setValue(kFoldersFirstKey, on);
 }
 
+bool rememberFolderView()
+{
+    return QSettings().value(kRememberFolderViewKey, false).toBool();
+}
+
+void setRememberFolderView(bool on)
+{
+    QSettings().setValue(kRememberFolderViewKey, on);
+}
+
+namespace {
+std::vector<std::string> savedFolderViews()
+{
+    std::vector<std::string> entries;
+    for (const QString& entry : QSettings().value(kFolderViewsKey).toStringList())
+        entries.push_back(entry.toStdString());
+    return entries;
+}
+} // namespace
+
+workspace::FolderView folderView(const QString& folder)
+{
+    if (rememberFolderView())
+        if (const auto saved = workspace::findFolderView(savedFolderViews(), folder.toStdString()))
+            return *saved;
+    return {gridView(), sortBy()};
+}
+
+void setFolderView(const QString& folder, const workspace::FolderView& view)
+{
+    if (folder.isEmpty())
+        return;
+    QStringList entries;
+    for (const std::string& entry :
+         workspace::rememberFolderView(savedFolderViews(), folder.toStdString(), view))
+        entries << QString::fromStdString(entry);
+    QSettings().setValue(kFolderViewsKey, entries);
+}
+
 workspace::Columns visibleColumns()
 {
     return workspace::parseVisibleColumns(
@@ -90,7 +131,8 @@ void setColumnVisible(int column, bool visible)
 void resetFilesAndFolders()
 {
     QSettings settings;
-    for (const char* key : {kShowHiddenKey, kVisibleColumnsKey, kViewModeKey, kSortByKey, kFoldersFirstKey})
+    for (const char* key : {kShowHiddenKey, kVisibleColumnsKey, kViewModeKey, kSortByKey, kFoldersFirstKey,
+                            kRememberFolderViewKey})
         settings.remove(QLatin1String(key));
 }
 

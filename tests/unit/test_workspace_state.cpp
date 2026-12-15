@@ -96,3 +96,58 @@ TEST(WorkspaceState, SortMapsToTheListsLogicalColumns)
     EXPECT_FALSE(workspace::sortDescending(workspace::SortBy::ModifiedAsc));
     EXPECT_TRUE(workspace::sortDescending(workspace::SortBy::ModifiedDesc));
 }
+
+TEST(WorkspaceState, SortForAColumnAndDirection)
+{
+    EXPECT_EQ(workspace::sortByFor(3, true), workspace::SortBy::ModifiedDesc);
+    EXPECT_EQ(workspace::sortByFor(1, false), workspace::SortBy::SizeAsc);
+    EXPECT_EQ(workspace::sortByFor(-1, true), workspace::SortBy::NameDesc);
+    EXPECT_EQ(workspace::sortByFor(9, false), workspace::SortBy::NameAsc);
+}
+
+TEST(WorkspaceState, FolderViewRoundTripsAnyPath)
+{
+    const workspace::FolderView view{true, workspace::SortBy::KindDesc};
+    for (const std::string folder : {"/home/a", "/odd|name|here", "C:\\Users\\x", "/with\nnewline",
+                                     "/home/ünïcödé/文件", "/a b"}) {
+        const std::vector<std::string> entries{workspace::folderViewEntry(folder, view)};
+        ASSERT_TRUE(workspace::findFolderView(entries, folder).has_value()) << folder;
+        EXPECT_EQ(*workspace::findFolderView(entries, folder), view);
+    }
+}
+
+TEST(WorkspaceState, UnknownOrDamagedFolderHasNoView)
+{
+    const std::vector<std::string> entries{"grid|name-asc", "tiles|name-asc|/a", "grid|sideways|/a",
+                                           "list|size-desc|/b"};
+    EXPECT_FALSE(workspace::findFolderView(entries, "/a").has_value());
+    EXPECT_FALSE(workspace::findFolderView(entries, "/c").has_value());
+    EXPECT_EQ(workspace::findFolderView(entries, "/b")->sort, workspace::SortBy::SizeDesc);
+}
+
+TEST(WorkspaceState, RememberingMovesTheFolderToTheFrontWithoutDuplicates)
+{
+    std::vector<std::string> entries;
+    entries = workspace::rememberFolderView(entries, "/a", {false, workspace::SortBy::NameAsc});
+    entries = workspace::rememberFolderView(entries, "/b", {false, workspace::SortBy::NameAsc});
+    entries = workspace::rememberFolderView(entries, "/a", {true, workspace::SortBy::SizeAsc});
+    ASSERT_EQ(entries.size(), 2u);
+    EXPECT_EQ(entries[0], "grid|size-asc|/a");
+    EXPECT_TRUE(workspace::findFolderView(entries, "/a")->grid);
+}
+
+TEST(WorkspaceState, RememberingDropsTheOldestPastTheCap)
+{
+    std::vector<std::string> entries;
+    for (int i = 0; i < 201; ++i)
+        entries = workspace::rememberFolderView(entries, "/f" + std::to_string(i), {});
+    EXPECT_EQ(entries.size(), 200u);
+    EXPECT_FALSE(workspace::findFolderView(entries, "/f0").has_value());
+    EXPECT_TRUE(workspace::findFolderView(entries, "/f200").has_value());
+}
+
+TEST(WorkspaceState, RememberingDropsDamagedEntries)
+{
+    const auto entries = workspace::rememberFolderView({"junk"}, "/a", {});
+    EXPECT_EQ(entries.size(), 1u);
+}

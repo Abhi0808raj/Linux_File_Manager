@@ -59,6 +59,10 @@ public:
     // Settings > Files & folders > "Folders first", in every column and order.
     void setFoldersFirst(bool on) { proxy_->setFoldersFirst(on); }
 
+    // The sort on screen, as the table header shows it.
+    int sortColumn() const;
+    Qt::SortOrder sortOrder() const;
+
     // Sorts the shared model, so the grid follows the table's order.
     void setSortColumn(int column, Qt::SortOrder order);
 
@@ -130,6 +134,8 @@ signals:
     void showHiddenFilesChanged(bool show);
     // Table or grid now shows; the window's List / Grid toggle follows it.
     void viewModeChanged(ViewMode mode);
+    // The sort changed: a header click, the menu's Sort By, or setSortColumn.
+    void sortChanged();
 
 private:
     QFileSystemModel* model_     = nullptr;  // owned
