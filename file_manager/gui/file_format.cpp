@@ -1,8 +1,11 @@
 #include "gui/file_format.hpp"
 
 #include <QCoreApplication>
-#include <QDir>
 #include <QMimeDatabase>
+
+#include "controllers/home_folder.hpp"
+#include "controllers/path_conversion.hpp"
+#include "core/display_rules.hpp"
 
 namespace FileFormat {
 
@@ -12,32 +15,16 @@ QString tr(const char* text) { return QCoreApplication::translate("FileFormat", 
 
 QString size(qint64 bytes, const QLocale& locale)
 {
-    if (bytes < 0) bytes = 0;
-    if (bytes < 1000)
-        return bytes == 1 ? tr("1 byte") : tr("%1 bytes").arg(locale.toString(bytes));
+    const display::SizeParts parts = display::sizeParts(bytes);
+    if (parts.unit < 0) {
+        const qint64 count = qint64(parts.value);
+        return count == 1 ? tr("1 byte") : tr("%1 bytes").arg(locale.toString(count));
+    }
 
     static const char* const units[] = {"KB", "MB", "GB", "TB", "PB"};
-    double value = static_cast<double>(bytes);
-    int unit = -1;
-    while (value >= 1000.0 && unit < 4) {
-        value /= 1000.0;
-        ++unit;
-    }
-    // 999.96 KB rounds to "1000 KB"; show it as "1.0 MB" instead.
-    if (value >= 999.5 && unit < 4) {
-        value /= 1000.0;
-        ++unit;
-    }
-
-    QString number;
-    if (value < 9.95) {
-        number = locale.toString(value, 'f', 1);
-        const QString zero = QString(locale.decimalPoint()) + locale.zeroDigit();
-        if (number.endsWith(zero)) number.chop(zero.size());
-    } else {
-        number = locale.toString(qRound64(value));
-    }
-    return number + QLatin1Char(' ') + QLatin1String(units[unit]);
+    const QString number = parts.decimals == 1 ? locale.toString(parts.value, 'f', 1)
+                                               : locale.toString(qRound64(parts.value));
+    return number + QLatin1Char(' ') + QLatin1String(units[parts.unit]);
 }
 
 QString modified(const QDateTime& when, const QDateTime& now, const QLocale& locale)
@@ -104,11 +91,13 @@ QString available(qint64 bytes, const QLocale& locale)
 
 QString folderName(const QString& path)
 {
-    const QString clean = QDir::cleanPath(path);
-    if (clean == QDir::cleanPath(QDir::homePath())) return tr("Home");
-    if (QDir(clean).isRoot()) return tr("Computer");
-    const QString name = QFileInfo(clean).fileName();
-    return name.isEmpty() ? clean : name;
+    const display::FolderLabel label = display::folderLabel(toPath(path), toPath(homeFolder()));
+    switch (label.kind) {
+    case display::FolderKind::Home: return tr("Home");
+    case display::FolderKind::Root: return tr("Computer");
+    case display::FolderKind::Named: break;
+    }
+    return toQString(label.name);
 }
 
 } // namespace FileFormat
