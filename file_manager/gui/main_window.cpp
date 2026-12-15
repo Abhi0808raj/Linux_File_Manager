@@ -24,7 +24,6 @@
 #include "gui/dropdown_button.hpp"
 #include "gui/file_format.hpp"
 #include "controllers/file_operation_queue.hpp"
-#include "controllers/home_folder.hpp"
 #include "controllers/sidebar_places.hpp"
 #include "controllers/workspace_system.hpp"
 #include "gui/file_operations_page.hpp"
@@ -59,9 +58,10 @@ MainWindow::MainWindow(QWidget* parent)
     if (!menuBar()->isNativeMenuBar())
         menuBar()->hide();
 
-    // Start at the folder chosen in Settings > General. FileView owns
-    // navigation. The file list starts with keyboard focus, as in other file managers.
-    fileView_->navigateTo(WorkspaceSystem::startupFolder());
+    // Open the folder of the tab setupTabs selected (last session's, or the
+    // startup location). FileView owns navigation. The file list starts with
+    // keyboard focus, as in other file managers.
+    fileView_->navigateTo(tabs_->tabPath(tabs_->currentIndex()));
     fileView_->setFocus(Qt::OtherFocusReason);
 }
 
@@ -524,12 +524,32 @@ void MainWindow::closeEvent(QCloseEvent* event)
             return;
         }
     }
+
+    // shortcut: with several windows open, the last window closed wins; save per window if that matters.
+    // Settings is not saved: stand in with the folder tab showing the file list.
+    int selected = tabs_->currentIndex();
+    for (int i = 0; i < tabs_->count() && tabs_->isSettingsTab(selected); ++i)
+        if (tabs_->tabPath(i) == fileView_->currentPath()) selected = i;
+    QStringList folders;
+    int current = 0;
+    for (int i = 0; i < tabs_->count(); ++i) {
+        if (tabs_->isSettingsTab(i))
+            continue;
+        if (i == selected)
+            current = folders.size();
+        folders << tabs_->tabPath(i);
+    }
+    WorkspaceSystem::setSavedTabs(folders, current);
     QMainWindow::closeEvent(event);
 }
 
 void MainWindow::setupTabs()
 {
-    tabs_->addFolderTab(homeFolder());
+    // Before currentChanged is connected, so filling the bar navigates nowhere.
+    const WorkspaceSystem::Tabs startup = WorkspaceSystem::startupTabs();
+    for (const QString& folder : startup.folders)
+        tabs_->addFolderTab(folder);
+    tabs_->setCurrentIndex(startup.current);
 
     // Switching tabs opens that tab's folder. Tabs share one file list and
     // one Back/Forward history for now.
