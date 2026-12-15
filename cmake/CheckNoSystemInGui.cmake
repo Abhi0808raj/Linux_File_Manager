@@ -25,8 +25,6 @@ set(_regex "^[ \t]*#[ \t]*include[ \t]*[<\"](${_alt})[\">]")
 # when that code moves out; the check fails on a stale entry so the list only
 # shrinks. Never add to it.
 set(_baseline
-    "file_manager/gui/file_format.cpp|QDir"
-    "file_manager/gui/operation_text.cpp|QDir"
     "file_manager/gui/theme.cpp|QDir"
     "file_manager/gui/theme.cpp|QFile"
 )

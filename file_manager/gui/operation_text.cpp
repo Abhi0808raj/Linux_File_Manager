@@ -1,11 +1,13 @@
 #include "gui/operation_text.hpp"
 
 #include <QCoreApplication>
-#include <QDir>
 #include <QFileInfo>
 
 #include "gui/file_format.hpp"
 #include "controllers/file_operation_queue.hpp"
+#include "controllers/home_folder.hpp"
+#include "controllers/path_conversion.hpp"
+#include "core/display_rules.hpp"
 
 namespace OperationText {
 
@@ -165,10 +167,10 @@ QString timeLeft(qint64 seconds)
 QString place(const QString& folder)
 {
     const QString name = FileFormat::folderName(folder);
-    QDir dir(folder);
-    if (!dir.cdUp() || QDir::cleanPath(folder) == QDir::homePath())
+    const fs::path parent = display::placeParent(toPath(folder), toPath(homeFolder()));
+    if (parent.empty())
         return name;
-    return tr("%1 / %2").arg(FileFormat::folderName(dir.absolutePath()), name);
+    return tr("%1 / %2").arg(FileFormat::folderName(toQString(parent)), name);
 }
 
 } // namespace OperationText
