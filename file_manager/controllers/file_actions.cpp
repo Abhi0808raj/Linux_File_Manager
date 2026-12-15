@@ -76,6 +76,11 @@ void FileActions::newFile(const QString& templatePath)
     view_.refresh();
 }
 
+bool FileActions::folderExists(const QString& path)
+{
+    return QDir(path).exists();
+}
+
 void FileActions::onOpen()
 {
     const QStringList paths = view_.selectedPaths();
