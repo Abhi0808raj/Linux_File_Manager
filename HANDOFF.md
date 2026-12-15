@@ -127,7 +127,7 @@ Minor items m1–m15 are listed in [CodeBaseAnalysis.md §6](CodeBaseAnalysis.md
 | `file_manager/controllers/file_operation_queue.cpp` + `file_manager/core/file_transfer.cpp` | Background copy and move: worker thread, progress, pause, cancel, conflicts |
 | `file_manager/gui/main_window.cpp` + `mainwindow.ui` | Host window: toolbar, sidebar, menus (bugs M5 and M6 are here) |
 | `include/core/context_menu_action_state.hpp` | Pure rules for which menu items are enabled. Change these rules here and in its tests. |
-| `cmake/CheckNoQtInCore.cmake`, `cmake/CheckNoGuiInControllers.cmake` | Layer checks run by ctest: no Qt in core, no gui headers in controllers |
+| `cmake/CheckNoQtInCore.cmake`, `cmake/CheckNoGuiInControllers.cmake`, `cmake/CheckNoSystemInGui.cmake` | Layer checks run by ctest: no Qt in core, no gui headers in controllers, no disk/settings/system headers in gui (with a shrinking baseline) |
 | `file_manager/core/file_system.cpp` | All disk operations (M7) |
 | `include/core/plugin_interface.hpp` | Plugin ABI. Changing it breaks the bundled plugins; versioning is planned for Phase 3.2. |
 | `tests/unit/test_file_view.cpp` | Uses the `FileViewTestAccess` friend class to read private history state |
@@ -141,7 +141,7 @@ Minor items m1–m15 are listed in [CodeBaseAnalysis.md §6](CodeBaseAnalysis.md
 ## 7. Conventions and gotchas
 
 - **Qt 6 only.** Widget tests carry the ctest label `ui` and open windows; run the rest with `ctest -LE ui`. Give any new widget test `PROPERTIES LABELS ui`.
-- **Three layers, checked by ctest:** `gui` → `controllers` → `core`. Core has no Qt; controllers may use Qt but never `include/gui`. See [CLAUDE.md](CLAUDE.md).
+- **Three layers, checked by ctest:** `gui` → `controllers` → `core`. Core has no Qt; controllers may use Qt but never `include/gui`; gui never includes disk, settings or system headers. See [CLAUDE.md](CLAUDE.md).
 - **The first configure downloads GoogleTest and RapidCheck,** so it needs network access.
 - **Plugins build to `build/plugins/`.** The plugin tests get this path from the `PLUGIN_BUILD_DIR` compile definition.
 - **Errors go through `FM_INFO` / `FM_WARNING` / `FM_ERROR`,** never `std::cerr`. The log is `file_manager.log` in `QStandardPaths::AppDataLocation`; the logger has no Qt, so `app/main.cpp` sets that folder at startup (`Logger::setLogDirectory`).

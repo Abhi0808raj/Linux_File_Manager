@@ -1,15 +1,13 @@
 #include "gui/navigation_sidebar.hpp"
 
-#include <QDir>
 #include <QLabel>
 #include <QListWidget>
 #include <QPainter>
 #include <QPushButton>
-#include <QStandardPaths>
-#include <QStorageInfo>
 #include <QStyledItemDelegate>
 #include <QVBoxLayout>
 
+#include "controllers/sidebar_places.hpp"
 #include "gui/file_format.hpp"
 #include "gui/item_painting.hpp"
 #include "gui/theme.hpp"
@@ -105,29 +103,6 @@ QFrame* separator(QWidget* parent)
     return line;
 }
 
-QString trashPath()
-{
-#if defined(Q_OS_MACOS)
-    return QDir::homePath() + QStringLiteral("/.Trash");
-#else
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-           + QStringLiteral("/Trash/files");
-#endif
-}
-
-bool isExternalVolume(const QString& root)
-{
-    for (const char* prefix : {"/Volumes/", "/media/", "/run/media/", "/mnt/"})
-        if (root.startsWith(QLatin1String(prefix))) return true;
-    return false;
-}
-
-QString canonical(const QString& path)
-{
-    const QString c = QFileInfo(path).canonicalFilePath();
-    return c.isEmpty() ? QDir::cleanPath(path) : c;
-}
-
 } // namespace
 
 NavigationSidebar::NavigationSidebar(QWidget* parent)
@@ -142,14 +117,11 @@ NavigationSidebar::NavigationSidebar(QWidget* parent)
     layout->setSpacing(theme.space(8));
 
     favorites_ = makeList(QStringLiteral("favoritesList"), false);
-    const auto location = [](QStandardPaths::StandardLocation l) {
-        return QStandardPaths::writableLocation(l);
-    };
-    addPlace(favorites_, tr("Home"),      QDir::homePath(),                      QStringLiteral("home"));
-    addPlace(favorites_, tr("Documents"), location(QStandardPaths::DocumentsLocation), QStringLiteral("folder"));
-    addPlace(favorites_, tr("Downloads"), location(QStandardPaths::DownloadLocation),  QStringLiteral("downloads"));
-    addPlace(favorites_, tr("Pictures"),  location(QStandardPaths::PicturesLocation),  QStringLiteral("pictures"));
-    addPlace(favorites_, tr("Trash"),     trashPath(),                            QStringLiteral("trash"));
+    addPlace(favorites_, tr("Home"),      sidebar_places::home(),      QStringLiteral("home"));
+    addPlace(favorites_, tr("Documents"), sidebar_places::documents(), QStringLiteral("folder"));
+    addPlace(favorites_, tr("Downloads"), sidebar_places::downloads(), QStringLiteral("downloads"));
+    addPlace(favorites_, tr("Pictures"),  sidebar_places::pictures(),  QStringLiteral("pictures"));
+    addPlace(favorites_, tr("Trash"),     sidebar_places::trash(),     QStringLiteral("trash"));
 
     devices_ = makeList(QStringLiteral("devicesList"), true);
     populateDevices();
@@ -194,14 +166,14 @@ QListWidget* NavigationSidebar::makeList(const QString& objectName, bool plain)
     return list;
 }
 
-void NavigationSidebar::addPlace(QListWidget* list, const QString& label, const QString& path,
-                                 const QString& iconName)
+void NavigationSidebar::addPlace(QListWidget* list, const QString& label,
+                                 const sidebar_places::Place& place, const QString& iconName)
 {
     auto* item = new QListWidgetItem(label, list);
-    item->setData(PathRole, path);
+    item->setData(PathRole, place.path);
     item->setData(IconRole, iconName);
-    item->setToolTip(path);
-    if (path.isEmpty() || !QFileInfo(path).isDir()) {
+    item->setToolTip(place.path);
+    if (!place.available) {
         item->setFlags(item->flags() & ~Qt::ItemIsEnabled);
         item->setToolTip(tr("Not available on this computer"));
     }
@@ -210,11 +182,9 @@ void NavigationSidebar::addPlace(QListWidget* list, const QString& label, const 
 void NavigationSidebar::populateDevices()
 {
     devices_->clear();
-    addPlace(devices_, tr("Computer"), QDir::rootPath(), QString());
-    for (const QStorageInfo& volume : QStorageInfo::mountedVolumes()) {
-        if (!volume.isValid() || !volume.isReady() || !isExternalVolume(volume.rootPath()))
-            continue;
-        addPlace(devices_, volume.displayName(), volume.rootPath(), QString());
+    addPlace(devices_, tr("Computer"), sidebar_places::computer(), QString());
+    for (const sidebar_places::Volume& volume : sidebar_places::externalVolumes()) {
+        addPlace(devices_, volume.name, volume.place, QString());
         // Eject marker from the design; ejecting is not wired yet.
         devices_->item(devices_->count() - 1)->setData(TrailingRole, QStringLiteral("⏏"));
     }
@@ -245,14 +215,15 @@ void NavigationSidebar::onItemClicked(QListWidgetItem* item)
 
 void NavigationSidebar::setCurrentPath(const QString& path)
 {
-    const QString target = canonical(path);
+    const QString target = sidebar_places::canonicalPath(path);
     bool found = false;
     for (QListWidget* list : {favorites_, devices_}) {
         QListWidgetItem* match = nullptr;
         if (!found) {
             for (int row = 0; row < list->count(); ++row) {
                 QListWidgetItem* item = list->item(row);
-                if ((item->flags() & Qt::ItemIsEnabled) && canonical(itemPath(item)) == target) {
+                if ((item->flags() & Qt::ItemIsEnabled)
+                    && sidebar_places::canonicalPath(itemPath(item)) == target) {
                     match = item;
                     break;
                 }
@@ -266,8 +237,6 @@ void NavigationSidebar::setCurrentPath(const QString& path)
         }
     }
 
-    const QStorageInfo volume(path);
-    freeSpace_->setText(volume.isValid()
-        ? FileFormat::freeOf(volume.bytesAvailable(), volume.bytesTotal())
-        : QString());
+    const sidebar_places::Space space = sidebar_places::spaceFor(path);
+    freeSpace_->setText(space.valid ? FileFormat::freeOf(space.available, space.total) : QString());
 }

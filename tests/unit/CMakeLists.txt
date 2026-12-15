@@ -2,7 +2,8 @@
 # rest with `ctest -LE ui`; give any new widget test the same label.
 
 # test_filesystem, test_error_handler, test_logger, test_file_creation,
-# test_file_operations, test_navigation_history, test_context_menu_action_state:
+# test_file_operations, test_navigation_history, test_folder_fallback,
+# test_context_menu_action_state, test_display_rules:
 # Qt-free: they link only fm_core. Include dirs come from it (PUBLIC).
 
 add_executable(test_filesystem test_file_system.cpp)
@@ -28,6 +29,14 @@ gtest_discover_tests(test_file_operations)
 add_executable(test_navigation_history test_navigation_history.cpp)
 target_link_libraries(test_navigation_history PRIVATE fm_core GTest::gtest_main)
 gtest_discover_tests(test_navigation_history)
+
+add_executable(test_folder_fallback test_folder_fallback.cpp)
+target_link_libraries(test_folder_fallback PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_folder_fallback)
+
+add_executable(test_display_rules test_display_rules.cpp)
+target_link_libraries(test_display_rules PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_display_rules)
 
 # add_test (not gtest_discover_tests) because this target depends on .so files
 # that are not guaranteed to exist at CMake configure/build time for POST_BUILD discovery.
@@ -146,3 +155,28 @@ gtest_discover_tests(test_file_operation_queue PROPERTIES TIMEOUT 120 LABELS ui)
 add_executable(test_file_operation_queue_logic test_file_operation_queue_logic.cpp)
 target_link_libraries(test_file_operation_queue_logic PRIVATE fm_controllers GTest::gtest_main Qt6::Test)
 gtest_discover_tests(test_file_operation_queue_logic PROPERTIES TIMEOUT 120)
+
+# Saved Light/Dark and density choice (QCoreApplication, temporary settings)
+add_executable(test_theme_settings test_theme_settings.cpp)
+target_link_libraries(test_theme_settings PRIVATE fm_controllers GTest::gtest_main)
+gtest_discover_tests(test_theme_settings)
+
+# volume_rules: which mounted drives the sidebar lists (Qt-free)
+add_executable(test_volume_rules test_volume_rules.cpp)
+target_link_libraries(test_volume_rules PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_volume_rules)
+
+# sidebar_places: system lookups behind the sidebar (QtCore only, no window)
+add_executable(test_sidebar_places test_sidebar_places.cpp)
+target_link_libraries(test_sidebar_places PRIVATE fm_controllers GTest::gtest_main)
+gtest_discover_tests(test_sidebar_places)
+
+# Location field and breadcrumb path rules: "~", cleaning, crumbs (Qt-free)
+add_executable(test_path_input test_path_input.cpp)
+target_link_libraries(test_path_input PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_path_input)
+
+# WorkspaceSystem: settings and system lookups for the main window (QCoreApplication only)
+add_executable(test_workspace_system test_workspace_system.cpp)
+target_link_libraries(test_workspace_system PRIVATE fm_controllers GTest::gtest_main)
+gtest_discover_tests(test_workspace_system)

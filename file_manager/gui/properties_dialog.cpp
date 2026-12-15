@@ -10,9 +10,6 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
-#include <chrono>
-#include <filesystem>
-
 // ---------------------------------------------------------------------------
 // Static helpers (internal linkage)
 // ---------------------------------------------------------------------------
@@ -40,37 +37,19 @@ QString formatSize(std::optional<uintmax_t> bytes)
     return QString::number(value, 'f', 1) + " " + units[unitIndex];
 }
 
-/// Formats filesystem permissions as a 4-digit octal string (e.g. "0755").
-QString formatPermissions(const QString& absolutePath)
+/// Formats permission bits as a 4-digit octal string (e.g. "0755").
+QString formatPermissions(std::optional<unsigned> bits)
 {
-    std::error_code ec;
-    auto status = std::filesystem::status(toPath(absolutePath), ec);
-    if (ec)
+    if (!bits.has_value())
         return QString();
 
-    auto perms = status.permissions();
-    return QString::asprintf("%04o", static_cast<unsigned>(perms) & 07777);
+    return QString::asprintf("%04o", bits.value());
 }
 
-/// Converts std::filesystem::file_time_type to QDateTime and formats as
-/// "yyyy-MM-dd HH:mm:ss".
-QString formatModifiedDate(std::optional<std::filesystem::file_time_type> fileTime)
+/// Formats a file time as "yyyy-MM-dd HH:mm:ss".
+QString formatModifiedDate(std::int64_t unixMillis)
 {
-    if (!fileTime.has_value())
-        return QString();
-
-    // Convert file_time_type to system_clock time_point (C++17-compatible).
-    // file_clock and system_clock share the same epoch on most implementations;
-    // use duration arithmetic to avoid the C++20-only clock_cast.
-    auto fileTP = fileTime.value();
-    auto fileDuration = fileTP.time_since_epoch();
-    auto sctp = std::chrono::time_point<std::chrono::system_clock,
-                    decltype(fileDuration)>(fileDuration);
-    auto epoch = std::chrono::duration_cast<std::chrono::milliseconds>(
-                     sctp.time_since_epoch())
-                     .count();
-
-    QDateTime dt = QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(epoch));
+    QDateTime dt = QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(unixMillis));
     return dt.toString(QStringLiteral("yyyy-MM-dd HH:mm:ss"));
 }
 
@@ -118,14 +97,14 @@ PropertiesDialog::PropertiesDialog(const QString& absolutePath, QWidget* parent)
         valid_ = false;
         return;
     }
-    view_.modified = formatModifiedDate(timeOpt);
+    view_.modified = formatModifiedDate(fileTimeToUnixMillis(timeOpt.value()));
     if (view_.modified.isEmpty()) {
         valid_ = false;
         return;
     }
 
     // Permissions
-    view_.permissions = formatPermissions(absolutePath);
+    view_.permissions = formatPermissions(FileSystem::permissions(toPath(absolutePath)));
     if (view_.permissions.isEmpty()) {
         valid_ = false;
         return;

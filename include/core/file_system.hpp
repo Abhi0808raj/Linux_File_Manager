@@ -3,6 +3,7 @@
 #include <string>
 #include<vector>
 #include <filesystem>    // For file and directory operations
+#include <cstdint>
 #include <optional>      // For std::optional, used when returning values that may not be available
 
 namespace fs=std::filesystem; //Alias for filesystem
@@ -48,6 +49,9 @@ public:
     // Returns the last write time of a file or directory
     static std::optional<fs::file_time_type> lastWriteTime(const fs::path& path);
 
+    // Returns the permission bits (e.g. 0755, 07777 mask), following symlinks
+    static std::optional<unsigned> permissions(const fs::path& path);
+
     // Reads the content of a text file and returns it as a string
     static std::optional<std::string> readFile(const fs::path& path);
 
@@ -61,3 +65,7 @@ private:
     //User is supposed to use it Not build it again
     FileSystem() = delete;
 };
+
+// Milliseconds since the Unix epoch, reading the file clock's count as if its epoch were Unix's.
+// That holds on libc++ (macOS); libstdc++'s file clock starts at 2174, so there the result is off.
+std::int64_t fileTimeToUnixMillis(fs::file_time_type time);

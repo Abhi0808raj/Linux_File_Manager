@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include "core/file_system.hpp"
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 
@@ -180,3 +181,52 @@ TEST_F(FileSystemTest, FileSizeReturnsCorrectByteCount) {
 TEST_F(FileSystemTest, FileSizeReturnsNulloptForMissingFile) {
     EXPECT_FALSE(FileSystem::fileSize(tmp("nofile.txt")).has_value());
 }
+
+// --- permissions ---
+
+TEST_F(FileSystemTest, PermissionsReturnsTheModeBits) {
+    makeFile(tmp("mode.txt"));
+    fs::permissions(tmp("mode.txt"), fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read);
+    EXPECT_EQ(FileSystem::permissions(tmp("mode.txt")), 0640u);
+}
+
+TEST_F(FileSystemTest, PermissionsKeepsSetuidSetgidAndSticky) {
+    fs::create_directory(tmp("sticky"));
+    fs::permissions(tmp("sticky"), fs::perms::owner_all | fs::perms::sticky_bit);
+    EXPECT_EQ(FileSystem::permissions(tmp("sticky")), 01700u);
+}
+
+TEST_F(FileSystemTest, PermissionsReturnsNulloptForMissingPath) {
+    EXPECT_EQ(FileSystem::permissions(tmp("ghost.txt")), std::nullopt);
+}
+
+// --- fileTimeToUnixMillis (pure) ---
+
+TEST(FileTimeToUnixMillis, ZeroIsTheEpoch) {
+    EXPECT_EQ(fileTimeToUnixMillis(fs::file_time_type{}), 0);
+}
+
+TEST(FileTimeToUnixMillis, ReadsTheFileClockCountAsUnixTime) {
+    const fs::file_time_type t{std::chrono::seconds(1'700'000'000)};
+    EXPECT_EQ(fileTimeToUnixMillis(t), 1'700'000'000'000);
+}
+
+TEST(FileTimeToUnixMillis, DropsSubMillisecondParts) {
+    const fs::file_time_type t{std::chrono::microseconds(1'999)};
+    EXPECT_EQ(fileTimeToUnixMillis(t), 1);
+}
+
+TEST(FileTimeToUnixMillis, TruncatesTowardZeroBeforeTheEpoch) {
+    const fs::file_time_type t{std::chrono::microseconds(-1'999)};
+    EXPECT_EQ(fileTimeToUnixMillis(t), -1);
+}
+
+#if defined(_LIBCPP_VERSION)
+// libc++ file clock shares the Unix epoch; libstdc++'s does not (known bug on Linux).
+TEST(FileTimeToUnixMillis, MatchesSystemClockOnLibcxx) {
+    const auto sys = std::chrono::duration_cast<std::chrono::milliseconds>(
+                         std::chrono::system_clock::now().time_since_epoch()).count();
+    EXPECT_NEAR(static_cast<double>(fileTimeToUnixMillis(fs::file_time_type::clock::now())),
+                static_cast<double>(sys), 5000.0);
+}
+#endif

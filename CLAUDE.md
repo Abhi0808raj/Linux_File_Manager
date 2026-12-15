@@ -8,6 +8,16 @@ Notes for anyone (human or AI) changing this code. The product goals are in
 - `fm_core` (`file_manager/core`, `include/core`) has no Qt. The `NoQtInCore` test fails the build if Qt appears there.
 - `fm_controllers` may use Qt but never `include/gui`. The `NoGuiInControllers` test checks this.
 - `gui` only draws and forwards input. Decisions belong in a controller or the core.
+  Before adding code to `gui`, ask: could this be tested without creating a widget? If yes, it is not gui code.
+  - Rules (rounding, picking a fallback, cleaning or expanding a path, naming) are pure core functions with tests.
+    `gui` only turns their result into translated text.
+  - Disk, settings, processes and mounted drives go through a controller, never straight from `gui`. This also keeps
+    slow calls off the GUI thread.
+  - A new file in `gui` defines a widget, delegate, model proxy or dialog. A namespace of free helper functions
+    there belongs in core or a controller.
+  - The `NoSystemInGui` test fails if `gui` includes `QFile`, `QDir`, `QSettings`, `QStorageInfo`, `QProcess`,
+    `QStandardPaths`, `<filesystem>` and similar. Its baseline lists code written before the check; when you move
+    that code out, delete its entry. Never add one.
 - Nothing slow runs on the GUI thread. Disk work goes through `FileOperationQueue` (worker thread, progress, cancel).
   A slow disk or network share must never freeze the window.
 
