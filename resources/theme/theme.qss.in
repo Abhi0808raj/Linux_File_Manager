@@ -310,6 +310,13 @@ QFrame[role="separator"] {
     border: none;
 }
 
+/* Settings > Appearance "Theme" box: a heading over a row of radios */
+QFrame[role="optionGroup"] {
+    background-color: transparent;
+    border: 1px solid {{color.outline-variant}};
+    border-radius: {{radius.medium}};
+}
+
 /* ---------- Search field and breadcrumb ---------- */
 
 QFrame#searchField {
