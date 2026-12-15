@@ -168,8 +168,11 @@ void MainWindow::setupWorkspace()
     content->addWidget(fileView_, 1);
 
     // Status line: item counts and file operations on the left, free space
-    // on the right.
-    auto* statusRow = new QHBoxLayout;
+    // on the right. In its own widget so Settings can hide it.
+    statusBar_ = new QWidget(filesPage_);
+    statusBar_->setObjectName(QStringLiteral("statusBar"));
+    auto* statusRow = new QHBoxLayout(statusBar_);
+    statusRow->setContentsMargins(0, 0, 0, 0);
     statusRow->setSpacing(theme.space(16));
     statusItems_ = new QLabel(filesPage_);
     statusItems_->setObjectName(QStringLiteral("statusItems"));
@@ -182,7 +185,7 @@ void MainWindow::setupWorkspace()
     statusRow->addWidget(operationStatus_);
     statusRow->addStretch(1);
     statusRow->addWidget(statusSpace_);
-    content->addLayout(statusRow);
+    content->addWidget(statusBar_);
 
     comingSoon_ = new ComingSoonPage(contentStack_);
     operationsPage_ = new FileOperationsPage(fileView_->operationQueue(), contentStack_);
@@ -250,6 +253,7 @@ void MainWindow::showFiles()
     // Re-read here so a change made in Settings applies as soon as the list is back.
     fileView_->setSingleClickOpen(WorkspaceSystem::itemActivation()
                                   == WorkspaceSystem::ItemActivation::SingleClick);
+    statusBar_->setVisible(WorkspaceSystem::showStatusBar());
     fileView_->setFocus(Qt::OtherFocusReason);
 }
 
@@ -588,6 +592,7 @@ void MainWindow::restoreViewSettings()
     fileView_->setShowHiddenFiles(WorkspaceSystem::showHiddenFiles());
     fileView_->setSingleClickOpen(WorkspaceSystem::itemActivation()
                                   == WorkspaceSystem::ItemActivation::SingleClick);
+    statusBar_->setVisible(WorkspaceSystem::showStatusBar());
     connect(fileView_, &FileView::showHiddenFilesChanged, this, &WorkspaceSystem::setShowHiddenFiles);
     ui->menuView->addSeparator();
     ui->menuView->addAction(fileView_->showHiddenAction());

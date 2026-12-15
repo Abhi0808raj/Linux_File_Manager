@@ -277,4 +277,20 @@ TEST_F(WorkspaceSystemTest, ResetGeneralRestoresDefaultsAndKeepsHistory)
     EXPECT_EQ(savedTabs().folders, QStringList({QStringLiteral("/tmp")}));
 }
 
+TEST_F(WorkspaceSystemTest, StatusBarShownUntilTurnedOff)
+{
+    EXPECT_TRUE(WorkspaceSystem::showStatusBar());
+    WorkspaceSystem::setShowStatusBar(false);
+    EXPECT_FALSE(WorkspaceSystem::showStatusBar());
+    WorkspaceSystem::setShowStatusBar(true);
+    EXPECT_TRUE(WorkspaceSystem::showStatusBar());
+}
+
+TEST_F(WorkspaceSystemTest, ResetStatusBarShowsItAgain)
+{
+    WorkspaceSystem::setShowStatusBar(false);
+    WorkspaceSystem::resetStatusBar();
+    EXPECT_TRUE(WorkspaceSystem::showStatusBar());
+}
+
 } // namespace
