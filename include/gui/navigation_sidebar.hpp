@@ -6,6 +6,7 @@ class QLabel;
 class QListWidget;
 class QListWidgetItem;
 class QPushButton;
+namespace sidebar_places { struct Place; }
 
 /**
  * The "Places" panel from the Figma workspace:
@@ -33,7 +34,7 @@ signals:
 
 private:
     QListWidget* makeList(const QString& objectName, bool plain);
-    void addPlace(QListWidget* list, const QString& label, const QString& path,
+    void addPlace(QListWidget* list, const QString& label, const sidebar_places::Place& place,
                   const QString& iconName);
     void populateDevices();
     void fitListHeights();

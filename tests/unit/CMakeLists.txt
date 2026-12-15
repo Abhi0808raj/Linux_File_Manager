@@ -151,3 +151,13 @@ gtest_discover_tests(test_file_operation_queue_logic PROPERTIES TIMEOUT 120)
 add_executable(test_theme_settings test_theme_settings.cpp)
 target_link_libraries(test_theme_settings PRIVATE fm_controllers GTest::gtest_main)
 gtest_discover_tests(test_theme_settings)
+
+# volume_rules: which mounted drives the sidebar lists (Qt-free)
+add_executable(test_volume_rules test_volume_rules.cpp)
+target_link_libraries(test_volume_rules PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_volume_rules)
+
+# sidebar_places: system lookups behind the sidebar (QtCore only, no window)
+add_executable(test_sidebar_places test_sidebar_places.cpp)
+target_link_libraries(test_sidebar_places PRIVATE fm_controllers GTest::gtest_main)
+gtest_discover_tests(test_sidebar_places)
