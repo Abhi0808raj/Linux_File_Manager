@@ -12,6 +12,7 @@
 #include "controllers/home_folder.hpp"
 #include "controllers/path_conversion.hpp"
 #include "core/tab_restore.hpp"
+#include "core/workspace_state.hpp"
 
 namespace {
 const char* kShowHiddenKey = "view/showHiddenFiles";
@@ -31,6 +32,8 @@ const char* const kNewTabNames[] = {"current", "home", "startup"};
 const char* kStatusBarKey = "appearance/showStatusBar";
 const char* kIconSizeKey = "appearance/iconSize";
 const char* kPreviewPaneKey = "appearance/showPreviewPane";
+const char* kViewModeKey = "workspace/viewMode";
+const char* kPreviewWidthKey = "workspace/previewWidth";
 } // namespace
 
 namespace WorkspaceSystem {
@@ -220,6 +223,26 @@ void setShowPreviewPane(bool show)
 void resetPreviewPane()
 {
     QSettings().remove(QLatin1String(kPreviewPaneKey));
+}
+
+bool gridView()
+{
+    return workspace::parseGridView(QSettings().value(kViewModeKey).toString().toStdString());
+}
+
+void setGridView(bool grid)
+{
+    QSettings().setValue(kViewModeKey, QLatin1String(workspace::viewModeName(grid)));
+}
+
+int previewWidth(int available)
+{
+    return workspace::clampPreviewWidth(QSettings().value(kPreviewWidthKey, 0).toInt(), available);
+}
+
+void setPreviewWidth(int width)
+{
+    QSettings().setValue(kPreviewWidthKey, width);
 }
 
 QString templatesFolder()

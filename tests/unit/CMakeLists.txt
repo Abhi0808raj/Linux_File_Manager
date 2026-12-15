@@ -3,7 +3,7 @@
 
 # test_filesystem, test_error_handler, test_logger, test_file_creation,
 # test_file_operations, test_navigation_history, test_folder_fallback, test_tab_restore,
-# test_context_menu_action_state, test_display_rules, test_icon_size:
+# test_context_menu_action_state, test_display_rules, test_icon_size, test_workspace_state:
 # Qt-free: they link only fm_core. Include dirs come from it (PUBLIC).
 
 add_executable(test_filesystem test_file_system.cpp)
@@ -45,6 +45,10 @@ gtest_discover_tests(test_display_rules)
 add_executable(test_icon_size test_icon_size.cpp)
 target_link_libraries(test_icon_size PRIVATE fm_core GTest::gtest_main)
 gtest_discover_tests(test_icon_size)
+
+add_executable(test_workspace_state test_workspace_state.cpp)
+target_link_libraries(test_workspace_state PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_workspace_state)
 
 # preview_rules: what the preview pane shows and how much it reads (Qt-free)
 add_executable(test_preview_rules test_preview_rules.cpp)

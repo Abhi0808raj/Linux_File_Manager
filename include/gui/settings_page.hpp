@@ -53,6 +53,10 @@ public:
     /// once it has a reset function in the constructor's table.
     void resetCategory(Category category);
 
+    /// Rebuilds the category's panel so its controls show the saved values,
+    /// after one was changed outside Settings (e.g. the Preview Pane menu item).
+    void reloadCategory(Category category);
+
     /// For panels: asks the window to show "<feature> is coming soon".
     void requestComingSoon(const QString& feature) { emit comingSoonRequested(feature); }
 

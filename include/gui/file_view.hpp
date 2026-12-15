@@ -77,6 +77,8 @@ public:
     QMenu* backgroundMenu() const { return menus_->backgroundMenu(); }
     // The checkable "Show Hidden Files" action, for the window's View menu.
     QAction* showHiddenAction() const { return menus_->showHiddenAction(); }
+    // The checkable "Preview Pane" action; the window shows the pane.
+    QAction* previewPaneAction() const { return menus_->previewPaneAction(); }
 
     // Creates a file in the current folder: empty when templatePath is
     // empty, otherwise a copy of the template. Asks for the name first.
@@ -110,7 +112,7 @@ signals:
     // the selected files (folders count as 0 bytes).
     void selectionSummaryChanged(int count, qint64 bytes);
     // A menu item for a designed but unbuilt feature was chosen, e.g.
-    // "Preview pane". The window shows its "coming soon" screen.
+    // "Terminal integration". The window shows its "coming soon" screen.
     void comingSoonRequested(const QString& feature);
     void showHiddenFilesChanged(bool show);
     // Table or grid now shows; the window's List / Grid toggle follows it.
