@@ -272,6 +272,7 @@ void MainWindow::showFiles()
     fileView_->setGridIconSize(display::iconPixels(WorkspaceSystem::iconSize()));
     setPreviewVisible(WorkspaceSystem::showPreviewPane());
     fileView_->setShowHiddenFiles(WorkspaceSystem::showHiddenFiles());
+    fileView_->setVisibleColumns(WorkspaceSystem::visibleColumns());
     fileView_->setFocus(Qt::OtherFocusReason);
 }
 
@@ -649,6 +650,7 @@ void MainWindow::setupTabs()
 void MainWindow::restoreViewSettings()
 {
     fileView_->setShowHiddenFiles(WorkspaceSystem::showHiddenFiles());
+    fileView_->setVisibleColumns(WorkspaceSystem::visibleColumns());
     fileView_->setSingleClickOpen(WorkspaceSystem::itemActivation()
                                   == WorkspaceSystem::ItemActivation::SingleClick);
     statusBar_->setVisible(WorkspaceSystem::showStatusBar());

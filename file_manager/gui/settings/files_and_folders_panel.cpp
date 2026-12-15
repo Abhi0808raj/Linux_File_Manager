@@ -34,14 +34,20 @@ QWidget* SettingsPanels::filesAndFolders(SettingsPage* page)
     QVBoxLayout* card = addCard(layout, QObject::tr("Visible columns"));
     auto* columns = new QHBoxLayout;
     columns->setSpacing(Theme::instance().space(16));
-    for (const QString& name : {QObject::tr("Name"), QObject::tr("Size"), QObject::tr("Type"),
-                                QObject::tr("Modified")}) {
-        auto* box = new SettingCheckBox(name);
-        box->setChecked(true);
-        if (name == QObject::tr("Name")) {
+    // By logical column; "Kind" as the file list's header calls it.
+    const QString names[] = {QObject::tr("Name"), QObject::tr("Size"), QObject::tr("Kind"),
+                             QObject::tr("Modified")};
+    const workspace::Columns visible = WorkspaceSystem::visibleColumns();
+    for (int column = 0; column < int(visible.size()); ++column) {
+        auto* box = new SettingCheckBox(names[column]);
+        box->setChecked(visible[column]);
+        if (column == 0) {
             // Always visible: inert but painted normally, unlike setEnabled(false).
             box->setAttribute(Qt::WA_TransparentForMouseEvents);
             box->setFocusPolicy(Qt::NoFocus);
+        } else {
+            QObject::connect(box, &QAbstractButton::toggled, box,
+                             [column](bool on) { WorkspaceSystem::setColumnVisible(column, on); });
         }
         columns->addWidget(box);
     }

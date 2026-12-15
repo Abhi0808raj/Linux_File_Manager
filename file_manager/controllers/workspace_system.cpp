@@ -16,6 +16,7 @@
 
 namespace {
 const char* kShowHiddenKey = "view/showHiddenFiles";
+const char* kVisibleColumnsKey = "files/visibleColumns";
 const char* kStartupKey = "general/startupLocation";
 const char* kLastFolderKey = "general/lastFolder";
 const char* kRestoreTabsKey = "general/restoreTabs";
@@ -48,10 +49,26 @@ void setShowHiddenFiles(bool show)
     QSettings().setValue(kShowHiddenKey, show);
 }
 
+workspace::Columns visibleColumns()
+{
+    return workspace::parseVisibleColumns(
+        QSettings().value(kVisibleColumnsKey).toString().toStdString());
+}
+
+void setColumnVisible(int column, bool visible)
+{
+    workspace::Columns columns = visibleColumns();
+    if (column <= 0 || column >= int(columns.size()))
+        return;  // Name always shows
+    columns[column] = visible;
+    QSettings().setValue(kVisibleColumnsKey,
+                         QString::fromStdString(workspace::visibleColumnsText(columns)));
+}
+
 void resetFilesAndFolders()
 {
     QSettings settings;
-    for (const char* key : {kShowHiddenKey})
+    for (const char* key : {kShowHiddenKey, kVisibleColumnsKey})
         settings.remove(QLatin1String(key));
 }
 

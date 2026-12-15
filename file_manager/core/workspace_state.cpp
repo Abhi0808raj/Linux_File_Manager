@@ -1,6 +1,7 @@
 #include "core/workspace_state.hpp"
 
 #include <algorithm>
+#include <iterator>
 
 namespace workspace {
 
@@ -20,6 +21,37 @@ int clampPreviewWidth(int saved, int available)
         return 0;
     const int most = available / 2;
     return std::clamp(saved, std::min(200, most), most);
+}
+
+namespace {
+// Indexed by logical column.
+const char* const kColumnNames[] = {"name", "size", "kind", "modified"};
+} // namespace
+
+Columns parseVisibleColumns(std::string_view saved)
+{
+    if (saved.empty())
+        return {true, true, true, true};
+    Columns columns{};
+    while (!saved.empty()) {
+        const size_t comma = saved.find(',');
+        const std::string_view name = saved.substr(0, comma);
+        for (size_t i = 0; i < std::size(kColumnNames); ++i)
+            if (name == kColumnNames[i])
+                columns[i] = true;
+        saved = comma == std::string_view::npos ? std::string_view() : saved.substr(comma + 1);
+    }
+    columns[0] = true;
+    return columns;
+}
+
+std::string visibleColumnsText(const Columns& columns)
+{
+    std::string text = kColumnNames[0];  // always, so the text is never empty
+    for (size_t i = 1; i < std::size(kColumnNames); ++i)
+        if (columns[i])
+            text += std::string(",") + kColumnNames[i];
+    return text;
 }
 
 } // namespace workspace
