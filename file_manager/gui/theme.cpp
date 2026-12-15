@@ -138,9 +138,29 @@ QIcon Theme::icon(const QString& name, const QString& role, int rotation, bool m
     return QIcon(new ThemedSvgIconEngine(name, role, rotation, mirrored));
 }
 
+namespace {
+
+bool systemIsDark()
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    return QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
+#else
+    return false;
+#endif
+}
+
+} // namespace
+
 Theme::Theme(QObject* parent)
     : QObject(parent)
 {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    // styleHints() needs a QGuiApplication; without one there is no system scheme to follow.
+    if (qGuiApp)
+        connect(qGuiApp->styleHints(), &QStyleHints::colorSchemeChanged, this, [this] {
+            if (choice_ == ModeChoice::System) show(choice_, density_);
+        });
+#endif
 }
 
 Theme& Theme::instance()
@@ -222,34 +242,40 @@ bool Theme::load(const QString& tokensPath, const QString& templatePath, QString
 // Mode, density, settings
 // ---------------------------------------------------------------------------
 
-void Theme::setMode(Mode mode)
+void Theme::show(ModeChoice choice, Density density)
 {
-    if (mode_ == mode) return;
-    mode_ = mode;
-    emit changed();
-}
-
-void Theme::setDensity(Density density)
-{
-    if (density_ == density) return;
+    const Mode mode = showsDark(choice, systemIsDark()) ? Mode::Dark : Mode::Light;
+    if (choice_ == choice && mode_ == mode && density_ == density) return;
+    choice_  = choice;
+    mode_    = mode;
     density_ = density;
     emit changed();
 }
 
+void Theme::setModeChoice(ModeChoice choice)
+{
+    show(choice, density_);
+}
+
+void Theme::setMode(Mode mode)
+{
+    show(mode == Mode::Dark ? ModeChoice::Dark : ModeChoice::Light, density_);
+}
+
+void Theme::setDensity(Density density)
+{
+    show(choice_, density);
+}
+
 void Theme::restoreSettings()
 {
-    bool systemDark = false;
-#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
-    systemDark = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
-#endif
-    const ThemeChoice choice = loadThemeChoice(systemDark);
-    mode_    = choice.dark ? Mode::Dark : Mode::Light;
-    density_ = choice.compact ? Density::Compact : Density::Comfortable;
+    const ThemeChoice saved = loadThemeChoice();
+    show(saved.mode, saved.compact ? Density::Compact : Density::Comfortable);
 }
 
 void Theme::saveSettings() const
 {
-    saveThemeChoice({mode_ == Mode::Dark, density_ == Density::Compact});
+    saveThemeChoice({choice_, density_ == Density::Compact});
 }
 
 // ---------------------------------------------------------------------------
