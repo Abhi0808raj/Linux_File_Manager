@@ -1,5 +1,6 @@
 #include "file_system.hpp"
 #include <cerrno>
+#include <chrono>
 #include <cstdio>   // renameat2 (glibc >= 2.28), renamex_np (macOS)
 #include <fcntl.h>  // AT_FDCWD
 #include <fstream>
@@ -165,6 +166,22 @@ std::optional<fs::file_time_type> FileSystem::lastWriteTime(const fs::path& path
         return std::nullopt;
     }
     return time;
+}
+
+std::optional<unsigned> FileSystem::permissions(const fs::path& path) {
+    std::error_code ec;
+    auto status = fs::status(path, ec);
+    if (ec) {
+        FM_ERROR("Error getting permissions: ", ec.message());
+        return std::nullopt;
+    }
+    return static_cast<unsigned>(status.permissions()) & 07777;
+}
+
+// C++17 has no clock_cast, so reuse the count since the file clock's epoch.
+std::int64_t fileTimeToUnixMillis(fs::file_time_type time) {
+    return static_cast<std::int64_t>(
+        std::chrono::duration_cast<std::chrono::milliseconds>(time.time_since_epoch()).count());
 }
 
 //Read contents of a file and return as string
