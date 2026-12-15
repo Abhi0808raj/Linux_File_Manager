@@ -61,4 +61,14 @@ fs::path placeParent(const fs::path& folder, const fs::path& home)
     return cleaned.parent_path();
 }
 
+bool sortsBefore(bool leftIsDir, bool rightIsDir, int columnOrder, int nameOrder,
+                 bool descending, bool foldersFirst)
+{
+    if (foldersFirst && leftIsDir != rightIsDir)
+        return leftIsDir != descending;
+    if (columnOrder != 0)
+        return columnOrder < 0;
+    return nameOrder < 0;
+}
+
 } // namespace display

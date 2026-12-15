@@ -101,3 +101,28 @@ TEST(DisplayRulesPlace, ParentShownExceptForHomeAndRoot) {
     EXPECT_TRUE(display::placeParent("/home/user/", kHome).empty());
     EXPECT_TRUE(display::placeParent("/", kHome).empty());
 }
+
+// sortsBefore: columnOrder/nameOrder are <0, 0, >0 for left vs right.
+TEST(DisplayRulesSort, FolderBeatsFileAscending) {
+    EXPECT_TRUE(display::sortsBefore(true, false, 1, 1, false, true));
+    EXPECT_FALSE(display::sortsBefore(false, true, -1, -1, false, true));
+}
+
+TEST(DisplayRulesSort, FolderStaysOnTopDescending) {
+    // A descending sort asks "does right go before left?" via lessThan(left,
+    // right) reversed, so the file must compare as "less" to end up below.
+    EXPECT_FALSE(display::sortsBefore(true, false, -1, -1, true, true));
+    EXPECT_TRUE(display::sortsBefore(false, true, 1, 1, true, true));
+}
+
+TEST(DisplayRulesSort, OffMixesFoldersAndFiles) {
+    EXPECT_TRUE(display::sortsBefore(false, true, -1, 0, false, false));
+    EXPECT_FALSE(display::sortsBefore(true, false, 1, 0, false, false));
+}
+
+TEST(DisplayRulesSort, SameKindUsesTheColumnThenTheName) {
+    EXPECT_TRUE(display::sortsBefore(true, true, -1, 1, false, true));
+    EXPECT_FALSE(display::sortsBefore(false, false, 1, -1, false, true));
+    EXPECT_TRUE(display::sortsBefore(false, false, 0, -1, false, true));
+    EXPECT_FALSE(display::sortsBefore(false, false, 0, 0, false, true));
+}

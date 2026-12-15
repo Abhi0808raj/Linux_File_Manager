@@ -3,7 +3,7 @@
 #include <QFileSystemModel>
 
 CutStateProxyModel::CutStateProxyModel(QObject* parent)
-    : QIdentityProxyModel(parent)
+    : QSortFilterProxyModel(parent)
 {
 }
 
@@ -39,5 +39,22 @@ QVariant CutStateProxyModel::data(const QModelIndex& index, int role) const
         if (!fsModel) return false;
         return isCut(fsModel->filePath(mapToSource(index)));
     }
-    return QIdentityProxyModel::data(index, role);
+    return QSortFilterProxyModel::data(index, role);
+}
+
+void CutStateProxyModel::setFoldersFirst(bool on)
+{
+    if (on == foldersFirst_)
+        return;
+    foldersFirst_ = on;
+    invalidate();
+}
+
+bool CutStateProxyModel::lessThan(const QModelIndex& left, const QModelIndex& right) const
+{
+    auto* fsModel = qobject_cast<QFileSystemModel*>(sourceModel());
+    if (!fsModel)
+        return QSortFilterProxyModel::lessThan(left, right);
+
+    return order_.lessThan(*fsModel, left, right, sortOrder() == Qt::DescendingOrder, foldersFirst_);
 }

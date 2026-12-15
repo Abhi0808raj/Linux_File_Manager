@@ -274,6 +274,7 @@ void MainWindow::showFiles()
     fileView_->setShowHiddenFiles(WorkspaceSystem::showHiddenFiles());
     fileView_->setVisibleColumns(WorkspaceSystem::visibleColumns());
     fileView_->setViewMode(WorkspaceSystem::gridView() ? ViewMode::Grid : ViewMode::Table);
+    fileView_->setFoldersFirst(WorkspaceSystem::foldersFirst());
     applySortSetting(false);
     fileView_->setFocus(Qt::OtherFocusReason);
 }
@@ -662,6 +663,7 @@ void MainWindow::restoreViewSettings()
     fileView_->setGridIconSize(display::iconPixels(WorkspaceSystem::iconSize()));
     setPreviewVisible(WorkspaceSystem::showPreviewPane());
     fileView_->setViewMode(WorkspaceSystem::gridView() ? ViewMode::Grid : ViewMode::Table);
+    fileView_->setFoldersFirst(WorkspaceSystem::foldersFirst());
     applySortSetting(true);
     // Saved only when the user clicks it (or presses its shortcut), so applying
     // the default after a reset does not write it back as a choice.
