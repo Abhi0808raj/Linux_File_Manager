@@ -17,6 +17,9 @@ const char* kStartupKey = "general/startupLocation";
 const char* kLastFolderKey = "general/lastFolder";
 // Indexed by StartupLocation.
 const char* const kStartupNames[] = {"home", "desktop", "documents", "last"};
+const char* kActivationKey = "general/openItemsWith";
+// Indexed by ItemActivation.
+const char* const kActivationNames[] = {"double", "single"};
 } // namespace
 
 namespace WorkspaceSystem {
@@ -67,6 +70,20 @@ QString startupFolder()
         break;
     }
     return !folder.isEmpty() && QFileInfo(folder).isDir() ? folder : homeFolder();
+}
+
+ItemActivation itemActivation()
+{
+    const QString saved = QSettings().value(kActivationKey).toString();
+    for (int i = 0; i < int(std::size(kActivationNames)); ++i)
+        if (saved == QLatin1String(kActivationNames[i]))
+            return static_cast<ItemActivation>(i);
+    return ItemActivation::DoubleClick;
+}
+
+void setItemActivation(ItemActivation activation)
+{
+    QSettings().setValue(kActivationKey, QLatin1String(kActivationNames[int(activation)]));
 }
 
 QString templatesFolder()

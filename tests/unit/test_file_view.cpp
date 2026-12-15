@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 #include <rapidcheck/gtest.h>
 
+#include <QAbstractProxyModel>
 #include <QApplication>
 #include <QDir>
 #include <QFileSystemModel>
@@ -1044,6 +1045,35 @@ TEST_F(FileViewTest, DoubleClickOnDirectoryNavigatesIntoIt) {
         Q_ARG(QModelIndex, subdirIdx));
     ASSERT_TRUE(invoked) << "QMetaObject::invokeMethod failed to invoke onItemActivated";
 
+    EXPECT_EQ(view.currentPath(), subdirPath);
+}
+
+// Single-click mode: a plain click on a folder opens it; a double click does not
+// open twice. Signals are emitted directly, for the same reason as above.
+TEST_F(FileViewTest, SingleClickModeOpensFolderOnClick) {
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    ASSERT_TRUE(QDir(tempDir.path()).mkdir("subdir"));
+    const QString subdirPath = tempDir.path() + "/subdir";
+
+    FileView view;
+    view.navigateTo(tempDir.path());
+    auto* table = view.findChild<QTableView*>();
+    auto* model = view.findChild<QFileSystemModel*>();
+    ASSERT_NE(table, nullptr);
+    ASSERT_NE(model, nullptr);
+    auto* proxy = qobject_cast<QAbstractProxyModel*>(table->model());
+    ASSERT_NE(proxy, nullptr);
+    const QModelIndex subdirIdx = proxy->mapFromSource(model->index(subdirPath));
+    ASSERT_TRUE(subdirIdx.isValid());
+
+    emit table->clicked(subdirIdx);
+    EXPECT_EQ(view.currentPath(), tempDir.path());  // double-click mode by default
+
+    view.setSingleClickOpen(true);
+    emit table->doubleClicked(subdirIdx);
+    EXPECT_EQ(view.currentPath(), tempDir.path());
+    emit table->clicked(subdirIdx);
     EXPECT_EQ(view.currentPath(), subdirPath);
 }
 

@@ -26,6 +26,14 @@ void setLastFolder(const QString& folder);
 // (deleted, or on a drive that is no longer mounted).
 QString startupFolder();
 
+// Settings > General > "Open files and folders", in the order the panel lists it.
+enum class ItemActivation { DoubleClick, SingleClick };
+
+// Saved by name (general/openItemsWith). DoubleClick when nothing, or an
+// unknown name, is saved.
+ItemActivation itemActivation();
+void setItemActivation(ItemActivation activation);
+
 // The user's templates folder for "New from template"; empty if the system
 // has none.
 QString templatesFolder();
