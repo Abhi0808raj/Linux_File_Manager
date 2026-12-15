@@ -1,5 +1,6 @@
 #include "core/path_input.hpp"
 
+#include <filesystem>
 
 namespace path_input {
 
@@ -12,28 +13,10 @@ std::string expandHome(const std::string& typed, const std::string& home)
 std::string cleanPath(const std::string& path)
 {
     if (path.empty()) return path;
-    const bool absolute = path.front() == '/';
-    std::vector<std::string> parts;
-    std::size_t start = 0;
-    while (start <= path.size()) {
-        std::size_t end = path.find('/', start);
-        if (end == std::string::npos) end = path.size();
-        const std::string part = path.substr(start, end - start);
-        if (part == "..") {
-            // Like QDir::cleanPath, a ".." that has nothing to cancel stays, even after "/".
-            if (!parts.empty() && parts.back() != "..") parts.pop_back();
-            else parts.push_back(part);
-        } else if (!part.empty() && part != ".") {
-            parts.push_back(part);
-        }
-        start = end + 1;
-    }
-    std::string clean = absolute ? "/" : "";
-    for (const std::string& part : parts) {
-        if (!clean.empty() && clean.back() != '/') clean += '/';
-        clean += part;
-    }
-    return clean.empty() ? "." : clean;
+    std::filesystem::path normal = std::filesystem::path(path).lexically_normal();
+    // lexically_normal keeps a trailing slash ("/a/b/"); QDir::cleanPath drops it.
+    if (normal.has_relative_path() && !normal.has_filename()) normal = normal.parent_path();
+    return normal.empty() ? "." : normal.string();
 }
 
 std::vector<std::string> crumbPaths(const std::string& path, const std::string& home)

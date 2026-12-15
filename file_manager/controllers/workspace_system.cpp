@@ -4,7 +4,6 @@
 #include <QDir>
 #include <QSettings>
 #include <QStandardPaths>
-#include <QStorageInfo>
 #include <QUrl>
 
 namespace {
@@ -12,11 +11,6 @@ const char* kShowHiddenKey = "view/showHiddenFiles";
 } // namespace
 
 namespace WorkspaceSystem {
-
-QString homeFolder()
-{
-    return QDir::homePath();
-}
 
 bool showHiddenFiles()
 {
@@ -26,14 +20,6 @@ bool showHiddenFiles()
 void setShowHiddenFiles(bool show)
 {
     QSettings().setValue(kShowHiddenKey, show);
-}
-
-std::optional<qint64> freeSpace(const QString& path)
-{
-    const QStorageInfo volume(path);
-    if (!volume.isValid())
-        return std::nullopt;
-    return volume.bytesAvailable();
 }
 
 QString templatesFolder()

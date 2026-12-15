@@ -5,6 +5,7 @@
 #include <QStandardPaths>
 #include <QStorageInfo>
 
+#include "controllers/home_folder.hpp"
 #include "controllers/path_conversion.hpp"
 #include "core/volume_rules.hpp"
 
@@ -24,7 +25,7 @@ Place location(QStandardPaths::StandardLocation l)
 
 } // namespace
 
-Place home()      { return place(QDir::homePath()); }
+Place home()      { return place(homeFolder()); }
 Place documents() { return location(QStandardPaths::DocumentsLocation); }
 Place downloads() { return location(QStandardPaths::DownloadLocation); }
 Place pictures()  { return location(QStandardPaths::PicturesLocation); }
@@ -33,7 +34,7 @@ Place computer()  { return place(QDir::rootPath()); }
 Place trash()
 {
 #if defined(Q_OS_MACOS)
-    return place(QDir::homePath() + QStringLiteral("/.Trash"));
+    return place(homeFolder() + QStringLiteral("/.Trash"));
 #else
     return place(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
                  + QStringLiteral("/Trash/files"));

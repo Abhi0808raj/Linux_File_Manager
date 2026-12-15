@@ -24,6 +24,8 @@
 #include "gui/dropdown_button.hpp"
 #include "gui/file_format.hpp"
 #include "controllers/file_operation_queue.hpp"
+#include "controllers/home_folder.hpp"
+#include "controllers/sidebar_places.hpp"
 #include "controllers/workspace_system.hpp"
 #include "gui/file_operations_page.hpp"
 #include "gui/file_view.hpp"
@@ -59,7 +61,7 @@ MainWindow::MainWindow(QWidget* parent)
 
     // Start at Home. FileView owns navigation. The file list starts with
     // keyboard focus, as in other file managers.
-    fileView_->navigateTo(WorkspaceSystem::homeFolder());
+    fileView_->navigateTo(homeFolder());
     fileView_->setFocus(Qt::OtherFocusReason);
 }
 
@@ -527,7 +529,7 @@ void MainWindow::closeEvent(QCloseEvent* event)
 
 void MainWindow::setupTabs()
 {
-    tabs_->addFolderTab(WorkspaceSystem::homeFolder());
+    tabs_->addFolderTab(homeFolder());
 
     // Switching tabs opens that tab's folder. Tabs share one file list and
     // one Back/Forward history for now.
@@ -580,8 +582,8 @@ void MainWindow::updateStatusLine()
 {
     statusItems_->setText(FileFormat::itemSummary(fileView_->itemCount(),
                                                   selectedCount_, selectedBytes_));
-    const std::optional<qint64> free = WorkspaceSystem::freeSpace(fileView_->currentPath());
-    statusSpace_->setText(free ? FileFormat::available(*free) : QString());
+    const sidebar_places::Space space = sidebar_places::spaceFor(fileView_->currentPath());
+    statusSpace_->setText(space.valid ? FileFormat::available(space.available) : QString());
 }
 
 void MainWindow::setupAppearanceMenu() {

@@ -1,4 +1,5 @@
 #include "core/display_rules.hpp"
+#include "core/path_input.hpp"
 
 #include <cstdio>
 #include <cstring>
@@ -9,10 +10,7 @@ namespace {
 
 fs::path clean(const fs::path& path)
 {
-    fs::path normal = path.lexically_normal();
-    // lexically_normal keeps a trailing slash ("/a/b/"); QDir::cleanPath drops it.
-    if (normal.has_relative_path() && !normal.has_filename()) normal = normal.parent_path();
-    return normal;
+    return path_input::cleanPath(path.string());
 }
 
 bool isRoot(const fs::path& cleaned)

@@ -52,10 +52,11 @@ TEST(PathInputCleanPath, ResolvesDotAndDotDot)
     EXPECT_EQ(cleanPath("a/../.."), "..");
 }
 
-TEST(PathInputCleanPath, DotDotAboveRootStaysLikeQt)
+TEST(PathInputCleanPath, DotDotAboveRootIsRoot)
 {
-    EXPECT_EQ(cleanPath("/.."), "/..");
-    EXPECT_EQ(cleanPath("/../a"), "/../a");
+    // The system opens "/" for "/..", so the breadcrumb shows no ".." crumb.
+    EXPECT_EQ(cleanPath("/.."), "/");
+    EXPECT_EQ(cleanPath("/../a"), "/a");
 }
 
 TEST(PathInputCleanPath, KeepsNamesThatOnlyLookLikeDots)

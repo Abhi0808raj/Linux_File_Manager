@@ -38,4 +38,10 @@ TEST(SidebarPlaces, SpaceForRootIsValid)
     const sidebar_places::Space space = sidebar_places::spaceFor(QDir::rootPath());
     EXPECT_TRUE(space.valid);
     EXPECT_GT(space.total, 0);
+    EXPECT_GE(space.available, 0);
+}
+
+TEST(SidebarPlaces, SpaceUnknownForEmptyPath)
+{
+    EXPECT_FALSE(sidebar_places::spaceFor(QString()).valid);
 }

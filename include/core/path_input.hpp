@@ -10,7 +10,7 @@ namespace path_input {
 // A leading '~' stands for home ("~/Music" -> "<home>/Music").
 std::string expandHome(const std::string& typed, const std::string& home);
 
-// Same result as QDir::cleanPath on Linux: no ".", "..", doubled or trailing '/'.
+// No ".", ".." ("/.." is "/"), doubled or trailing '/'; empty stays empty, "a/.." is ".".
 std::string cleanPath(const std::string& path);
 
 // Breadcrumb targets for a folder: home (when the folder is in it) or "/"

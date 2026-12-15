@@ -1,7 +1,5 @@
 #pragma once
 
-#include <optional>
-
 #include <QFileInfo>
 #include <QString>
 
@@ -9,15 +7,9 @@
 // draws. Synchronous: callers run on the GUI thread.
 namespace WorkspaceSystem {
 
-// Where the first window and tab start.
-QString homeFolder();
-
 // Saved "show hidden files" choice; true when the user never changed it.
 bool showHiddenFiles();
 void setShowHiddenFiles(bool show);
-
-// Bytes free to this user on the volume holding path; nothing if unknown.
-std::optional<qint64> freeSpace(const QString& path);
 
 // The user's templates folder for "New from template"; empty if the system
 // has none.
