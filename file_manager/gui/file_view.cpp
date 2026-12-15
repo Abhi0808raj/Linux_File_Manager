@@ -1,7 +1,6 @@
 #include "gui/file_view.hpp"
 
 #include <QAction>
-#include <QDir>
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QMenu>
@@ -11,6 +10,7 @@
 #include "controllers/file_actions.hpp"
 #include "controllers/path_conversion.hpp"
 #include "core/context_menu_action_state.hpp"
+#include "core/folder_fallback.hpp"
 #include "gui/file_context_menu.hpp"
 #include "gui/file_header_view.hpp"
 #include "gui/file_row_delegate.hpp"
@@ -184,7 +184,7 @@ void FileView::applyHistoryPosition()
 
 void FileView::navigateTo(const QString& path)
 {
-    if (!QDir(path).exists())
+    if (!FileActions::folderExists(path))
         return;
 
     history_.push(toPath(path));  // discards forward entries
@@ -231,30 +231,23 @@ void FileView::goForward()
 
 void FileView::goUp()
 {
-    const QString cur = currentPath();
-    if (cur.isEmpty())
-        return;
-
-    QDir d(cur);
-    if (!d.cdUp())
-        return;
-    navigateTo(d.absolutePath());
+    const fs::path up = parentFolder(history_.current());
+    if (!up.empty())
+        navigateTo(toQString(up));
 }
 void FileView::refresh()
 {
     const QString path = currentPath();
     if (path.isEmpty()) return;
 
-    // If the current path no longer exists, walk up to find an existing ancestor.
-    if (!QDir(path).exists()) {
-        QDir d(path);
-        while (d.cdUp()) {
-            if (d.exists()) {
-                navigateTo(d.absolutePath());
-                return;
-            }
-        }
-        // No ancestor exists (extremely rare) — give up silently.
+    // The folder may have been deleted since it was opened: fall back to its parent.
+    const fs::path shown = folderToShow(history_.current(), [](const fs::path& p) {
+        return FileActions::folderExists(toQString(p));
+    });
+    if (shown.empty())
+        return;  // neither it nor its parent exists: give up silently
+    if (shown != history_.current()) {
+        navigateTo(toQString(shown));
         return;
     }
 

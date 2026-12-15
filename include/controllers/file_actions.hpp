@@ -36,6 +36,9 @@ public:
     // Naming and creation live in core (FileCreation).
     void newFile(const QString& templatePath = QString());
 
+    // True when path is a folder on disk. Synchronous: blocks on a slow share.
+    static bool folderExists(const QString& path);
+
 public slots:
     void onOpen();
     void onOpenWith();

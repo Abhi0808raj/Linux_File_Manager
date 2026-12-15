@@ -27,7 +27,6 @@ set(_regex "^[ \t]*#[ \t]*include[ \t]*[<\"](${_alt})[\">]")
 set(_baseline
     "file_manager/gui/breadcrumb_bar.cpp|QDir"
     "file_manager/gui/file_format.cpp|QDir"
-    "file_manager/gui/file_view.cpp|QDir"
     "file_manager/gui/main_window.cpp|QDir"
     "file_manager/gui/main_window.cpp|QSettings"
     "file_manager/gui/main_window.cpp|QStandardPaths"
