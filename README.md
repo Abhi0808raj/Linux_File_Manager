@@ -1,8 +1,8 @@
 # Qt C++ File Manager
 
-A cross-platform desktop file manager built with **Qt 6 and C++17**, with a plugin architecture for extensible file operations and a Material 3–based design system.
+A cross-platform desktop file manager built with **Qt 6 and C++17**, with a plugin architecture for extensible file operations and its own token-driven design system.
 
-> **Status (December 2026):** early development, about 50% of the way to v1.0. You can browse and manage files from the right-click menu. The plugin system is built and tested but not yet connected to the UI. The design system exists in Figma and `docs/design/` but is not yet applied to the Qt app. See [CodeBaseAnalysis.md](CodeBaseAnalysis.md) for the full audit, [HANDOFF.md](HANDOFF.md) for where work stands now, and [PROGRESS.md](PROGRESS.md) for how the project got here.
+> **Status (December 2026):** early development, about 50% of the way to v1.0. You can browse and manage files from the right-click menu. The plugin system is built and tested but not yet connected to the UI. Design system 0.4 tokens are compiled into the app; the widgets are still being rebuilt to match it. See [CodeBaseAnalysis.md](CodeBaseAnalysis.md) for the full audit, [HANDOFF.md](HANDOFF.md) for where work stands now, and [PROGRESS.md](PROGRESS.md) for how the project got here.
 
 ---
 

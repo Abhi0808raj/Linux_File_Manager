@@ -1,8 +1,8 @@
 {
   "fileKey": "qNyVuZx39G2xR9wX65e380",
-  "designSystemVersion": "0.3",
-  "updated": "2026-12-09",
-  "phase": "static-design-reviewed",
+  "designSystemVersion": "0.4",
+  "updated": "2026-12-16",
+  "phase": "0.4 tokens, components and review screens in Figma; app widgets not yet rebuilt",
   "library": {
     "pages": {
       "01 · Foundations & components": "4:3"
@@ -19,7 +19,8 @@
       "Navigation": "65:805",
       "Files": "65:806",
       "Menus & overlays": "65:807",
-      "Feedback & status": "65:808"
+      "Feedback & status": "65:808",
+      "Components · 0.4 additions": "152:2934"
     },
     "componentSets": {
       "FM / Button / Filled": {
@@ -350,7 +351,7 @@
       "FM / Context menu": {
         "id": "21:621",
         "section": "Menus & overlays",
-        "variants": 6,
+        "variants": 7,
         "axes": {
           "State": [
             "File",
@@ -358,7 +359,8 @@
             "Selection",
             "Background",
             "Location",
-            "Tab"
+            "Tab",
+            "New"
           ]
         }
       },
@@ -447,7 +449,111 @@
             "Incompatible"
           ]
         }
+      },
+      "FM / Home tile": {
+        "id": "152:2955",
+        "section": "0.4 additions",
+        "variants": 3,
+        "axes": {
+          "State": [
+            "Default",
+            "Hover",
+            "Focus"
+          ]
+        }
+      },
+      "FM / Drive card": {
+        "id": "152:2987",
+        "section": "0.4 additions",
+        "variants": 3,
+        "axes": {
+          "State": [
+            "Default",
+            "Hover",
+            "Nearly full"
+          ]
+        }
+      },
+      "FM / Tag card": {
+        "id": "152:2999",
+        "section": "0.4 additions",
+        "variants": 2,
+        "axes": {
+          "State": [
+            "Default",
+            "Hover"
+          ]
+        }
+      },
+      "FM / Sidebar section header": {
+        "id": "152:3010",
+        "section": "0.4 additions",
+        "variants": 2,
+        "axes": {
+          "State": [
+            "Expanded",
+            "Collapsed"
+          ]
+        }
+      },
+      "FM / Setting card": {
+        "id": "152:3044",
+        "section": "0.4 additions",
+        "variants": 3,
+        "axes": {
+          "Control": [
+            "Switch",
+            "Select",
+            "Button"
+          ]
+        }
+      },
+      "FM / Address bar": {
+        "id": "156:3418",
+        "section": "0.4 additions",
+        "variants": 2,
+        "axes": {
+          "State": [
+            "Default",
+            "Focus"
+          ]
+        }
+      },
+      "FM / Dropdown button": {
+        "id": "100:2498",
+        "section": "Actions",
+        "variants": 2,
+        "note": "added to Figma after the 0.3 docs; axes not recorded here"
+      },
+      "FM / View toggle": {
+        "id": "100:2551",
+        "section": "Navigation",
+        "variants": 4,
+        "note": "added to Figma after the 0.3 docs; axes not recorded here"
+      },
+      "FM / Location bar": {
+        "id": "101:2574",
+        "section": "Navigation",
+        "variants": 2,
+        "note": "added to Figma after the 0.3 docs; axes not recorded here"
+      },
+      "FM / App toolbar": {
+        "id": "101:2721",
+        "section": "Navigation",
+        "variants": 2,
+        "note": "added to Figma after the 0.3 docs; axes not recorded here"
+      },
+      "FM / Operation status": {
+        "id": "100:2563",
+        "section": "Feedback & status",
+        "variants": 2,
+        "note": "added to Figma after the 0.3 docs; axes not recorded here"
       }
+    },
+    "components": {
+      "FM / Menu action row": "156:3229",
+      "FM / Command bar": "156:3280",
+      "FM / Context menu / File 0.4": "156:3565"
     },
     "icons": {
       "FM / Icon / Folder": "7:97",
@@ -481,7 +587,31 @@
       "FM / Icon / Pause": "51:2468",
       "FM / Icon / Play": "51:2472",
       "FM / Icon / Refresh": "51:2475",
-      "FM / Icon / Minus": "51:2479"
+      "FM / Icon / Minus": "51:2479",
+      "FM / Icon / Desktop": "151:2937",
+      "FM / Icon / Music": "151:2944",
+      "FM / Icon / Movies": "151:2950",
+      "FM / Icon / Cut": "151:2957",
+      "FM / Icon / Copy": "151:2963",
+      "FM / Icon / Paste": "151:2969",
+      "FM / Icon / Rename": "151:2974",
+      "FM / Icon / Share": "151:2979",
+      "FM / Icon / Properties": "151:2987",
+      "FM / Icon / Filter": "151:2992",
+      "FM / Icon / Sort": "151:2997",
+      "FM / Icon / Preview pane": "151:3003",
+      "FM / Icon / Sidebar": "151:3009",
+      "FM / Icon / Terminal": "151:3015",
+      "FM / Icon / Tag": "151:3021",
+      "FM / Icon / Eye": "151:3027",
+      "FM / Icon / Globe": "151:3033",
+      "FM / Icon / Calendar": "151:3039",
+      "FM / Icon / Power": "151:3044",
+      "FM / Icon / New tab": "151:3050",
+      "FM / Icon / Clock": "151:3056",
+      "FM / Icon / Open": "151:3061",
+      "FM / Icon / Archive": "151:3067",
+      "FM / Icon / List": "96:2488"
     },
     "collections": {
       "FM / Primitives": {
@@ -489,7 +619,7 @@
         "modes": {
           "Value": "7:0"
         },
-        "variables": 43
+        "variables": 86
       },
       "FM / Color": {
         "id": "VariableCollectionId:7:3",
@@ -497,7 +627,7 @@
           "Light": "7:1",
           "Dark": "7:3"
         },
-        "variables": 26
+        "variables": 28
       },
       "FM / Metrics": {
         "id": "VariableCollectionId:7:4",
@@ -609,7 +739,52 @@
       "motion/duration/medium": "VariableID:50:656",
       "motion/duration/long": "VariableID:50:657",
       "motion/easing/standard": "VariableID:50:658",
-      "motion/easing/exit": "VariableID:50:659"
+      "motion/easing/exit": "VariableID:50:659",
+      "palette/1a1a1a": "VariableID:146:2934",
+      "palette/f3f3f3": "VariableID:146:2935",
+      "palette/202020": "VariableID:146:2936",
+      "palette/f9f9f9": "VariableID:146:2937",
+      "palette/2c2c2c": "VariableID:146:2938",
+      "palette/191919": "VariableID:146:2939",
+      "palette/f1f1f1": "VariableID:146:2940",
+      "palette/525252": "VariableID:146:2941",
+      "palette/bababa": "VariableID:146:2942",
+      "color/on-surface-muted": "VariableID:146:2943",
+      "palette/6b6b6b": "VariableID:146:2944",
+      "palette/9a9a9a": "VariableID:146:2945",
+      "palette/858585": "VariableID:146:2946",
+      "palette/808080": "VariableID:146:2947",
+      "palette/e0e0e0": "VariableID:146:2948",
+      "palette/3a3a3a": "VariableID:146:2949",
+      "color/selection": "VariableID:146:2950",
+      "palette/e2e2e2": "VariableID:146:2951",
+      "palette/333333": "VariableID:146:2952",
+      "palette/005fb8": "VariableID:146:2953",
+      "palette/60cdff": "VariableID:146:2954",
+      "palette/0a0a0a": "VariableID:146:2955",
+      "palette/0056a6": "VariableID:146:2956",
+      "palette/88daff": "VariableID:146:2957",
+      "palette/004c93": "VariableID:146:2958",
+      "palette/a8e4ff": "VariableID:146:2959",
+      "palette/dbe9f5": "VariableID:146:2960",
+      "palette/29414c": "VariableID:146:2961",
+      "palette/00315f": "VariableID:146:2962",
+      "palette/d6f1ff": "VariableID:146:2963",
+      "palette/c42b1c": "VariableID:146:2964",
+      "palette/ff99a4": "VariableID:146:2965",
+      "palette/fde7e9": "VariableID:146:2966",
+      "palette/442726": "VariableID:146:2967",
+      "palette/5c1310": "VariableID:146:2968",
+      "palette/ffd9dd": "VariableID:146:2969",
+      "palette/0f7b0f": "VariableID:146:2970",
+      "palette/6ccb5f": "VariableID:146:2971",
+      "palette/dff6dd": "VariableID:146:2972",
+      "palette/393d1b": "VariableID:146:2973",
+      "palette/7a5200": "VariableID:146:2974",
+      "palette/fce100": "VariableID:146:2975",
+      "palette/fff4ce": "VariableID:146:2976",
+      "palette/433519": "VariableID:146:2977",
+      "palette/3d2900": "VariableID:146:2978"
     },
     "textStyles": {
       "FM / Display": "S:cfa91f373cd2812ab2c1d83d0cf8cb9f7477755d,",
@@ -629,10 +804,11 @@
       "FM / Completion components · v0.2": "21:889"
     },
     "counts": {
-      "componentSets": 27,
-      "variants": 215,
-      "icons": 32,
-      "variables": 102,
+      "componentSets": 38,
+      "variants": 243,
+      "components": 3,
+      "icons": 56,
+      "variables": 147,
       "textStyles": 7,
       "effectStyles": 1
     }
@@ -645,9 +821,14 @@
       "FM / Light workspace": "8:326",
       "FM / Dark workspace · split": "8:459",
       "FM / Plugins and settings": "8:625",
-      "FM / Operations and recovery": "8:671"
+      "FM / Operations and recovery": "8:671",
+      "FM / 0.4 · Home": "157:3929",
+      "FM / 0.4 · Folder and context menu": "157:4209",
+      "FM / 0.4 · Settings": "157:4642",
+      "FM / 0.4 · Home · Dark": "157:4975"
     },
-    "instances": 143
+    "instances": 143,
+    "instancesNote": "count not re-taken after the 0.4 screens were added"
   },
   "flows": {
     "pages": {

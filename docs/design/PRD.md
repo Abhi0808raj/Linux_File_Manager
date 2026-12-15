@@ -8,7 +8,7 @@ An open-source file manager for people on Linux, Windows, and macOS who want to 
 
 Confirmed decisions:
 - Working name: File Manager.
-- Material 3 is the visual and interaction foundation, adapted to desktop use.
+- Design system 0.4 is the visual and interaction foundation: neutral surfaces, quiet selection and sparing accent (replaces Material 3, decided 2026-12-16).
 - Contrasting colors, light and dark themes, comfortable and compact density.
 - A single file pane with tabs is the default; split view is optional.
 - v0.1 plugins contribute actions, previews, and settings through shared controls.

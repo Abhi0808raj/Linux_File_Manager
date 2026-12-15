@@ -12,17 +12,17 @@
 Build an open-source, cross-platform (Linux, Windows, macOS) desktop file manager in **Qt 6 / C++17**. It should have:
 
 - a plugin architecture, so third parties can add file actions, previews and settings;
-- a Material 3–based design with light/dark themes and comfortable/compact density;
+- a neutral, dense desktop design (design system 0.4) with light/dark themes and comfortable/compact density;
 - a single pane with tabs by default, and an optional split view.
 
 Product requirements are FM-01…FM-12 in [`docs/design/PRD.md`](docs/design/PRD.md).
 
 **Confirmed decisions (do not change without discussion):**
 - Stay on Qt/C++. The design does not imply a framework migration.
-- Material 3 adapted for desktop; Roboto for type.
+- Design system 0.4: neutral surfaces, quiet selection and sparing accent, following rustyfiles' design language (decided 2026-12-16; replaces Material 3). Roboto for type.
 - Default layout is a single pane with tabs; split view is opt-in.
 - v0.1 plugins contribute actions, previews and settings only. They cannot replace the file view or the layout.
-- Figma is the design source of truth. `docs/design/tokens.json` is the token contract for the future Qt theme adapter.
+- `docs/design/tokens.json` is the token source of truth and is compiled into the app; Figma follows it.
 
 ---
 
@@ -31,7 +31,7 @@ Product requirements are FM-01…FM-12 in [`docs/design/PRD.md`](docs/design/PRD
 | Area | State |
 |---|---|
 | **Phase 1 — Stability & tests** | ✅ Complete (May 2026) |
-| **Design system 0.3** | ✅ Complete as a static design (v0.1 Sept 2026, 0.3 Dec 2026). Not yet applied to Qt. The `docs/design` preview and Figma builder are still v0.1. |
+| **Design system 0.4** | 🟡 Tokens compiled into the app; Figma updated 2026-12-16 (v0.1 Sept 2026, 0.3 Dec 2026). Widgets not yet rebuilt to 0.4. The `docs/design` preview and Figma builder are still v0.1. |
 | **Phase 2 — Core UX** | 🟡 About 35%. FileView and the context menu are done; file operations are mostly done. |
 | **Phase 3 — Plugin integration** | ⬜ Not started. Plugins are built and tested but not loaded by the app. |
 | **Phase 4 — Packaging & release** | ⬜ Not started. No LICENSE file. |
@@ -111,7 +111,7 @@ Minor items m1–m15 are listed in [CodeBaseAnalysis.md §6](CodeBaseAnalysis.md
 2. ✅ **Fix M5 and M6,** each with a test. Done 2026-12-10. These are small, visible bugs.
 3. **Phase 2.4, keyboard shortcuts:** F2, Del, Ctrl+C/X/V, F5, Alt+←/→/↑, Ctrl+H. Use `QKeySequence::StandardKey` where available.
 4. **Phase 2.5, address bar:** a `QLineEdit` (Figma *Field*) synced with `FileView::pathChanged`; Enter navigates.
-5. **Phase 2.11, theme adapter:** generate QPalette + QSS from `docs/design/tokens.json` with Light/Dark and Comfortable/Compact. This is where the Figma work enters the app.
+5. **Phase 2.11, theme adapter:** the loader exists. `file_manager/gui/theme.cpp` reads `docs/design/tokens.json` (compiled in) and builds the QPalette and QSS with Light/Dark and Comfortable/Compact. Still to do: rebuild the widgets to 0.4.
 6. **M7 and trash for Delete** (`QFile::moveToTrash`). Copy and move already run off the GUI thread with progress, pause, cancel, per-file errors and retry (PRD FM-05; Figma *Progress*, *Toast* and the *File operations* screen 24:2235). Delete still runs on the GUI thread.
 7. Then: sidebar rework (2.7), search (2.8), tabs and split view (2.12), and Phase 3 plugin wiring.
 
