@@ -26,6 +26,17 @@ void setSortBy(SortBy sort);
 bool foldersFirst();
 void setFoldersFirst(bool on);
 
+// Settings > Files & folders > "Remember folder view" (files/rememberFolderView);
+// off until turned on. Turning it off keeps the folders already saved.
+bool rememberFolderView();
+void setRememberFolderView(bool on);
+
+// The view a folder opens with: its own when remembering and one is saved,
+// else "Default view" and "Sort by".
+workspace::FolderView folderView(const QString& folder);
+// Saves folder's own view, newest first, at most 200 folders (folderViews/recent).
+void setFolderView(const QString& folder, const workspace::FolderView& view);
+
 // Settings > Files & folders > "Visible columns" (files/visibleColumns), by
 // logical column (workspace::Columns). Every column until changed; Name
 // cannot be hidden.
@@ -33,7 +44,8 @@ workspace::Columns visibleColumns();
 void setColumnVisible(int column, bool visible);
 
 // "Reset this category…" for Files & folders: its preferences go back to
-// their defaults.
+// their defaults. Folders saved by "Remember folder view" are kept: they are
+// history, not preferences.
 void resetFilesAndFolders();
 
 // Settings > General > "Startup location", in the order the panel lists it.

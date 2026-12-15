@@ -52,8 +52,12 @@ QWidget* SettingsPanels::filesAndFolders(SettingsPage* page)
                                          QObject::tr("Include files whose names begin with a dot."),
                                          WorkspaceSystem::showHiddenFiles());
     QObject::connect(hidden, &QAbstractButton::toggled, hidden, &WorkspaceSystem::setShowHiddenFiles);
-    addSwitchRow(layout, QObject::tr("Remember folder view"),
-                 QObject::tr("Save sorting and view mode separately for each folder."), true);
+    SettingSwitch* remember = addSwitchRow(
+        layout, QObject::tr("Remember folder view"),
+        QObject::tr("Save sorting and view mode separately for each folder."),
+        WorkspaceSystem::rememberFolderView());
+    QObject::connect(remember, &QAbstractButton::toggled, remember,
+                     &WorkspaceSystem::setRememberFolderView);
 
     QVBoxLayout* card = addCard(layout, QObject::tr("Visible columns"));
     auto* columns = new QHBoxLayout;

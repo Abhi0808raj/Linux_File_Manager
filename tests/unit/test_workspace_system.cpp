@@ -67,7 +67,14 @@ TEST_F(WorkspaceSystemTest, ResetFilesAndFoldersRestoresDefaults)
     WorkspaceSystem::setGridView(true);
     WorkspaceSystem::setSortBy(WorkspaceSystem::SortBy::SizeDesc);
     WorkspaceSystem::setFoldersFirst(false);
+    WorkspaceSystem::setRememberFolderView(true);
+    WorkspaceSystem::setFolderView(QStringLiteral("/kept"), {true, WorkspaceSystem::SortBy::SizeAsc});
     WorkspaceSystem::resetFilesAndFolders();
+    EXPECT_FALSE(WorkspaceSystem::rememberFolderView());
+    // Saved folders are history: kept, so turning the switch back on restores them.
+    WorkspaceSystem::setRememberFolderView(true);
+    EXPECT_TRUE(WorkspaceSystem::folderView(QStringLiteral("/kept")).grid);
+    WorkspaceSystem::setRememberFolderView(false);
     EXPECT_TRUE(WorkspaceSystem::foldersFirst());
     EXPECT_EQ(WorkspaceSystem::sortBy(), WorkspaceSystem::SortBy::NameAsc);
     EXPECT_FALSE(WorkspaceSystem::gridView());
@@ -107,6 +114,30 @@ TEST_F(WorkspaceSystemTest, FoldersFirstUntilTurnedOff)
     EXPECT_TRUE(WorkspaceSystem::foldersFirst());
     WorkspaceSystem::setFoldersFirst(false);
     EXPECT_FALSE(WorkspaceSystem::foldersFirst());
+}
+
+TEST_F(WorkspaceSystemTest, FolderViewIsTheDefaultUntilRememberingIsOn)
+{
+    EXPECT_FALSE(WorkspaceSystem::rememberFolderView());
+    WorkspaceSystem::setGridView(true);
+    WorkspaceSystem::setSortBy(WorkspaceSystem::SortBy::ModifiedDesc);
+    WorkspaceSystem::setFolderView(QStringLiteral("/a"), {false, WorkspaceSystem::SortBy::SizeAsc});
+
+    // Off: every folder uses Default view and Sort by.
+    const workspace::FolderView defaults{true, WorkspaceSystem::SortBy::ModifiedDesc};
+    EXPECT_EQ(WorkspaceSystem::folderView(QStringLiteral("/a")), defaults);
+
+    // On: a saved folder has its own; others still use the defaults.
+    WorkspaceSystem::setRememberFolderView(true);
+    const workspace::FolderView own{false, WorkspaceSystem::SortBy::SizeAsc};
+    EXPECT_EQ(WorkspaceSystem::folderView(QStringLiteral("/a")), own);
+    EXPECT_EQ(WorkspaceSystem::folderView(QStringLiteral("/b")), defaults);
+}
+
+TEST_F(WorkspaceSystemTest, NoFolderViewIsSavedForAnEmptyPath)
+{
+    WorkspaceSystem::setFolderView(QString(), {true, WorkspaceSystem::SortBy::SizeAsc});
+    EXPECT_FALSE(QSettings().contains(QStringLiteral("folderViews/recent")));
 }
 
 TEST_F(WorkspaceSystemTest, StartupIsHomeUntilChosen)

@@ -2,7 +2,9 @@
 
 #include <array>
 #include <string>
+#include <optional>
 #include <string_view>
+#include <vector>
 
 // Window layout remembered between sessions (not preferences). Plain C++17: no Qt.
 namespace workspace {
@@ -29,6 +31,30 @@ bool sortDescending(SortBy sort);
 // the choice. NameAsc when nothing, or an unknown name, is saved.
 const char* sortByName(SortBy sort);
 SortBy parseSortBy(std::string_view name);
+// The choice for a logical column and direction; a column outside 0..3 is Name.
+SortBy sortByFor(int column, bool descending);
+
+// Settings > Files & folders > "Remember folder view": one folder's own view.
+struct FolderView {
+    bool grid = false;
+    SortBy sort = SortBy::NameAsc;
+    bool operator==(const FolderView& other) const { return grid == other.grid && sort == other.sort; }
+};
+
+// One saved folder, "grid|name-asc|/the/path": the path goes last, so it may
+// hold any character, "|" included.
+std::string folderViewEntry(const std::string& folder, const FolderView& view);
+
+// The folder's view among saved entries; none when it has no entry, or only
+// a damaged one.
+std::optional<FolderView> findFolderView(const std::vector<std::string>& entries,
+                                         const std::string& folder);
+
+// The entries with folder's view first and any older entry for it dropped,
+// cut to the newest `cap`, so the list cannot grow forever.
+std::vector<std::string> rememberFolderView(std::vector<std::string> entries,
+                                            const std::string& folder, const FolderView& view,
+                                            size_t cap = 200);
 
 // Settings > Files & folders > "Visible columns", by the file list's logical
 // column: 0 Name, 1 Size, 2 Kind, 3 Modified.

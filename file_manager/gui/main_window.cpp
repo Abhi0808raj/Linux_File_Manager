@@ -16,6 +16,7 @@
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QString>
+#include <QScopedValueRollback>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -273,9 +274,8 @@ void MainWindow::showFiles()
     setPreviewVisible(WorkspaceSystem::showPreviewPane());
     fileView_->setShowHiddenFiles(WorkspaceSystem::showHiddenFiles());
     fileView_->setVisibleColumns(WorkspaceSystem::visibleColumns());
-    fileView_->setViewMode(WorkspaceSystem::gridView() ? ViewMode::Grid : ViewMode::Table);
     fileView_->setFoldersFirst(WorkspaceSystem::foldersFirst());
-    applySortSetting(false);
+    applyFolderView(false);
     fileView_->setFocus(Qt::OtherFocusReason);
 }
 
@@ -480,10 +480,22 @@ void MainWindow::setupConnections() {
     });
     connect(fv, &FileView::viewModeChanged, this, [this](ViewMode mode) {
         viewToggle_->setView(mode == ViewMode::Grid ? ViewToggle::View::Grid : ViewToggle::View::List);
+        if (applyingView_)
+            return;
+        if (WorkspaceSystem::rememberFolderView()) {
+            saveFolderView();  // this folder's own view, not the default
+            return;
+        }
         if (WorkspaceSystem::gridView() == (mode == ViewMode::Grid))
             return;  // applying the saved view, not a new choice
         WorkspaceSystem::setGridView(mode == ViewMode::Grid);
         settingsPage_->reloadCategory(SettingsPage::Category::FilesAndFolders);
+    });
+
+    connect(fv, &FileView::sortChanged, this, [this] {
+        // Without "Remember folder view" a header click sorts for now only.
+        if (!applyingView_ && WorkspaceSystem::rememberFolderView())
+            saveFolderView();
     });
 
     // Preview Pane in the file list's menu: the same saved value as Settings > Appearance.
@@ -662,9 +674,8 @@ void MainWindow::restoreViewSettings()
     statusBar_->setVisible(WorkspaceSystem::showStatusBar());
     fileView_->setGridIconSize(display::iconPixels(WorkspaceSystem::iconSize()));
     setPreviewVisible(WorkspaceSystem::showPreviewPane());
-    fileView_->setViewMode(WorkspaceSystem::gridView() ? ViewMode::Grid : ViewMode::Table);
     fileView_->setFoldersFirst(WorkspaceSystem::foldersFirst());
-    applySortSetting(true);
+    applyFolderView(true);
     // Saved only when the user clicks it (or presses its shortcut), so applying
     // the default after a reset does not write it back as a choice.
     connect(fileView_->showHiddenAction(), &QAction::triggered, this, [this](bool show) {
@@ -680,14 +691,45 @@ void MainWindow::applySortSetting(bool always)
     const WorkspaceSystem::SortBy sort = WorkspaceSystem::sortBy();
     if (!always && sort == appliedSort_)
         return;
+    applySort(sort);
+}
+
+void MainWindow::applySort(WorkspaceSystem::SortBy sort)
+{
     appliedSort_ = sort;
-    fileView_->setSortColumn(workspace::sortColumn(sort),
-                             workspace::sortDescending(sort) ? Qt::DescendingOrder : Qt::AscendingOrder);
+    const Qt::SortOrder order = workspace::sortDescending(sort) ? Qt::DescendingOrder : Qt::AscendingOrder;
+    if (fileView_->sortColumn() != workspace::sortColumn(sort) || fileView_->sortOrder() != order)
+        fileView_->setSortColumn(workspace::sortColumn(sort), order);
+}
+
+// List / Grid and sort for the folder on screen: its own with "Remember folder
+// view", else "Default view" and "Sort by".
+void MainWindow::applyFolderView(bool always)
+{
+    const QScopedValueRollback<bool> applying(applyingView_, true);
+    if (WorkspaceSystem::rememberFolderView()) {
+        const workspace::FolderView view = WorkspaceSystem::folderView(fileView_->currentPath());
+        fileView_->setViewMode(view.grid ? ViewMode::Grid : ViewMode::Table);
+        applySort(view.sort);
+        return;
+    }
+    fileView_->setViewMode(WorkspaceSystem::gridView() ? ViewMode::Grid : ViewMode::Table);
+    applySortSetting(always);
+}
+
+void MainWindow::saveFolderView()
+{
+    WorkspaceSystem::setFolderView(
+        fileView_->currentPath(),
+        {fileView_->currentViewMode() == ViewMode::Grid,
+         workspace::sortByFor(fileView_->sortColumn(), fileView_->sortOrder() == Qt::DescendingOrder)});
 }
 
 void MainWindow::onPathChanged(const QString& path)
 {
     showFiles();
+    if (WorkspaceSystem::rememberFolderView())
+        applyFolderView(false);
     setWindowTitle(FileFormat::folderName(path));
     breadcrumb_->setPath(path);
     sidebar_->setCurrentPath(path);

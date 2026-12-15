@@ -86,6 +86,9 @@ private:
     void setupTabs();
     void restoreViewSettings();
     void applySortSetting(bool always);
+    void applyFolderView(bool always);
+    void applySort(WorkspaceSystem::SortBy sort);
+    void saveFolderView();
     void applyThemeMetrics();
     void onPathChanged(const QString& path);
     void updateOperationStatus();
@@ -136,6 +139,9 @@ private:
     // The "Sort by" setting last put on the list: re-applied only when it
     // changes, so returning from Settings keeps a header-click sort.
     WorkspaceSystem::SortBy appliedSort_ = WorkspaceSystem::SortBy::NameAsc;
+    // Set while the window puts a saved view on screen, so it is not saved
+    // back as the user's choice.
+    bool applyingView_ = false;
 
     int    selectedCount_ = 0;
     qint64 selectedBytes_ = 0;

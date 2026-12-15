@@ -77,6 +77,7 @@ FileView::FileView(QWidget* parent)
     header->moveSection(header->visualIndex(2), 1);  // Kind after Name
     header->moveSection(header->visualIndex(3), 2);  // Modified after Kind
     tableView_->sortByColumn(0, Qt::AscendingOrder);
+    connect(header, &QHeaderView::sortIndicatorChanged, this, &FileView::sortChanged);
 
     // --- Grid (FM / File tile) ---
     listView_->setObjectName(QStringLiteral("fileGrid"));
@@ -260,6 +261,16 @@ void FileView::setViewMode(ViewMode mode)
 ViewMode FileView::currentViewMode() const
 {
     return viewMode_;
+}
+
+int FileView::sortColumn() const
+{
+    return tableView_->horizontalHeader()->sortIndicatorSection();
+}
+
+Qt::SortOrder FileView::sortOrder() const
+{
+    return tableView_->horizontalHeader()->sortIndicatorOrder();
 }
 
 void FileView::setSortColumn(int column, Qt::SortOrder order)
