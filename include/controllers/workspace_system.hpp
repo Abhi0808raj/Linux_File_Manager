@@ -93,6 +93,18 @@ void setShowPreviewPane(bool show);
 // Back to the default (hidden).
 void resetPreviewPane();
 
+// Remembered window layout, not preferences: no Settings switch, and
+// "Reset this category" keeps them.
+// List or Grid, by name (workspace/viewMode). List when nothing, or an
+// unknown name, is saved.
+bool gridView();
+void setGridView(bool grid);
+// The preview pane's last width (workspace/previewWidth), clamped for a
+// splitter `available` px wide (workspace::clampPreviewWidth). 0: keep the
+// default split.
+int previewWidth(int available);
+void setPreviewWidth(int width);
+
 // The user's templates folder for "New from template"; empty if the system
 // has none.
 QString templatesFolder();

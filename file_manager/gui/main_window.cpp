@@ -16,6 +16,7 @@
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QString>
+#include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -165,21 +166,21 @@ void MainWindow::setupWorkspace()
     content->addLayout(location);
 
     // File list, and the preview pane on its right (hidden unless turned on)
-    auto* splitter = new QSplitter(Qt::Horizontal, filesPage_);
-    splitter->setChildrenCollapsible(false);
-    fileView_ = new FileView(splitter);
+    splitter_ = new QSplitter(Qt::Horizontal, filesPage_);
+    splitter_->setChildrenCollapsible(false);
+    fileView_ = new FileView(splitter_);
     fileView_->setObjectName(QStringLiteral("fileView"));
-    previewPane_ = new PreviewPane(splitter);
+    previewPane_ = new PreviewPane(splitter_);
     previewPane_->hide();
-    splitter->addWidget(fileView_);
-    splitter->addWidget(previewPane_);
+    splitter_->addWidget(fileView_);
+    splitter_->addWidget(previewPane_);
     // The pane shows the selection, so its buttons act on it like the context menu.
     connect(previewPane_, &PreviewPane::openRequested, fileView_, &FileView::onOpen);
     connect(previewPane_, &PreviewPane::openWithRequested, fileView_, &FileView::onOpenWith);
     connect(previewPane_, &PreviewPane::propertiesRequested, fileView_, &FileView::onProperties);
-    splitter->setStretchFactor(0, 3);
-    splitter->setStretchFactor(1, 1);
-    content->addWidget(splitter, 1);
+    splitter_->setStretchFactor(0, 3);
+    splitter_->setStretchFactor(1, 1);
+    content->addWidget(splitter_, 1);
 
     // Status line: item counts and file operations on the left, free space
     // on the right. In its own widget so Settings can hide it.
@@ -275,9 +276,22 @@ void MainWindow::showFiles()
 
 void MainWindow::setPreviewVisible(bool show)
 {
+    if (show && previewPane_->isHidden())
+        // Next turn of the event loop: at startup the splitter has no real width yet.
+        QTimer::singleShot(0, this, &MainWindow::restorePreviewWidth);
     previewPane_->setVisible(show);
+    fileView_->previewPaneAction()->setChecked(show);
     // Hidden: stop reading, and updatePreview() does nothing until it is shown again.
     previewPane_->setSelection(show ? fileView_->selectedInfos() : QFileInfoList());
+}
+
+void MainWindow::restorePreviewWidth()
+{
+    if (previewPane_->isHidden())
+        return;
+    const int available = splitter_->width() - splitter_->handleWidth();
+    if (const int width = WorkspaceSystem::previewWidth(available))
+        splitter_->setSizes({available - width, width});
 }
 
 void MainWindow::updatePreview()
@@ -461,7 +475,17 @@ void MainWindow::setupConnections() {
     });
     connect(fv, &FileView::viewModeChanged, this, [this](ViewMode mode) {
         viewToggle_->setView(mode == ViewMode::Grid ? ViewToggle::View::Grid : ViewToggle::View::List);
+        WorkspaceSystem::setGridView(mode == ViewMode::Grid);
     });
+
+    // Preview Pane in the file list's menu: the same saved value as Settings > Appearance.
+    connect(fv->previewPaneAction(), &QAction::triggered, this, [this](bool show) {
+        WorkspaceSystem::setShowPreviewPane(show);
+        setPreviewVisible(show);
+        settingsPage_->reloadCategory(SettingsPage::Category::Appearance);
+    });
+    connect(splitter_, &QSplitter::splitterMoved, this,
+            [this] { WorkspaceSystem::setPreviewWidth(previewPane_->width()); });
     connect(splitViewAction_, &QAction::triggered, this, [this] { showComingSoon(tr("Split view")); });
 
     // Search runs on Enter once it exists.
@@ -577,6 +601,9 @@ void MainWindow::closeEvent(QCloseEvent* event)
         folders << tabs_->tabPath(i);
     }
     WorkspaceSystem::setSavedTabs(folders, current);
+    // A window resize changes the pane's width too, without splitterMoved.
+    if (!previewPane_->isHidden())
+        WorkspaceSystem::setPreviewWidth(previewPane_->width());
     QMainWindow::closeEvent(event);
 }
 
@@ -616,7 +643,8 @@ void MainWindow::setupTabs()
     addActions({newTabAction_, closeTab});
 }
 
-// Hidden files are shown unless the user turned them off last time.
+// Hidden files are shown unless the user turned them off last time; List or
+// Grid is as the user left it.
 void MainWindow::restoreViewSettings()
 {
     fileView_->setShowHiddenFiles(WorkspaceSystem::showHiddenFiles());
@@ -625,6 +653,7 @@ void MainWindow::restoreViewSettings()
     statusBar_->setVisible(WorkspaceSystem::showStatusBar());
     fileView_->setGridIconSize(display::iconPixels(WorkspaceSystem::iconSize()));
     setPreviewVisible(WorkspaceSystem::showPreviewPane());
+    fileView_->setViewMode(WorkspaceSystem::gridView() ? ViewMode::Grid : ViewMode::Table);
     connect(fileView_, &FileView::showHiddenFilesChanged, this, &WorkspaceSystem::setShowHiddenFiles);
     ui->menuView->addSeparator();
     ui->menuView->addAction(fileView_->showHiddenAction());

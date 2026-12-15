@@ -19,6 +19,7 @@ class OperationStatus;
 class PreviewPane;
 class QLabel;
 class QMenu;
+class QSplitter;
 class QStackedWidget;
 class QToolButton;
 class SearchField;
@@ -92,6 +93,7 @@ private:
     bool canCloseTab(int index) const;
     void setPreviewVisible(bool show);
     void updatePreview();
+    void restorePreviewWidth();
 
     QToolButton* makeIconButton(QAction* action, const QIcon& icon);
 
@@ -106,6 +108,7 @@ private:
     ViewToggle*        viewToggle_  = nullptr;
     OperationStatus*   operationStatus_ = nullptr;
     PreviewPane*       previewPane_ = nullptr;
+    QSplitter*         splitter_    = nullptr;  // file list | preview pane
     QStackedWidget*    contentStack_ = nullptr;
     QWidget*           filesPage_   = nullptr;
     ComingSoonPage*    comingSoon_  = nullptr;

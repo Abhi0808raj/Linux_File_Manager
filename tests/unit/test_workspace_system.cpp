@@ -340,4 +340,41 @@ TEST_F(WorkspaceSystemTest, ResetPreviewPaneHidesIt)
     EXPECT_FALSE(QSettings().contains(QStringLiteral("appearance/showPreviewPane")));
 }
 
+TEST_F(WorkspaceSystemTest, ViewModeIsListUntilGridIsChosen)
+{
+    EXPECT_FALSE(WorkspaceSystem::gridView());
+    WorkspaceSystem::setGridView(true);
+    EXPECT_TRUE(WorkspaceSystem::gridView());
+    EXPECT_EQ(QSettings().value(QStringLiteral("workspace/viewMode")).toString(), "grid");
+    WorkspaceSystem::setGridView(false);
+    EXPECT_FALSE(WorkspaceSystem::gridView());
+    EXPECT_EQ(QSettings().value(QStringLiteral("workspace/viewMode")).toString(), "list");
+}
+
+TEST_F(WorkspaceSystemTest, UnknownViewModeIsList)
+{
+    QSettings().setValue(QStringLiteral("workspace/viewMode"), QStringLiteral("columns"));
+    EXPECT_FALSE(WorkspaceSystem::gridView());
+}
+
+TEST_F(WorkspaceSystemTest, PreviewWidthIsRememberedAndClampedToTheWindow)
+{
+    EXPECT_EQ(WorkspaceSystem::previewWidth(1000), 0);  // nothing saved: default split
+    WorkspaceSystem::setPreviewWidth(320);
+    EXPECT_EQ(WorkspaceSystem::previewWidth(1000), 320);
+    EXPECT_EQ(QSettings().value(QStringLiteral("workspace/previewWidth")).toInt(), 320);
+    EXPECT_EQ(WorkspaceSystem::previewWidth(400), 200);  // the file list keeps half
+}
+
+TEST_F(WorkspaceSystemTest, ResettingAppearanceKeepsTheRememberedLayout)
+{
+    WorkspaceSystem::setGridView(true);
+    WorkspaceSystem::setPreviewWidth(320);
+    WorkspaceSystem::resetIconSize();
+    WorkspaceSystem::resetPreviewPane();
+    WorkspaceSystem::resetStatusBar();
+    EXPECT_TRUE(WorkspaceSystem::gridView());
+    EXPECT_EQ(WorkspaceSystem::previewWidth(1000), 320);
+}
+
 } // namespace
