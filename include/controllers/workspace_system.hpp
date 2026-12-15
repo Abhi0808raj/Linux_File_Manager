@@ -53,6 +53,17 @@ enum class ItemActivation { DoubleClick, SingleClick };
 ItemActivation itemActivation();
 void setItemActivation(ItemActivation activation);
 
+// Settings > General > "New tab location", in the order the panel lists it.
+enum class NewTabLocation { CurrentFolder, Home, StartupLocation };
+
+// Saved by name (general/newTabLocation). CurrentFolder when nothing, or an
+// unknown name, is saved.
+NewTabLocation newTabLocation();
+void setNewTabLocation(NewTabLocation location);
+
+// The folder a new tab opens at, or Home if the chosen one is missing.
+QString newTabFolder(const QString& currentFolder);
+
 // The user's templates folder for "New from template"; empty if the system
 // has none.
 QString templatesFolder();
