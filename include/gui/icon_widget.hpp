@@ -11,6 +11,8 @@ class IconWidget : public QWidget {
 public:
     IconWidget(const QIcon& icon, int size, QWidget* parent = nullptr);
 
+    void setIcon(const QIcon& icon) { icon_ = icon; update(); }
+
 protected:
     void paintEvent(QPaintEvent* event) override;
 

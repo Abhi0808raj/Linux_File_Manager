@@ -277,4 +277,22 @@ TEST_F(WorkspaceSystemTest, ResetGeneralRestoresDefaultsAndKeepsHistory)
     EXPECT_EQ(savedTabs().folders, QStringList({QStringLiteral("/tmp")}));
 }
 
+TEST_F(WorkspaceSystemTest, PreviewPaneHiddenUntilTurnedOn)
+{
+    EXPECT_FALSE(WorkspaceSystem::showPreviewPane());
+    WorkspaceSystem::setShowPreviewPane(true);
+    EXPECT_TRUE(WorkspaceSystem::showPreviewPane());
+    EXPECT_TRUE(QSettings().value(QStringLiteral("appearance/showPreviewPane")).toBool());
+    WorkspaceSystem::setShowPreviewPane(false);
+    EXPECT_FALSE(WorkspaceSystem::showPreviewPane());
+}
+
+TEST_F(WorkspaceSystemTest, ResetPreviewPaneHidesIt)
+{
+    WorkspaceSystem::setShowPreviewPane(true);
+    WorkspaceSystem::resetPreviewPane();
+    EXPECT_FALSE(WorkspaceSystem::showPreviewPane());
+    EXPECT_FALSE(QSettings().contains(QStringLiteral("appearance/showPreviewPane")));
+}
+
 } // namespace

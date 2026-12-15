@@ -380,6 +380,18 @@ QStringList FileView::selectedPaths() const
     return paths;
 }
 
+QFileInfoList FileView::selectedInfos() const
+{
+    QFileInfoList infos;
+    QAbstractItemView* view = activeView();
+    if (!view || !view->selectionModel())
+        return infos;
+    for (const QModelIndex& row : view->selectionModel()->selectedRows(0))
+        if (row.parent() == view->rootIndex())  // selection survives leaving the folder
+            infos << model_->fileInfo(proxy_->mapToSource(row));
+    return infos;
+}
+
 QAbstractItemView* FileView::activeView() const
 {
     return (stack_->currentIndex() == 0)

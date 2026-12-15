@@ -69,6 +69,12 @@ QString newTabFolder(const QString& currentFolder);
 // not preferences.
 void resetGeneral();
 
+// Settings > Appearance > "Show preview pane"; off until turned on.
+bool showPreviewPane();
+void setShowPreviewPane(bool show);
+// Back to the default (hidden).
+void resetPreviewPane();
+
 // The user's templates folder for "New from template"; empty if the system
 // has none.
 QString templatesFolder();

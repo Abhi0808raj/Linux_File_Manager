@@ -56,6 +56,9 @@ public:
     // Number of entries in the current folder (as loaded so far).
     int itemCount() const;
 
+    // The selected entries of the current folder, from the model's cache (no disk access).
+    QFileInfoList selectedInfos() const;
+
     // Hidden files (dotfiles). Shown by default (Req 8.2); the empty-space
     // menu's "Show Hidden Files" (Ctrl+H, Cmd+Shift+. on macOS) toggles it.
     void setShowHiddenFiles(bool show);

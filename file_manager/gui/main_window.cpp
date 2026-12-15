@@ -13,6 +13,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QSplitter>
 #include <QStackedWidget>
 #include <QString>
 #include <QToolButton>
@@ -32,6 +33,7 @@
 #include "gui/navigation_sidebar.hpp"
 #include "gui/operation_status.hpp"
 #include "gui/operation_text.hpp"
+#include "gui/preview_pane.hpp"
 #include "gui/search_field.hpp"
 #include "gui/settings_page.hpp"
 #include "gui/theme.hpp"
@@ -162,10 +164,18 @@ void MainWindow::setupWorkspace()
     location->addWidget(split);
     content->addLayout(location);
 
-    // File list
-    fileView_ = new FileView(filesPage_);
+    // File list, and the preview pane on its right (hidden unless turned on)
+    auto* splitter = new QSplitter(Qt::Horizontal, filesPage_);
+    splitter->setChildrenCollapsible(false);
+    fileView_ = new FileView(splitter);
     fileView_->setObjectName(QStringLiteral("fileView"));
-    content->addWidget(fileView_, 1);
+    previewPane_ = new PreviewPane(splitter);
+    previewPane_->hide();
+    splitter->addWidget(fileView_);
+    splitter->addWidget(previewPane_);
+    splitter->setStretchFactor(0, 3);
+    splitter->setStretchFactor(1, 1);
+    content->addWidget(splitter, 1);
 
     // Status line: item counts and file operations on the left, free space
     // on the right.
@@ -250,7 +260,21 @@ void MainWindow::showFiles()
     // Re-read here so a change made in Settings applies as soon as the list is back.
     fileView_->setSingleClickOpen(WorkspaceSystem::itemActivation()
                                   == WorkspaceSystem::ItemActivation::SingleClick);
+    setPreviewVisible(WorkspaceSystem::showPreviewPane());
     fileView_->setFocus(Qt::OtherFocusReason);
+}
+
+void MainWindow::setPreviewVisible(bool show)
+{
+    previewPane_->setVisible(show);
+    // Hidden: stop reading, and updatePreview() does nothing until it is shown again.
+    previewPane_->setSelection(show ? fileView_->selectedInfos() : QFileInfoList());
+}
+
+void MainWindow::updatePreview()
+{
+    if (!previewPane_->isHidden())
+        previewPane_->setSelection(fileView_->selectedInfos());
 }
 
 void MainWindow::showSettings()
@@ -392,6 +416,7 @@ void MainWindow::setupConnections() {
         selectedCount_ = count;
         selectedBytes_ = bytes;
         updateStatusLine();
+        updatePreview();
     });
     connect(fv, &FileView::canGoBackChanged,    ui->actionBack,    &QAction::setEnabled);
     connect(fv, &FileView::canGoForwardChanged, ui->actionForward, &QAction::setEnabled);
@@ -588,6 +613,7 @@ void MainWindow::restoreViewSettings()
     fileView_->setShowHiddenFiles(WorkspaceSystem::showHiddenFiles());
     fileView_->setSingleClickOpen(WorkspaceSystem::itemActivation()
                                   == WorkspaceSystem::ItemActivation::SingleClick);
+    setPreviewVisible(WorkspaceSystem::showPreviewPane());
     connect(fileView_, &FileView::showHiddenFilesChanged, this, &WorkspaceSystem::setShowHiddenFiles);
     ui->menuView->addSeparator();
     ui->menuView->addAction(fileView_->showHiddenAction());
@@ -603,6 +629,7 @@ void MainWindow::onPathChanged(const QString& path)
     if (tabs_->currentIndex() >= 0)
         tabs_->setTabPath(tabs_->currentIndex(), path);
     updateStatusLine();
+    updatePreview();
 }
 
 void MainWindow::updateStatusLine()
