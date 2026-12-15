@@ -64,7 +64,9 @@ TEST_F(WorkspaceSystemTest, ResetFilesAndFoldersRestoresDefaults)
 {
     WorkspaceSystem::setShowHiddenFiles(false);
     WorkspaceSystem::setColumnVisible(2, false);
+    WorkspaceSystem::setGridView(true);
     WorkspaceSystem::resetFilesAndFolders();
+    EXPECT_FALSE(WorkspaceSystem::gridView());
     EXPECT_TRUE(WorkspaceSystem::showHiddenFiles());
     EXPECT_TRUE(WorkspaceSystem::visibleColumns()[2]);
     // Removed, not written: a later default change reaches users who never chose.

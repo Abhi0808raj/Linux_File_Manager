@@ -68,7 +68,7 @@ void setColumnVisible(int column, bool visible)
 void resetFilesAndFolders()
 {
     QSettings settings;
-    for (const char* key : {kShowHiddenKey, kVisibleColumnsKey})
+    for (const char* key : {kShowHiddenKey, kVisibleColumnsKey, kViewModeKey})
         settings.remove(QLatin1String(key));
 }
 

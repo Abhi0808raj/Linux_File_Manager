@@ -2,10 +2,12 @@
 
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QSignalBlocker>
 #include <QVBoxLayout>
 
 #include "controllers/workspace_system.hpp"
 #include "gui/settings_controls.hpp"
+#include "gui/settings_page.hpp"
 #include "gui/theme.hpp"
 
 QWidget* SettingsPanels::filesAndFolders(SettingsPage* page)
@@ -14,9 +16,21 @@ QWidget* SettingsPanels::filesAndFolders(SettingsPage* page)
     Panel panel = makePanel(QObject::tr("Files & folders"));
     QVBoxLayout* layout = panel.layout;
 
-    addSelectRow(layout, QObject::tr("Default view"),
-                 QObject::tr("Use this view for folders without a saved preference."),
-                 {QObject::tr("Details list"), QObject::tr("Icons"), QObject::tr("Compact list")}, 0);
+    const int savedView = WorkspaceSystem::gridView() ? 1 : 0;
+    SelectBox* view = addSelectRow(
+        layout, QObject::tr("Default view"),
+        QObject::tr("Use this view for folders without a saved preference."),
+        {QObject::tr("Details list"), QObject::tr("Icons"), QObject::tr("Compact list")}, savedView);
+    QObject::connect(view, &QComboBox::currentIndexChanged, view, [view, page](int i) {
+        if (i == 0 || i == 1) {
+            WorkspaceSystem::setGridView(i == 1);
+            return;
+        }
+        // No compact view yet: show "coming soon" and put the saved choice back.
+        const QSignalBlocker blocker(view);
+        view->setCurrentIndex(WorkspaceSystem::gridView() ? 1 : 0);
+        page->requestComingSoon(QObject::tr("Compact list"));
+    });
     addSelectRow(layout, QObject::tr("Sort by"),
                  QObject::tr("Folders are grouped before files when enabled below."),
                  {QObject::tr("Name · ascending"), QObject::tr("Name · descending"),

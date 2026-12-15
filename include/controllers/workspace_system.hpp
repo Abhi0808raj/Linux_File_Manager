@@ -104,12 +104,14 @@ void setShowPreviewPane(bool show);
 // Back to the default (hidden).
 void resetPreviewPane();
 
-// Remembered window layout, not preferences: no Settings switch, and
-// "Reset this category" keeps them.
-// List or Grid, by name (workspace/viewMode). List when nothing, or an
-// unknown name, is saved.
+// Settings > Files & folders > "Default view", also set by the List / Grid
+// toggle. By name (workspace/viewMode); List when nothing, or an unknown
+// name, is saved.
 bool gridView();
 void setGridView(bool grid);
+
+// Remembered window layout, not a preference: no Settings switch, and
+// "Reset this category" keeps it.
 // The preview pane's last width (workspace/previewWidth), clamped for a
 // splitter `available` px wide (workspace::clampPreviewWidth). 0: keep the
 // default split.
