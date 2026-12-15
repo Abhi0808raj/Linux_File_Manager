@@ -21,9 +21,11 @@ QWidget* SettingsPanels::general(SettingsPage* page)
         if (index >= 0)
             WorkspaceSystem::setStartupLocation(static_cast<WorkspaceSystem::StartupLocation>(index));
     });
-    SettingsUi::addSwitchRow(panel.layout, QObject::tr("Restore previous tabs"),
-                             QObject::tr("Reopen your last workspace when the application starts."),
-                             true);
+    SettingSwitch* restoreTabs = SettingsUi::addSwitchRow(
+        panel.layout, QObject::tr("Restore previous tabs"),
+        QObject::tr("Reopen your last workspace when the application starts."),
+        WorkspaceSystem::restoreTabs());
+    QObject::connect(restoreTabs, &QAbstractButton::toggled, restoreTabs, &WorkspaceSystem::setRestoreTabs);
     SettingsUi::addSelectRow(panel.layout, QObject::tr("Open files and folders"),
                              QObject::tr("Choose how pointer activation opens an item."),
                              {QObject::tr("Double-click"), QObject::tr("Single-click")}, 0);

@@ -2,6 +2,7 @@
 
 #include <QFileInfo>
 #include <QString>
+#include <QStringList>
 
 // What the main window needs from settings and the system, so the gui only
 // draws. Synchronous: callers run on the GUI thread.
@@ -25,6 +26,24 @@ void setLastFolder(const QString& folder);
 // The folder a new window opens at: the chosen one, or Home if it is missing
 // (deleted, or on a drive that is no longer mounted).
 QString startupFolder();
+
+// Settings > General > "Restore previous tabs"; off until turned on.
+bool restoreTabs();
+void setRestoreTabs(bool restore);
+
+// Folder tabs, and which one is selected.
+struct Tabs {
+    QStringList folders;
+    int current = 0;
+};
+
+// The last closed window's folder tabs, saved whether or not restoring is on.
+void setSavedTabs(const QStringList& folders, int current);
+Tabs savedTabs();
+
+// The tabs a new window opens: the saved ones that still exist when restoring
+// is on, else one tab at startupFolder().
+Tabs startupTabs();
 
 // The user's templates folder for "New from template"; empty if the system
 // has none.

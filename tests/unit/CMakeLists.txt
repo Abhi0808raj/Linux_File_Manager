@@ -2,7 +2,7 @@
 # rest with `ctest -LE ui`; give any new widget test the same label.
 
 # test_filesystem, test_error_handler, test_logger, test_file_creation,
-# test_file_operations, test_navigation_history, test_folder_fallback,
+# test_file_operations, test_navigation_history, test_folder_fallback, test_tab_restore,
 # test_context_menu_action_state, test_display_rules:
 # Qt-free: they link only fm_core. Include dirs come from it (PUBLIC).
 
@@ -33,6 +33,10 @@ gtest_discover_tests(test_navigation_history)
 add_executable(test_folder_fallback test_folder_fallback.cpp)
 target_link_libraries(test_folder_fallback PRIVATE fm_core GTest::gtest_main)
 gtest_discover_tests(test_folder_fallback)
+
+add_executable(test_tab_restore test_tab_restore.cpp)
+target_link_libraries(test_tab_restore PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_tab_restore)
 
 add_executable(test_display_rules test_display_rules.cpp)
 target_link_libraries(test_display_rules PRIVATE fm_core GTest::gtest_main)

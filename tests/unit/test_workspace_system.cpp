@@ -106,6 +106,57 @@ TEST_F(WorkspaceSystemTest, StartupFallsBackToHomeWhenTheFolderIsGone)
     EXPECT_EQ(WorkspaceSystem::startupFolder(), QDir::homePath());
 }
 
+TEST_F(WorkspaceSystemTest, RestoreTabsIsOffUntilTurnedOn)
+{
+    EXPECT_FALSE(WorkspaceSystem::restoreTabs());
+    WorkspaceSystem::setRestoreTabs(true);
+    EXPECT_TRUE(WorkspaceSystem::restoreTabs());
+    WorkspaceSystem::setRestoreTabs(false);
+    EXPECT_FALSE(WorkspaceSystem::restoreTabs());
+}
+
+TEST_F(WorkspaceSystemTest, SavedTabsRoundTrip)
+{
+    const QStringList folders = {QStringLiteral("/a"), QStringLiteral("/b")};
+    WorkspaceSystem::setSavedTabs(folders, 1);
+    EXPECT_EQ(WorkspaceSystem::savedTabs().folders, folders);
+    EXPECT_EQ(WorkspaceSystem::savedTabs().current, 1);
+}
+
+TEST_F(WorkspaceSystemTest, StartupTabsAreTheSavedOnesThatExist)
+{
+    QTemporaryDir a, b;
+    ASSERT_TRUE(a.isValid() && b.isValid());
+    WorkspaceSystem::setRestoreTabs(true);
+    WorkspaceSystem::setSavedTabs({a.path(), a.filePath(QStringLiteral("deleted")), b.path()}, 2);
+    const WorkspaceSystem::Tabs tabs = WorkspaceSystem::startupTabs();
+    EXPECT_EQ(tabs.folders, QStringList({a.path(), b.path()}));
+    EXPECT_EQ(tabs.current, 1);
+}
+
+TEST_F(WorkspaceSystemTest, StartupTabsIgnoreSavedTabsWhenOff)
+{
+    QTemporaryDir a;
+    ASSERT_TRUE(a.isValid());
+    WorkspaceSystem::setSavedTabs({a.path()}, 0);
+    const WorkspaceSystem::Tabs tabs = WorkspaceSystem::startupTabs();
+    EXPECT_EQ(tabs.folders, QStringList({WorkspaceSystem::startupFolder()}));
+    EXPECT_EQ(tabs.current, 0);
+}
+
+TEST_F(WorkspaceSystemTest, StartupTabsFallBackWhenAllAreGone)
+{
+    QTemporaryDir a;
+    ASSERT_TRUE(a.isValid());
+    WorkspaceSystem::setRestoreTabs(true);
+    WorkspaceSystem::setSavedTabs({a.filePath(QStringLiteral("deleted"))}, 0);
+    EXPECT_EQ(WorkspaceSystem::startupTabs().folders, QStringList({WorkspaceSystem::startupFolder()}));
+
+    // Never saved any.
+    QSettings().remove(QStringLiteral("general/tabs"));
+    EXPECT_EQ(WorkspaceSystem::startupTabs().folders, QStringList({WorkspaceSystem::startupFolder()}));
+}
+
 TEST_F(WorkspaceSystemTest, TemplatesAreVisibleFilesByNameIgnoringCase)
 {
     QTemporaryDir folder;

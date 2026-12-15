@@ -10,11 +10,16 @@
 #include <QUrl>
 
 #include "controllers/home_folder.hpp"
+#include "controllers/path_conversion.hpp"
+#include "core/tab_restore.hpp"
 
 namespace {
 const char* kShowHiddenKey = "view/showHiddenFiles";
 const char* kStartupKey = "general/startupLocation";
 const char* kLastFolderKey = "general/lastFolder";
+const char* kRestoreTabsKey = "general/restoreTabs";
+const char* kTabsKey = "general/tabs";
+const char* kCurrentTabKey = "general/currentTab";
 // Indexed by StartupLocation.
 const char* const kStartupNames[] = {"home", "desktop", "documents", "last"};
 } // namespace
@@ -67,6 +72,49 @@ QString startupFolder()
         break;
     }
     return !folder.isEmpty() && QFileInfo(folder).isDir() ? folder : homeFolder();
+}
+
+bool restoreTabs()
+{
+    return QSettings().value(kRestoreTabsKey, false).toBool();
+}
+
+void setRestoreTabs(bool restore)
+{
+    QSettings().setValue(kRestoreTabsKey, restore);
+}
+
+void setSavedTabs(const QStringList& folders, int current)
+{
+    QSettings settings;
+    settings.setValue(kTabsKey, folders);
+    settings.setValue(kCurrentTabKey, current);
+}
+
+Tabs savedTabs()
+{
+    QSettings settings;
+    return {settings.value(kTabsKey).toStringList(), settings.value(kCurrentTabKey, 0).toInt()};
+}
+
+Tabs startupTabs()
+{
+    if (restoreTabs()) {
+        const Tabs saved = savedTabs();
+        std::vector<fs::path> folders;
+        for (const QString& folder : saved.folders)
+            folders.push_back(toPath(folder));
+        const RestoredTabs kept = tabsToRestore(folders, saved.current, [](const fs::path& p) {
+            return QFileInfo(toQString(p)).isDir();
+        });
+        if (!kept.folders.empty()) {
+            Tabs tabs{{}, kept.current};
+            for (const fs::path& folder : kept.folders)
+                tabs.folders << toQString(folder);
+            return tabs;
+        }
+    }
+    return {{startupFolder()}, 0};
 }
 
 QString templatesFolder()
