@@ -1,7 +1,5 @@
 #include "gui/breadcrumb_bar.hpp"
 
-#include <QDir>
-#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
@@ -11,6 +9,7 @@
 #include <QStackedLayout>
 #include <QStyle>
 
+#include "controllers/location_input.hpp"
 #include "gui/file_format.hpp"
 #include "gui/icon_widget.hpp"
 #include "gui/theme.hpp"
@@ -53,23 +52,12 @@ void BreadcrumbBar::applyMetrics()
 
 QList<QPair<QString, QString>> BreadcrumbBar::segments(const QString& path)
 {
-    const QString clean = QDir::cleanPath(path);
-    const QString home = QDir::cleanPath(QDir::homePath());
-
     QList<QPair<QString, QString>> all;
-    QString rootPath;
-    if (clean == home || clean.startsWith(home + QLatin1Char('/'))) {
-        rootPath = home;
-    } else {
-        rootPath = QDir::rootPath();
-    }
-    all.append({FileFormat::folderName(rootPath), rootPath});
-
-    const QString rest = clean.mid(rootPath.size());
-    QString current = QDir::cleanPath(rootPath);
-    for (const QString& part : rest.split(QLatin1Char('/'), Qt::SkipEmptyParts)) {
-        current = QDir::cleanPath(current + QLatin1Char('/') + part);
-        all.append({part, current});
+    for (const QString& target : breadcrumbPaths(path)) {
+        // The first crumb is home or "/", named "Home" or "Computer".
+        all.append({all.isEmpty() ? FileFormat::folderName(target)
+                                  : target.section(QLatin1Char('/'), -1),
+                    target});
     }
 
     if (all.size() <= 3) return all;
@@ -122,7 +110,7 @@ void BreadcrumbBar::rebuild()
 
 void BreadcrumbBar::startEditing()
 {
-    edit_->setText(QDir::toNativeSeparators(path_));
+    edit_->setText(path_);
     setError(false);
     stack_->setCurrentWidget(edit_);
     edit_->setFocus(Qt::ShortcutFocusReason);
@@ -131,15 +119,13 @@ void BreadcrumbBar::startEditing()
 
 void BreadcrumbBar::commitEdit()
 {
-    const QString typed = QDir::fromNativeSeparators(edit_->text().trimmed());
-    const QString expanded = typed.startsWith(QLatin1Char('~'))
-        ? QDir::homePath() + typed.mid(1) : typed;
-    if (!QFileInfo(expanded).isDir()) {
+    const QString folder = typedFolder(edit_->text());
+    if (folder.isEmpty()) {
         setError(true);  // keep the typed path so it can be corrected
         return;
     }
     cancelEdit();
-    emit pathRequested(QDir::cleanPath(expanded));
+    emit pathRequested(folder);
 }
 
 void BreadcrumbBar::cancelEdit()

@@ -146,3 +146,8 @@ gtest_discover_tests(test_file_operation_queue PROPERTIES TIMEOUT 120 LABELS ui)
 add_executable(test_file_operation_queue_logic test_file_operation_queue_logic.cpp)
 target_link_libraries(test_file_operation_queue_logic PRIVATE fm_controllers GTest::gtest_main Qt6::Test)
 gtest_discover_tests(test_file_operation_queue_logic PROPERTIES TIMEOUT 120)
+
+# Location field and breadcrumb path rules: "~", cleaning, crumbs (Qt-free)
+add_executable(test_path_input test_path_input.cpp)
+target_link_libraries(test_path_input PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_path_input)
