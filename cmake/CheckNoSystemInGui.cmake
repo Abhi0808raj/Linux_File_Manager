@@ -29,7 +29,6 @@ set(_baseline
     "file_manager/gui/file_format.cpp|QDir"
     "file_manager/gui/file_view.cpp|QDir"
     "file_manager/gui/main_window.cpp|QDir"
-    "file_manager/gui/main_window.cpp|QStandardPaths"
     "file_manager/gui/navigation_sidebar.cpp|QDir"
     "file_manager/gui/navigation_sidebar.cpp|QStandardPaths"
     "file_manager/gui/navigation_sidebar.cpp|QStorageInfo"

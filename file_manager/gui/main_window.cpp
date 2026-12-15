@@ -3,7 +3,6 @@
 
 #include <QActionGroup>
 #include <QCloseEvent>
-#include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -16,10 +15,8 @@
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QStackedWidget>
-#include <QStandardPaths>
 #include <QString>
 #include <QToolButton>
-#include <QUrl>
 #include <QVBoxLayout>
 
 #include "gui/breadcrumb_bar.hpp"
@@ -42,12 +39,7 @@
 #include "gui/view_toggle.hpp"
 #include "gui/workspace_layout.hpp"
 
-namespace {
-QString templatesFolder()
-{
-    return QStandardPaths::writableLocation(QStandardPaths::TemplatesLocation);
-}
-} // namespace
+namespace {} // namespace
 
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent),
@@ -312,13 +304,7 @@ void MainWindow::setupNewMenu()
     });
 
     openTemplates_ = new QAction(tr("Open Templates Folder"), this);
-    connect(openTemplates_, &QAction::triggered, this, [] {
-        const QString folder = templatesFolder();
-        if (folder.isEmpty())
-            return;
-        QDir().mkpath(folder);
-        QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
-    });
+    connect(openTemplates_, &QAction::triggered, this, &WorkspaceSystem::openTemplatesFolder);
 
     newWindow_ = new QAction(tr("New Window"), this);
     newWindow_->setObjectName(QStringLiteral("actionNewWindow"));
@@ -348,10 +334,9 @@ void MainWindow::rebuildNewMenu()
     newMenu_->addSeparator();
     newMenu_->addAction(newTextItem_);
 
-    const QString folder = templatesFolder();
+    const QString folder = WorkspaceSystem::templatesFolder();
     if (!folder.isEmpty()) {
-        const QFileInfoList templates =
-            QDir(folder).entryInfoList(QDir::Files | QDir::Readable, QDir::Name | QDir::IgnoreCase);
+        const QFileInfoList templates = WorkspaceSystem::templateFiles(folder);
         for (const QFileInfo& info : templates) {
             QAction* item = newMenu_->addAction(info.completeBaseName());
             item->setToolTip(info.fileName());

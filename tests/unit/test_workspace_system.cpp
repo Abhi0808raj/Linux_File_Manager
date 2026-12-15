@@ -8,6 +8,7 @@
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QDir>
+#include <QFile>
 
 #include "controllers/workspace_system.hpp"
 
@@ -69,6 +70,29 @@ TEST_F(WorkspaceSystemTest, FreeSpaceOfAnExistingFolder)
 TEST_F(WorkspaceSystemTest, FreeSpaceUnknownForEmptyPath)
 {
     EXPECT_FALSE(WorkspaceSystem::freeSpace(QString()).has_value());
+}
+
+TEST_F(WorkspaceSystemTest, TemplatesAreVisibleFilesByNameIgnoringCase)
+{
+    QTemporaryDir folder;
+    ASSERT_TRUE(folder.isValid());
+    for (const char* name : {"B.txt", "a.md", ".hidden"}) {
+        QFile file(folder.filePath(QString::fromUtf8(name)));
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    }
+    ASSERT_TRUE(QDir(folder.path()).mkdir(QStringLiteral("subfolder")));
+
+    QStringList names;
+    for (const QFileInfo& info : WorkspaceSystem::templateFiles(folder.path()))
+        names << info.fileName();
+    EXPECT_EQ(names, (QStringList{QStringLiteral("a.md"), QStringLiteral("B.txt")}));
+}
+
+TEST_F(WorkspaceSystemTest, NoTemplatesInAMissingFolder)
+{
+    QTemporaryDir folder;
+    ASSERT_TRUE(folder.isValid());
+    EXPECT_TRUE(WorkspaceSystem::templateFiles(folder.filePath(QStringLiteral("missing"))).isEmpty());
 }
 
 } // namespace
