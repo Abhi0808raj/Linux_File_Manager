@@ -9,6 +9,7 @@
 
 #include "controllers/context_menu_controller.hpp"
 #include "controllers/file_actions.hpp"
+#include "controllers/folder_item_counter.hpp"
 #include "controllers/path_conversion.hpp"
 #include "core/context_menu_action_state.hpp"
 #include "core/folder_fallback.hpp"
@@ -80,7 +81,22 @@ FileView::FileView(QWidget* parent)
     // --- Grid (FM / File tile) ---
     listView_->setObjectName(QStringLiteral("fileGrid"));
     listView_->setViewMode(QListView::IconMode);
-    listView_->setItemDelegate(new FileTileDelegate(listView_, itemSource));
+    folderCounts_ = new FolderItemCounter(this);
+    folderCounts_->setFilters(model_->filter());
+    listView_->setItemDelegate(new FileTileDelegate(listView_, itemSource,
+        [this](const QModelIndex& idx) {
+            return folderCounts_->count(model_->filePath(proxy_->mapToSource(idx)));
+        }));
+    connect(folderCounts_, &FolderItemCounter::counted, this, [this](const QString& path) {
+        listView_->update(proxy_->mapFromSource(model_->index(path)));
+    });
+    // The model watches only the shown folder: a change inside a subfolder is
+    // missed until the user comes back or refreshes.
+    connect(model_, &QAbstractItemModel::dataChanged, this,
+            [this](const QModelIndex& topLeft, const QModelIndex& bottomRight) {
+                for (int row = topLeft.row(); row <= bottomRight.row(); ++row)
+                    folderCounts_->invalidate(model_->filePath(topLeft.siblingAtRow(row)));
+            });
     listView_->setFrameShape(QFrame::NoFrame);
     listView_->setMovement(QListView::Static);  // icon mode lets tiles be dragged around otherwise
     listView_->setResizeMode(QListView::Adjust);
@@ -189,6 +205,7 @@ void FileView::applyHistoryPosition()
     const QModelIndex proxyRoot = proxy_->mapFromSource(sourceRoot);
     tableView_->setRootIndex(proxyRoot);
     listView_->setRootIndex(proxyRoot);
+    folderCounts_->setFolder(path);
 
     emit pathChanged(path);
 
@@ -291,6 +308,7 @@ void FileView::refresh()
     // statusChanged via our existing onDirectoryLoaded slot.
     model_->setRootPath(QString());
     model_->setRootPath(path);
+    folderCounts_->clear();
 
     // Re-set root indexes so the views display the freshly-reloaded data.
     const QModelIndex sourceRoot = model_->index(path);
@@ -343,6 +361,7 @@ void FileView::setShowHiddenFiles(bool show)
         return;
     filter.setFlag(QDir::Hidden, show);
     model_->setFilter(filter);
+    folderCounts_->setFilters(filter);
     // The model re-filters loaded folders without a new directoryLoaded.
     if (!currentPath().isEmpty())
         onDirectoryLoaded(currentPath());

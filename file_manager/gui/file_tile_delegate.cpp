@@ -17,8 +17,10 @@ constexpr int kBadge = 20;
 constexpr int kBadgeIcon = 14;
 } // namespace
 
-FileTileDelegate::FileTileDelegate(QListView* view, FileRowDelegate::Source source)
-    : QStyledItemDelegate(view), view_(view), source_(std::move(source))
+FileTileDelegate::FileTileDelegate(QListView* view, FileRowDelegate::Source source,
+                                   std::function<int(const QModelIndex&)> itemCount)
+    : QStyledItemDelegate(view), view_(view), source_(std::move(source)),
+      itemCount_(std::move(itemCount))
 {
     // Hover reaches the delegate as State_MouseOver.
     view_->setMouseTracking(true);
@@ -72,8 +74,11 @@ void FileTileDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     painter->drawText(nameRect, Qt::AlignHCenter | Qt::AlignVCenter,
                       QFontMetrics(label).elidedText(index.data(Qt::DisplayRole).toString(),
                                                      Qt::ElideMiddle, textWidth));
-    // Folders show their kind: counting their items would read the disk here.
-    const QString detail = info.isDir() ? FileFormat::kind(info) : FileFormat::size(info.size());
+    // Folders show "Folder" until their count arrives from a worker thread.
+    const int items = info.isDir() && itemCount_ ? itemCount_(index) : -1;
+    const QString detail = !info.isDir() ? FileFormat::size(info.size())
+                           : items >= 0  ? FileFormat::itemSummary(items, 0, 0)
+                                         : FileFormat::kind(info);
     painter->setFont(caption);
     painter->setPen(theme.color(QStringLiteral("on-surface-variant")));
     painter->drawText(detailRect, Qt::AlignHCenter | Qt::AlignVCenter,

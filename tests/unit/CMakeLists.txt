@@ -198,3 +198,13 @@ gtest_discover_tests(test_workspace_system)
 add_executable(test_preview_loader test_preview_loader.cpp)
 target_link_libraries(test_preview_loader PRIVATE fm_controllers GTest::gtest_main Qt6::Test)
 gtest_discover_tests(test_preview_loader)
+
+# folder_counts: which subfolders the grid counts and which counts it keeps (Qt-free)
+add_executable(test_folder_counts test_folder_counts.cpp)
+target_link_libraries(test_folder_counts PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_folder_counts)
+
+# FolderItemCounter: counts folder entries off the GUI thread (QCoreApplication only)
+add_executable(test_folder_item_counter test_folder_item_counter.cpp)
+target_link_libraries(test_folder_item_counter PRIVATE fm_controllers GTest::gtest_main Qt6::Test)
+gtest_discover_tests(test_folder_item_counter)
