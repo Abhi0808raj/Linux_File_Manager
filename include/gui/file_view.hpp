@@ -22,6 +22,7 @@ class QMenu;
 class QAction;
 class QAbstractItemView;
 class FileOperationQueue;
+class FolderItemCounter;
 
 enum class ViewMode { Table, Grid };
 
@@ -167,4 +168,5 @@ private:
     CutStateProxyModel* proxy_       = nullptr;   // owned; wraps model_
     FileContextMenu*    menus_       = nullptr;   // owned; both right-click menus
     ContextMenuController* menuController_ = nullptr;  // owned; decides what a right-click does
+    FolderItemCounter*  folderCounts_ = nullptr;  // owned; the grid's "12 items", counted off the GUI thread
 };
