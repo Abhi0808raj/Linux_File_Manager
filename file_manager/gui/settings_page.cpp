@@ -11,6 +11,7 @@
 #include <QStyledItemDelegate>
 #include <QVBoxLayout>
 
+#include "controllers/workspace_system.hpp"
 #include "gui/item_painting.hpp"
 #include "gui/settings/settings_ui.hpp"
 #include "gui/theme.hpp"
@@ -63,8 +64,7 @@ private:
 };
 
 // FM / Settings · Reset confirmation (Figma 23:1341): Title, Body and two
-// outlined buttons. Cancel takes the initial focus. Resetting is not built
-// yet, so "Reset category" only closes the dialog.
+// outlined buttons. Cancel takes the initial focus. Accepted = reset.
 QDialog* makeResetDialog(QWidget* parent)
 {
     const Theme& theme = Theme::instance();
@@ -142,19 +142,24 @@ SettingsPage::SettingsPage(QWidget* parent)
     panels_ = new QStackedWidget(this);
     panels_->setObjectName(QStringLiteral("settingsPanels"));
 
-    using Factory = QWidget* (*)(SettingsPage*);
-    const struct { QString name; Factory make; } entries[] = {
-        {tr("General"),                  &SettingsPanels::general},
-        {tr("Appearance"),               &SettingsPanels::appearance},
-        {tr("Files & folders"),          &SettingsPanels::filesAndFolders},
-        {tr("Previews"),                 &SettingsPanels::previews},
-        {tr("File operations"),          &SettingsPanels::fileOperations},
-        {tr("Plugins"),                  &SettingsPanels::plugins},
-        {tr("Keyboard & accessibility"), &SettingsPanels::keyboardAndAccessibility},
-        {tr("About"),                    &SettingsPanels::about},
+    // In Category order. To make a category's reset work, give it the
+    // controller function that clears its saved preferences.
+    const QString names[] = {
+        tr("General"), tr("Appearance"), tr("Files & folders"), tr("Previews"),
+        tr("File operations"), tr("Plugins"), tr("Keyboard & accessibility"), tr("About"),
     };
-    for (const auto& entry : entries) {
-        categories_->addItem(entry.name);
+    entries_ = {
+        {&SettingsPanels::general,                  &WorkspaceSystem::resetGeneral},
+        {&SettingsPanels::appearance,               nullptr},
+        {&SettingsPanels::filesAndFolders,          nullptr},
+        {&SettingsPanels::previews,                 nullptr},
+        {&SettingsPanels::fileOperations,           nullptr},
+        {&SettingsPanels::plugins,                  nullptr},
+        {&SettingsPanels::keyboardAndAccessibility, nullptr},
+        {&SettingsPanels::about,                    nullptr},
+    };
+    for (int i = 0; i < entries_.size(); ++i) {
+        categories_->addItem(names[i]);
 
         // Each category scrolls on its own, so a short one is not padded to
         // the height of the longest.
@@ -163,17 +168,7 @@ SettingsPage::SettingsPage(QWidget* parent)
         scroll->setFrameShape(QFrame::NoFrame);
         scroll->setWidgetResizable(true);
         scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        auto* holder = new QWidget;
-        // No alignment flags: an aligned panel gets its size hint, so it
-        // would neither widen to its 920 px maximum nor grow for wrapped text.
-        auto* holderLayout = new QVBoxLayout(holder);
-        holderLayout->setContentsMargins(0, 0, 0, 0);
-        auto* row = new QHBoxLayout;
-        row->addWidget(entry.make(this), 1);
-        row->addStretch(0);
-        holderLayout->addLayout(row);
-        holderLayout->addStretch(1);
-        scroll->setWidget(holder);
+        scroll->setWidget(makeContent(entries_[i].make));
         panels_->addWidget(scroll);
     }
 
@@ -213,7 +208,42 @@ QWidget* SettingsPage::panel(Category category) const
     return scroll ? scroll->widget() : nullptr;
 }
 
+QWidget* SettingsPage::makeContent(Factory make)
+{
+    auto* holder = new QWidget;
+    // No alignment flags: an aligned panel gets its size hint, so it
+    // would neither widen to its 920 px maximum nor grow for wrapped text.
+    auto* holderLayout = new QVBoxLayout(holder);
+    holderLayout->setContentsMargins(0, 0, 0, 0);
+    auto* row = new QHBoxLayout;
+    row->addWidget(make(this), 1);
+    row->addStretch(0);
+    holderLayout->addLayout(row);
+    holderLayout->addStretch(1);
+    return holder;
+}
+
 void SettingsPage::confirmReset()
 {
-    makeResetDialog(this)->open();
+    QDialog* dialog = makeResetDialog(this);
+    // The category on screen now, in case the user switches before confirming.
+    const Category category = currentCategory();
+    connect(dialog, &QDialog::accepted, this, [this, category] { resetCategory(category); });
+    dialog->open();
+}
+
+void SettingsPage::resetCategory(Category category)
+{
+    const Entry& entry = entries_[static_cast<int>(category)];
+    if (!entry.reset) return;
+    entry.reset();
+    // Rebuilt rather than updated control by control, so every category
+    // resets the same way. setWidget deletes the old panel.
+    auto* scroll = qobject_cast<QScrollArea*>(panels_->widget(static_cast<int>(category)));
+    QWidget* content = makeContent(entry.make);
+    scroll->setWidget(content);
+    content->show();
+    // Keyboard focus was on the deleted panel's reset button; keep it there.
+    if (auto* button = content->findChild<QPushButton*>(QStringLiteral("resetCategoryButton")))
+        button->setFocus(Qt::OtherFocusReason);
 }

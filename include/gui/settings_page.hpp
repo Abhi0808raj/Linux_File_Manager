@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QList>
 #include <QWidget>
 
 class QListWidget;
@@ -15,9 +16,9 @@ class QStackedWidget;
  *   Settings content      the category's panel, scrolled when taller than
  *                         the window (one file per category in file_manager/gui/settings)
  *
- * UI only for now: controls change on screen but nothing is saved or
- * applied. Actions that are not built ask the window for the "coming
- * soon" screen through comingSoonRequested().
+ * Controls that are wired save through a controller as they change; the
+ * rest only change on screen. Actions that are not built ask the window
+ * for the "coming soon" screen through comingSoonRequested().
  */
 class SettingsPage : public QWidget {
     Q_OBJECT
@@ -43,9 +44,14 @@ public:
     QWidget* panel(Category category) const;
 
     /// "Reset this category…": opens the reset confirmation (FM / Settings ·
-    /// Reset confirmation, 23:341). Resetting is not built yet; both of its
-    /// buttons close it.
+    /// Reset confirmation, 23:341). "Reset category" calls resetCategory()
+    /// for the category shown when it opened; Cancel changes nothing.
     void confirmReset();
+
+    /// Restores the category's saved preferences to their defaults and
+    /// rebuilds its panel so the controls show them. A category resets only
+    /// once it has a reset function in the constructor's table.
+    void resetCategory(Category category);
 
     /// For panels: asks the window to show "<feature> is coming soon".
     void requestComingSoon(const QString& feature) { emit comingSoonRequested(feature); }
@@ -54,6 +60,14 @@ signals:
     void comingSoonRequested(const QString& feature);
 
 private:
+    using Factory = QWidget* (*)(SettingsPage*);
+    struct Entry {
+        Factory make;
+        void (*reset)();  // nullptr: nothing saved in this category yet
+    };
+    QWidget* makeContent(Factory make);
+
+    QList<Entry>    entries_;
     QListWidget*    categories_ = nullptr;
     QStackedWidget* panels_     = nullptr;
 };

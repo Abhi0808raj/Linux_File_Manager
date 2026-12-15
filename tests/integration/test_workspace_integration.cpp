@@ -8,6 +8,7 @@
 
 #include <QAbstractButton>
 #include <QAction>
+#include <QComboBox>
 #include <QApplication>
 #include <QDialog>
 #include <QDir>
@@ -359,6 +360,25 @@ TEST_F(WorkspaceIntegrationTest, SettingsCategoriesAndResetConfirmation) {
     EXPECT_TRUE(cancel->isDefault());
     cancel->click();
     EXPECT_FALSE(dialog->isVisible());
+}
+
+TEST_F(WorkspaceIntegrationTest, ResetCategoryRestoresDefaultsOnScreen) {
+    SettingsPage settings;
+    settings.show();
+    using Category = SettingsPage::Category;
+    auto startupSelect = [&] {
+        return settings.panel(Category::General)->findChild<QComboBox*>();  // first row
+    };
+    startupSelect()->setCurrentIndex(2);  // Documents
+    ASSERT_EQ(QSettings().value("general/startupLocation").toString(), QStringLiteral("documents"));
+
+    settings.panel(Category::General)->findChild<QPushButton*>(QStringLiteral("resetCategoryButton"))->click();
+    auto* dialog = settings.findChild<QDialog*>(QStringLiteral("resetDialog"));
+    ASSERT_NE(dialog, nullptr);
+    dialog->findChild<QPushButton*>(QStringLiteral("resetConfirm"))->click();
+
+    EXPECT_FALSE(QSettings().contains("general/startupLocation"));
+    EXPECT_EQ(startupSelect()->currentIndex(), 0);  // the rebuilt panel shows Home
 }
 
 TEST_F(WorkspaceIntegrationTest, SearchShowsComingSoonOnEnterWithText) {
