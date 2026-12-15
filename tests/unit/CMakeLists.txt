@@ -212,3 +212,8 @@ gtest_discover_tests(test_folder_counts)
 add_executable(test_folder_item_counter test_folder_item_counter.cpp)
 target_link_libraries(test_folder_item_counter PRIVATE fm_controllers GTest::gtest_main Qt6::Test)
 gtest_discover_tests(test_folder_item_counter)
+
+# file_order: name order in the file list (QCollator, QtCore only, no window)
+add_executable(test_file_order test_file_order.cpp)
+target_link_libraries(test_file_order PRIVATE fm_controllers GTest::gtest_main)
+gtest_discover_tests(test_file_order)

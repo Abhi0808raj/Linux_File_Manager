@@ -23,14 +23,22 @@ bool FileOrder::lessThan(const QFileSystemModel& model, const QModelIndex& left,
 {
     int columnOrder = 0;
     switch (left.column()) {
-    case 1: columnOrder = threeWay(model.size(left), model.size(right)); break;
-    case 2: columnOrder = collator_.compare(model.type(left), model.type(right)); break;
+    case 1:
+        columnOrder = threeWay(display::sizeSortKey(model.isDir(left), model.size(left)),
+                               display::sizeSortKey(model.isDir(right), model.size(right)));
+        break;
+    case 2: columnOrder = compareNames(model.type(left), model.type(right)); break;
     case 3: columnOrder = threeWay(model.lastModified(left), model.lastModified(right)); break;
-    default: columnOrder = collator_.compare(model.fileName(left), model.fileName(right)); break;
+    default: columnOrder = compareNames(model.fileName(left), model.fileName(right)); break;
     }
     // Name only when needed: it is the costly part on big folders.
     const int nameOrder = columnOrder == 0 && left.column() != 0
-        ? collator_.compare(model.fileName(left), model.fileName(right)) : 0;
+        ? compareNames(model.fileName(left), model.fileName(right)) : 0;
     return display::sortsBefore(model.isDir(left), model.isDir(right), columnOrder, nameOrder,
                                 descending, foldersFirst);
+}
+
+int FileOrder::compareNames(const QString& left, const QString& right) const
+{
+    return collator_.compare(left, right);
 }
