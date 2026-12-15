@@ -29,6 +29,7 @@ const char* kNewTabKey = "general/newTabLocation";
 // Indexed by NewTabLocation.
 const char* const kNewTabNames[] = {"current", "home", "startup"};
 const char* kStatusBarKey = "appearance/showStatusBar";
+const char* kIconSizeKey = "appearance/iconSize";
 } // namespace
 
 namespace WorkspaceSystem {
@@ -188,6 +189,21 @@ void setShowStatusBar(bool show)
 void resetStatusBar()
 {
     QSettings().remove(QLatin1String(kStatusBarKey));
+}
+
+IconSize iconSize()
+{
+    return display::parseIconSize(QSettings().value(kIconSizeKey).toString().toStdString());
+}
+
+void setIconSize(IconSize size)
+{
+    QSettings().setValue(kIconSizeKey, QLatin1String(display::iconSizeName(size)));
+}
+
+void resetIconSize()
+{
+    QSettings().remove(QLatin1String(kIconSizeKey));
 }
 
 QString templatesFolder()

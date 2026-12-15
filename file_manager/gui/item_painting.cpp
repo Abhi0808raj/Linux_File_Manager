@@ -22,7 +22,7 @@ RowState rowState(const QStyleOptionViewItem& option, const QAbstractItemView* v
 }
 
 void paintRow(QPainter* painter, const QRectF& rect, const RowState& state,
-              qreal indicatorX, qreal indicatorInset)
+              qreal indicatorX, qreal indicatorInset, bool indicator)
 {
     const Theme& theme = Theme::instance();
     const qreal radius = theme.radius(QStringLiteral("medium"));
@@ -40,7 +40,7 @@ void paintRow(QPainter* painter, const QRectF& rect, const RowState& state,
         painter->setBrush(theme.resolveColor(QStringLiteral("color.on-surface|hover")));
         painter->drawRoundedRect(rect, radius, radius);
     }
-    if (state.selected) {
+    if (state.selected && indicator) {
         const qreal width = theme.metrics().selectionIndicatorWidth;
         const QRectF bar(indicatorX, rect.top() + indicatorInset,
                          width, rect.height() - 2 * indicatorInset);

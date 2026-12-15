@@ -22,7 +22,9 @@ int rowInset()   { return Theme::instance().space(8); }
 int innerPad()   { return Theme::instance().space(12); }
 int columnGap()  { return Theme::instance().space(8); }
 
-QString iconFor(const QFileInfo& info)
+} // namespace
+
+QString FileRowDelegate::iconName(const QFileInfo& info)
 {
     if (info.isDir()) return QStringLiteral("folder");
     static const QMimeDatabase db;
@@ -30,8 +32,6 @@ QString iconFor(const QFileInfo& info)
     if (mime.startsWith(QStringLiteral("image/"))) return QStringLiteral("pictures");
     return QStringLiteral("document");
 }
-
-} // namespace
 
 FileRowDelegate::FileRowDelegate(QTableView* view, Source source)
     : QStyledItemDelegate(view), view_(view), source_(std::move(source))
@@ -103,7 +103,7 @@ void FileRowDelegate::paint(QPainter* painter, const QStyleOptionViewItem& optio
                              iconSize, iconSize);
         if (source_.isCut && source_.isCut(index))
             painter->setOpacity(theme.opacity(QStringLiteral("cutIconOpacity")));
-        Theme::icon(iconFor(info)).paint(painter, iconRect);
+        Theme::icon(iconName(info)).paint(painter, iconRect);
         painter->setOpacity(1.0);
         text.setLeft(option.rect.left() + nameTextInset());
         value = index.data(Qt::DisplayRole).toString();

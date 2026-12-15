@@ -293,4 +293,33 @@ TEST_F(WorkspaceSystemTest, ResetStatusBarShowsItAgain)
     EXPECT_TRUE(WorkspaceSystem::showStatusBar());
 }
 
+TEST_F(WorkspaceSystemTest, IconSizeIsMediumUntilChosen)
+{
+    EXPECT_EQ(WorkspaceSystem::iconSize(), WorkspaceSystem::IconSize::Medium);
+}
+
+TEST_F(WorkspaceSystemTest, IconSizeIsSavedByName)
+{
+    using WorkspaceSystem::IconSize;
+    WorkspaceSystem::setIconSize(IconSize::Large);
+    EXPECT_EQ(WorkspaceSystem::iconSize(), IconSize::Large);
+    EXPECT_EQ(QSettings().value(QStringLiteral("appearance/iconSize")).toString(), QStringLiteral("large"));
+    WorkspaceSystem::setIconSize(IconSize::Small);
+    EXPECT_EQ(QSettings().value(QStringLiteral("appearance/iconSize")).toString(), QStringLiteral("small"));
+}
+
+TEST_F(WorkspaceSystemTest, UnknownIconSizeIsMedium)
+{
+    QSettings().setValue(QStringLiteral("appearance/iconSize"), QStringLiteral("enormous"));
+    EXPECT_EQ(WorkspaceSystem::iconSize(), WorkspaceSystem::IconSize::Medium);
+}
+
+TEST_F(WorkspaceSystemTest, ResetIconSizeGoesBackToMedium)
+{
+    WorkspaceSystem::setIconSize(WorkspaceSystem::IconSize::Small);
+    WorkspaceSystem::resetIconSize();
+    EXPECT_EQ(WorkspaceSystem::iconSize(), WorkspaceSystem::IconSize::Medium);
+    EXPECT_FALSE(QSettings().contains(QStringLiteral("appearance/iconSize")));
+}
+
 } // namespace

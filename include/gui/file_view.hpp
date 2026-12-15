@@ -23,7 +23,7 @@ class QAction;
 class QAbstractItemView;
 class FileOperationQueue;
 
-enum class ViewMode { Table, List };
+enum class ViewMode { Table, Grid };
 
 class FileViewTestAccess;  // forward decl — defined in tests/unit/test_file_view.cpp
 
@@ -46,7 +46,10 @@ public:
     void setViewMode(ViewMode mode);
     ViewMode currentViewMode() const;
 
-    // Sorting (table mode only; no-op in list mode)
+    // Settings > Appearance > "Icon size": the grid's thumbnail edge in px.
+    void setGridIconSize(int pixels);
+
+    // Sorts the shared model, so the grid follows the table's order.
     void setSortColumn(int column, Qt::SortOrder order);
 
     // Which file actions are allowed for the current selection, folder and
@@ -104,14 +107,16 @@ signals:
     // the selected files (folders count as 0 bytes).
     void selectionSummaryChanged(int count, qint64 bytes);
     // A menu item for a designed but unbuilt feature was chosen, e.g.
-    // "Grid view". The window shows its "coming soon" screen.
+    // "Preview pane". The window shows its "coming soon" screen.
     void comingSoonRequested(const QString& feature);
     void showHiddenFilesChanged(bool show);
+    // Table or grid now shows; the window's List / Grid toggle follows it.
+    void viewModeChanged(ViewMode mode);
 
 private:
     QFileSystemModel* model_     = nullptr;  // owned
     QTableView*       tableView_ = nullptr;  // owned, stack index 0
-    QListView*        listView_  = nullptr;  // owned, stack index 1
+    QListView*        listView_  = nullptr;  // owned, stack index 1: the grid (icon mode)
     QStackedWidget*   stack_     = nullptr;  // layout root
 
     NavigationHistory history_;                    // visited folders (core)
