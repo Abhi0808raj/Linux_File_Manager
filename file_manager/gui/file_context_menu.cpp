@@ -97,19 +97,19 @@ void FileContextMenu::buildBackgroundMenu(QWidget* parent)
     connect(sortColumns_, &QActionGroup::triggered, this, applySort);
     connect(orders, &QActionGroup::triggered, this, applySort);
 
-    // View Mode: only List exists. Grid opens the "coming soon" screen and
-    // List stays checked.
+    // View Mode: List or Grid, one checked. The owner syncs it before showing.
     QMenu* viewMenu = backgroundMenu_->addMenu(tr("View Mode"));
     viewMenu->setObjectName(QStringLiteral("viewModeMenu"));
-    QAction* list = viewMenu->addAction(tr("List"));
-    list->setCheckable(true);
-    list->setChecked(true);
-    connect(list, &QAction::triggered, this, [this, list] {
-        list->setChecked(true);
-        emit listViewRequested();
-    });
-    QAction* grid = viewMenu->addAction(tr("Grid"));
-    connect(grid, &QAction::triggered, this, [this] { emit comingSoonRequested(tr("Grid view")); });
+    auto* views = new QActionGroup(viewMenu);
+    actListView_ = viewMenu->addAction(tr("List"));
+    actGridView_ = viewMenu->addAction(tr("Grid"));
+    for (QAction* action : {actListView_, actGridView_}) {
+        action->setCheckable(true);
+        views->addAction(action);
+    }
+    actListView_->setChecked(true);
+    connect(actListView_, &QAction::triggered, this, &FileContextMenu::listViewRequested);
+    connect(actGridView_, &QAction::triggered, this, &FileContextMenu::gridViewRequested);
 
     // Show Hidden Files: Cmd+Shift+. as in Finder on macOS (Cmd+H hides the
     // app there), Ctrl+H elsewhere. The owner adds it to its widget so the
@@ -162,6 +162,11 @@ void FileContextMenu::syncSort(int section, Qt::SortOrder order)
     const bool descending = order == Qt::DescendingOrder;
     actSortDescending_->setChecked(descending);
     actSortAscending_->setChecked(!descending);
+}
+
+void FileContextMenu::syncViewMode(bool grid)
+{
+    (grid ? actGridView_ : actListView_)->setChecked(true);
 }
 
 void FileContextMenu::setFolderPropertiesEnabled(bool enabled)

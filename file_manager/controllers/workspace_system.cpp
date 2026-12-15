@@ -28,6 +28,7 @@ const char* const kActivationNames[] = {"double", "single"};
 const char* kNewTabKey = "general/newTabLocation";
 // Indexed by NewTabLocation.
 const char* const kNewTabNames[] = {"current", "home", "startup"};
+const char* kIconSizeKey = "appearance/iconSize";
 } // namespace
 
 namespace WorkspaceSystem {
@@ -172,6 +173,21 @@ void resetGeneral()
     QSettings settings;
     for (const char* key : {kStartupKey, kRestoreTabsKey, kActivationKey, kNewTabKey})
         settings.remove(QLatin1String(key));
+}
+
+IconSize iconSize()
+{
+    return display::parseIconSize(QSettings().value(kIconSizeKey).toString().toStdString());
+}
+
+void setIconSize(IconSize size)
+{
+    QSettings().setValue(kIconSizeKey, QLatin1String(display::iconSizeName(size)));
+}
+
+void resetIconSize()
+{
+    QSettings().remove(QLatin1String(kIconSizeKey));
 }
 
 QString templatesFolder()

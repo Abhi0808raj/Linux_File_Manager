@@ -41,7 +41,7 @@ class ViewToggle;
  * Settings opens as a "Settings" tab: SettingsPage replaces the sidebar
  * and the content column while that tab is current.
  *
- * Features that are designed but not built yet (grid and split view,
+ * Features that are designed but not built yet (split view,
  * search, preview pane, terminal) replace the content column with a
  * ComingSoonPage until "Back to files" (or "Back to settings" when it
  * was opened from Settings).

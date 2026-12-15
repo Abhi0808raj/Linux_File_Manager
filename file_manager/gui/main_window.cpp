@@ -250,6 +250,7 @@ void MainWindow::showFiles()
     // Re-read here so a change made in Settings applies as soon as the list is back.
     fileView_->setSingleClickOpen(WorkspaceSystem::itemActivation()
                                   == WorkspaceSystem::ItemActivation::SingleClick);
+    fileView_->setGridIconSize(display::iconPixels(WorkspaceSystem::iconSize()));
     fileView_->setFocus(Qt::OtherFocusReason);
 }
 
@@ -419,14 +420,14 @@ void MainWindow::setupConnections() {
     connect(sidebar_, &NavigationSidebar::locationRequested, fv, &FileView::navigateTo);
     connect(breadcrumb_, &BreadcrumbBar::pathRequested, fv, &FileView::navigateTo);
 
-    // Location row view controls. List is the only view so far.
+    // Location row view controls. The toggle follows the view, which the
+    // context menu's View Mode can also change.
     connect(viewToggle_, &ViewToggle::viewRequested, this, [this](ViewToggle::View view) {
-        if (view == ViewToggle::View::Grid) {
-            showComingSoon(tr("Grid view"));
-        } else {
-            fileView_->setViewMode(ViewMode::Table);
-            showFiles();
-        }
+        fileView_->setViewMode(view == ViewToggle::View::Grid ? ViewMode::Grid : ViewMode::Table);
+        showFiles();
+    });
+    connect(fv, &FileView::viewModeChanged, this, [this](ViewMode mode) {
+        viewToggle_->setView(mode == ViewMode::Grid ? ViewToggle::View::Grid : ViewToggle::View::List);
     });
     connect(splitViewAction_, &QAction::triggered, this, [this] { showComingSoon(tr("Split view")); });
 
@@ -588,6 +589,7 @@ void MainWindow::restoreViewSettings()
     fileView_->setShowHiddenFiles(WorkspaceSystem::showHiddenFiles());
     fileView_->setSingleClickOpen(WorkspaceSystem::itemActivation()
                                   == WorkspaceSystem::ItemActivation::SingleClick);
+    fileView_->setGridIconSize(display::iconPixels(WorkspaceSystem::iconSize()));
     connect(fileView_, &FileView::showHiddenFilesChanged, this, &WorkspaceSystem::setShowHiddenFiles);
     ui->menuView->addSeparator();
     ui->menuView->addAction(fileView_->showHiddenAction());

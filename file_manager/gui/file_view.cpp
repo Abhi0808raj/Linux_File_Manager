@@ -12,9 +12,11 @@
 #include "controllers/path_conversion.hpp"
 #include "core/context_menu_action_state.hpp"
 #include "core/folder_fallback.hpp"
+#include "core/icon_size.hpp"
 #include "gui/file_context_menu.hpp"
 #include "gui/file_header_view.hpp"
 #include "gui/file_row_delegate.hpp"
+#include "gui/file_tile_delegate.hpp"
 #include "gui/properties_dialog.hpp"
 #include "gui/theme.hpp"
 #include "gui/workspace_layout.hpp"
@@ -52,10 +54,11 @@ FileView::FileView(QWidget* parent)
     // --- QTableView configuration (FM / File row list) ---
     tableView_->setObjectName(QStringLiteral("fileTable"));
     tableView_->setHorizontalHeader(new FileHeaderView(tableView_));
-    tableView_->setItemDelegate(new FileRowDelegate(tableView_, {
+    const FileRowDelegate::Source itemSource{
         [this](const QModelIndex& idx) { return model_->fileInfo(proxy_->mapToSource(idx)); },
         [](const QModelIndex& idx) { return idx.data(CutStateProxyModel::IsCutRole).toBool(); },
-    }));
+    };
+    tableView_->setItemDelegate(new FileRowDelegate(tableView_, itemSource));
     tableView_->setFrameShape(QFrame::NoFrame);
     tableView_->setShowGrid(false);
     tableView_->setWordWrap(false);
@@ -74,8 +77,21 @@ FileView::FileView(QWidget* parent)
     header->moveSection(header->visualIndex(3), 2);  // Modified after Kind
     tableView_->sortByColumn(0, Qt::AscendingOrder);
 
-    // --- QListView configuration ---
-    listView_->setViewMode(QListView::ListMode);
+    // --- Grid (FM / File tile) ---
+    listView_->setObjectName(QStringLiteral("fileGrid"));
+    listView_->setViewMode(QListView::IconMode);
+    listView_->setItemDelegate(new FileTileDelegate(listView_, itemSource));
+    listView_->setFrameShape(QFrame::NoFrame);
+    listView_->setMovement(QListView::Static);  // icon mode lets tiles be dragged around otherwise
+    listView_->setResizeMode(QListView::Adjust);
+    listView_->setUniformItemSizes(true);
+    listView_->setSpacing(Theme::instance().space(8));
+    listView_->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    // Whole rows, and the table's selection model: selectedRows(0) sees grid
+    // picks, and the selection survives switching views.
+    listView_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    listView_->setSelectionModel(tableView_->selectionModel());
+    setGridIconSize(display::iconPixels(display::IconSize::Medium));
 
     // --- Density (row height) from the theme ---
     applyThemeMetrics();
@@ -126,6 +142,8 @@ FileView::FileView(QWidget* parent)
     connect(menus_, &FileContextMenu::sortRequested, this, &FileView::setSortColumn);
     connect(menus_, &FileContextMenu::listViewRequested,
             this, [this] { setViewMode(ViewMode::Table); });
+    connect(menus_, &FileContextMenu::gridViewRequested,
+            this, [this] { setViewMode(ViewMode::Grid); });
     connect(menus_, &FileContextMenu::comingSoonRequested, this, &FileView::comingSoonRequested);
     connect(menus_, &FileContextMenu::folderPropertiesRequested,
             actions_, &FileActions::onFolderProperties);
@@ -143,6 +161,7 @@ FileView::FileView(QWidget* parent)
     connect(menus_, &FileContextMenu::backgroundMenuAboutToShow, this, [this] {
         menuController_->prepareBackgroundMenu();
         syncSortMenu();  // sort state lives in the table header
+        menus_->syncViewMode(viewMode_ == ViewMode::Grid);
     });
 
     // Show Hidden Files: added to this widget so its shortcut works while
@@ -209,9 +228,16 @@ QString FileView::currentPath() const
 
 void FileView::setViewMode(ViewMode mode)
 {
+    if (mode == viewMode_)
+        return;
+    // Hiding the focused view would move focus elsewhere: hand it over.
+    const bool hadFocus = activeView()->hasFocus();
     stack_->setCurrentIndex(mode == ViewMode::Table ? 0 : 1);
     viewMode_ = mode;
     setFocusProxy(activeView());
+    if (hadFocus)
+        activeView()->setFocus(Qt::OtherFocusReason);
+    emit viewModeChanged(mode);
 }
 
 ViewMode FileView::currentViewMode() const
@@ -221,10 +247,8 @@ ViewMode FileView::currentViewMode() const
 
 void FileView::setSortColumn(int column, Qt::SortOrder order)
 {
-    // Only the QTableView supports column sorting; the QListView has no
-    // notion of columns, so this is inherently a no-op when the active
-    // view is ListMode (the sort indicator on the table is updated either
-    // way, which is the documented behavior).
+    // The table sorts the shared model (its header keeps the indicator), so
+    // this also orders the grid while the table is hidden.
     tableView_->sortByColumn(column, order);
 }
 
@@ -277,7 +301,7 @@ void FileView::refresh()
 
 // Double-click handler: opens the entry like the Open menu item (folders
 // in the view, files in their default application). Connected to both
-// tableView_ and listView_ in the constructor.
+// tableView_ and listView_ (the grid) in the constructor.
 void FileView::onItemActivated(const QModelIndex& index)
 {
     if (!index.isValid())
@@ -408,6 +432,11 @@ void FileView::applyThemeMetrics()
     header->setFixedHeight(header->sizeHint().height());
     const int icon = WorkspaceLayout::kNavIconSize;
     tableView_->setIconSize(QSize(icon, icon));
+}
+
+void FileView::setGridIconSize(int pixels)
+{
+    listView_->setIconSize(QSize(pixels, pixels));  // the tile delegate sizes tiles from it
 }
 
 int FileView::itemCount() const

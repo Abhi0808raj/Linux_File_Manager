@@ -40,6 +40,8 @@ public:
     static int sizeTextInset();
     /// Total column widths for the design's text widths plus padding.
     static int columnWidth(int logicalColumn);
+    /// Theme icon for the entry: folder, pictures or document. The grid uses it too.
+    static QString iconName(const QFileInfo& info);
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
