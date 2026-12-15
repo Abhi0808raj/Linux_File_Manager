@@ -5,6 +5,7 @@
 #include <QStringList>
 
 #include "core/icon_size.hpp"
+#include "core/workspace_state.hpp"
 
 // What the main window needs from settings and the system, so the gui only
 // draws. Synchronous: callers run on the GUI thread.
@@ -13,6 +14,12 @@ namespace WorkspaceSystem {
 // Saved "show hidden files" choice; true when the user never changed it.
 bool showHiddenFiles();
 void setShowHiddenFiles(bool show);
+
+// Settings > Files & folders > "Visible columns" (files/visibleColumns), by
+// logical column (workspace::Columns). Every column until changed; Name
+// cannot be hidden.
+workspace::Columns visibleColumns();
+void setColumnVisible(int column, bool visible);
 
 // "Reset this category…" for Files & folders: its preferences go back to
 // their defaults.

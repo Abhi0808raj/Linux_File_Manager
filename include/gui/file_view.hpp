@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+
 #include <QFileSystemModel>
 #include <QListView>
 #include <QModelIndex>
@@ -49,6 +51,10 @@ public:
 
     // Settings > Appearance > "Icon size": the grid's thumbnail edge in px.
     void setGridIconSize(int pixels);
+
+    // Settings > Files & folders > "Visible columns", by logical column;
+    // Name (0) always shows.
+    void setVisibleColumns(const std::array<bool, 4>& visible);
 
     // Sorts the shared model, so the grid follows the table's order.
     void setSortColumn(int column, Qt::SortOrder order);

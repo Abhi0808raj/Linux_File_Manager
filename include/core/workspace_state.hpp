@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+#include <string>
 #include <string_view>
 
 // Window layout remembered between sessions (not preferences). Plain C++17: no Qt.
@@ -16,5 +18,14 @@ bool parseGridView(std::string_view name);
 // width saved in a bigger window cannot squeeze out the file list. 0 when
 // nothing is saved or there is no room yet: keep the default split.
 int clampPreviewWidth(int saved, int available);
+
+// Settings > Files & folders > "Visible columns", by the file list's logical
+// column: 0 Name, 1 Size, 2 Kind, 3 Modified.
+using Columns = std::array<bool, 4>;
+
+// Saved as names joined by commas, e.g. "name,size,modified". Nothing saved
+// shows every column; unknown names are ignored; Name is always shown.
+Columns parseVisibleColumns(std::string_view saved);
+std::string visibleColumnsText(const Columns& columns);
 
 } // namespace workspace

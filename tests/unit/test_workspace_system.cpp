@@ -63,10 +63,29 @@ TEST_F(WorkspaceSystemTest, HiddenFilesUseTheExistingKey)
 TEST_F(WorkspaceSystemTest, ResetFilesAndFoldersRestoresDefaults)
 {
     WorkspaceSystem::setShowHiddenFiles(false);
+    WorkspaceSystem::setColumnVisible(2, false);
     WorkspaceSystem::resetFilesAndFolders();
     EXPECT_TRUE(WorkspaceSystem::showHiddenFiles());
+    EXPECT_TRUE(WorkspaceSystem::visibleColumns()[2]);
     // Removed, not written: a later default change reaches users who never chose.
     EXPECT_FALSE(QSettings().contains(QStringLiteral("view/showHiddenFiles")));
+}
+
+TEST_F(WorkspaceSystemTest, HiddenColumnIsRemembered)
+{
+    EXPECT_TRUE(WorkspaceSystem::visibleColumns()[3]);
+    WorkspaceSystem::setColumnVisible(3, false);
+    EXPECT_FALSE(WorkspaceSystem::visibleColumns()[3]);
+    EXPECT_TRUE(WorkspaceSystem::visibleColumns()[1]);
+    WorkspaceSystem::setColumnVisible(3, true);
+    EXPECT_TRUE(WorkspaceSystem::visibleColumns()[3]);
+}
+
+TEST_F(WorkspaceSystemTest, NameColumnCannotBeHidden)
+{
+    WorkspaceSystem::setColumnVisible(0, false);
+    EXPECT_TRUE(WorkspaceSystem::visibleColumns()[0]);
+    EXPECT_FALSE(QSettings().contains(QStringLiteral("files/visibleColumns")));
 }
 
 TEST_F(WorkspaceSystemTest, StartupIsHomeUntilChosen)

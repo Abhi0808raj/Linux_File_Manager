@@ -46,3 +46,28 @@ TEST(WorkspaceState, NothingSavedOrNoRoomKeepsTheDefaultSplit)
     EXPECT_EQ(workspace::clampPreviewWidth(-5, 1000), 0);
     EXPECT_EQ(workspace::clampPreviewWidth(300, 0), 0);
 }
+
+TEST(WorkspaceState, NothingSavedShowsEveryColumn)
+{
+    const workspace::Columns all{true, true, true, true};
+    EXPECT_EQ(workspace::parseVisibleColumns(""), all);
+}
+
+TEST(WorkspaceState, VisibleColumnsIgnoreUnknownNamesAndKeepName)
+{
+    const workspace::Columns nameAndSize{true, true, false, false};
+    EXPECT_EQ(workspace::parseVisibleColumns("size,bogus"), nameAndSize);
+    const workspace::Columns nameOnly{true, false, false, false};
+    EXPECT_EQ(workspace::parseVisibleColumns("name"), nameOnly);
+    EXPECT_EQ(workspace::parseVisibleColumns(","), nameOnly);
+}
+
+TEST(WorkspaceState, VisibleColumnsRoundTrip)
+{
+    for (int bits = 0; bits < 16; ++bits) {
+        const workspace::Columns columns{true, bool(bits & 2), bool(bits & 4), bool(bits & 8)};
+        EXPECT_EQ(workspace::parseVisibleColumns(workspace::visibleColumnsText(columns)), columns);
+    }
+    // Name is written even when hidden was asked for, so "only Name" is not "nothing saved".
+    EXPECT_EQ(workspace::visibleColumnsText({false, false, false, false}), "name");
+}

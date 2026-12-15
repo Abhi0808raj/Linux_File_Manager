@@ -347,6 +347,12 @@ void FileView::onDirectoryLoaded(const QString& path)
 }
 
 // Checks the sort the table shows now; clicking a column header changes it too.
+void FileView::setVisibleColumns(const std::array<bool, 4>& visible)
+{
+    for (int column = 1; column < int(visible.size()); ++column)
+        tableView_->setColumnHidden(column, !visible[column]);
+}
+
 void FileView::syncSortMenu()
 {
     const QHeaderView* header = tableView_->horizontalHeader();
