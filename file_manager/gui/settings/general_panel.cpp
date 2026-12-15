@@ -27,11 +27,16 @@ QWidget* SettingsPanels::general(SettingsPage* page)
     SettingsUi::addSelectRow(panel.layout, QObject::tr("Open files and folders"),
                              QObject::tr("Choose how pointer activation opens an item."),
                              {QObject::tr("Double-click"), QObject::tr("Single-click")}, 0);
-    SettingsUi::addSelectRow(panel.layout, QObject::tr("New tab location"),
-                             QObject::tr("Choose the starting folder for a new tab."),
-                             {QObject::tr("Current folder"), QObject::tr("Home"),
-                              QObject::tr("Startup location")},
-                             0);
+    // Options in NewTabLocation order.
+    SelectBox* newTab = SettingsUi::addSelectRow(
+        panel.layout, QObject::tr("New tab location"),
+        QObject::tr("Choose the starting folder for a new tab."),
+        {QObject::tr("Current folder"), QObject::tr("Home"), QObject::tr("Startup location")},
+        static_cast<int>(WorkspaceSystem::newTabLocation()));
+    QObject::connect(newTab, &QComboBox::currentIndexChanged, newTab, [](int index) {
+        if (index >= 0)
+            WorkspaceSystem::setNewTabLocation(static_cast<WorkspaceSystem::NewTabLocation>(index));
+    });
     SettingsUi::addResetButton(panel.layout, page);
 
     return panel.widget;

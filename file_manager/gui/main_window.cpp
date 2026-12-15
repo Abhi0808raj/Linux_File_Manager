@@ -122,7 +122,7 @@ void MainWindow::setupWorkspace()
     newTabAction_ = new QAction(tr("New Tab"), this);
     newTabAction_->setObjectName(QStringLiteral("actionNewTab"));
     newTabAction_->setShortcut(QKeySequence::AddTab);
-    newTabAction_->setToolTip(tr("Open the current folder in a new tab"));
+    newTabAction_->setToolTip(tr("Open a new tab"));
     QToolButton* newTab = makeIconButton(newTabAction_, Theme::icon(QStringLiteral("plus"), iconRole));
     newTab->setObjectName(QStringLiteral("newTabButton"));
     toolbar->addWidget(newTab);
@@ -548,7 +548,8 @@ void MainWindow::setupTabs()
     });
 
     connect(newTabAction_, &QAction::triggered, this, [this] {
-        tabs_->setCurrentIndex(tabs_->addFolderTab(fileView_->currentPath()));
+        tabs_->setCurrentIndex(
+            tabs_->addFolderTab(WorkspaceSystem::newTabFolder(fileView_->currentPath())));
     });
     auto* closeTab = new QAction(tr("Close Tab"), this);
     closeTab->setShortcut(QKeySequence::Close);

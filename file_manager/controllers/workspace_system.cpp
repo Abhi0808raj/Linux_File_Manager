@@ -17,6 +17,9 @@ const char* kStartupKey = "general/startupLocation";
 const char* kLastFolderKey = "general/lastFolder";
 // Indexed by StartupLocation.
 const char* const kStartupNames[] = {"home", "desktop", "documents", "last"};
+const char* kNewTabKey = "general/newTabLocation";
+// Indexed by NewTabLocation.
+const char* const kNewTabNames[] = {"current", "home", "startup"};
 } // namespace
 
 namespace WorkspaceSystem {
@@ -64,6 +67,36 @@ QString startupFolder()
         break;
     case StartupLocation::LastVisited:
         folder = QSettings().value(kLastFolderKey).toString();
+        break;
+    }
+    return !folder.isEmpty() && QFileInfo(folder).isDir() ? folder : homeFolder();
+}
+
+NewTabLocation newTabLocation()
+{
+    const QString saved = QSettings().value(kNewTabKey).toString();
+    for (int i = 0; i < int(std::size(kNewTabNames)); ++i)
+        if (saved == QLatin1String(kNewTabNames[i]))
+            return static_cast<NewTabLocation>(i);
+    return NewTabLocation::CurrentFolder;
+}
+
+void setNewTabLocation(NewTabLocation location)
+{
+    QSettings().setValue(kNewTabKey, QLatin1String(kNewTabNames[int(location)]));
+}
+
+QString newTabFolder(const QString& currentFolder)
+{
+    QString folder;
+    switch (newTabLocation()) {
+    case NewTabLocation::CurrentFolder:
+        folder = currentFolder;
+        break;
+    case NewTabLocation::Home:
+        break;
+    case NewTabLocation::StartupLocation:
+        folder = startupFolder();
         break;
     }
     return !folder.isEmpty() && QFileInfo(folder).isDir() ? folder : homeFolder();
