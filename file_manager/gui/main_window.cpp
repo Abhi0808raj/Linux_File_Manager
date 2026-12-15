@@ -3,8 +3,6 @@
 
 #include <QActionGroup>
 #include <QCloseEvent>
-#include <QDesktopServices>
-#include <QDir>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -14,14 +12,10 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QSettings>
 #include <QSignalBlocker>
 #include <QStackedWidget>
-#include <QStandardPaths>
-#include <QStorageInfo>
 #include <QString>
 #include <QToolButton>
-#include <QUrl>
 #include <QVBoxLayout>
 
 #include "gui/breadcrumb_bar.hpp"
@@ -30,6 +24,7 @@
 #include "gui/dropdown_button.hpp"
 #include "gui/file_format.hpp"
 #include "controllers/file_operation_queue.hpp"
+#include "controllers/workspace_system.hpp"
 #include "gui/file_operations_page.hpp"
 #include "gui/file_view.hpp"
 #include "gui/folder_tab_bar.hpp"
@@ -42,15 +37,6 @@
 #include "gui/toast.hpp"
 #include "gui/view_toggle.hpp"
 #include "gui/workspace_layout.hpp"
-
-namespace {
-const char* kShowHiddenKey = "view/showHiddenFiles";
-
-QString templatesFolder()
-{
-    return QStandardPaths::writableLocation(QStandardPaths::TemplatesLocation);
-}
-} // namespace
 
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent),
@@ -73,7 +59,7 @@ MainWindow::MainWindow(QWidget* parent)
 
     // Start at Home. FileView owns navigation. The file list starts with
     // keyboard focus, as in other file managers.
-    fileView_->navigateTo(QDir::homePath());
+    fileView_->navigateTo(WorkspaceSystem::homeFolder());
     fileView_->setFocus(Qt::OtherFocusReason);
 }
 
@@ -315,13 +301,7 @@ void MainWindow::setupNewMenu()
     });
 
     openTemplates_ = new QAction(tr("Open Templates Folder"), this);
-    connect(openTemplates_, &QAction::triggered, this, [] {
-        const QString folder = templatesFolder();
-        if (folder.isEmpty())
-            return;
-        QDir().mkpath(folder);
-        QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
-    });
+    connect(openTemplates_, &QAction::triggered, this, &WorkspaceSystem::openTemplatesFolder);
 
     newWindow_ = new QAction(tr("New Window"), this);
     newWindow_->setObjectName(QStringLiteral("actionNewWindow"));
@@ -351,10 +331,9 @@ void MainWindow::rebuildNewMenu()
     newMenu_->addSeparator();
     newMenu_->addAction(newTextItem_);
 
-    const QString folder = templatesFolder();
+    const QString folder = WorkspaceSystem::templatesFolder();
     if (!folder.isEmpty()) {
-        const QFileInfoList templates =
-            QDir(folder).entryInfoList(QDir::Files | QDir::Readable, QDir::Name | QDir::IgnoreCase);
+        const QFileInfoList templates = WorkspaceSystem::templateFiles(folder);
         for (const QFileInfo& info : templates) {
             QAction* item = newMenu_->addAction(info.completeBaseName());
             item->setToolTip(info.fileName());
@@ -548,7 +527,7 @@ void MainWindow::closeEvent(QCloseEvent* event)
 
 void MainWindow::setupTabs()
 {
-    tabs_->addFolderTab(QDir::homePath());
+    tabs_->addFolderTab(WorkspaceSystem::homeFolder());
 
     // Switching tabs opens that tab's folder. Tabs share one file list and
     // one Back/Forward history for now.
@@ -580,10 +559,8 @@ void MainWindow::setupTabs()
 // Hidden files are shown unless the user turned them off last time.
 void MainWindow::restoreViewSettings()
 {
-    fileView_->setShowHiddenFiles(QSettings().value(kShowHiddenKey, true).toBool());
-    connect(fileView_, &FileView::showHiddenFilesChanged, this, [](bool show) {
-        QSettings().setValue(kShowHiddenKey, show);
-    });
+    fileView_->setShowHiddenFiles(WorkspaceSystem::showHiddenFiles());
+    connect(fileView_, &FileView::showHiddenFilesChanged, this, &WorkspaceSystem::setShowHiddenFiles);
     ui->menuView->addSeparator();
     ui->menuView->addAction(fileView_->showHiddenAction());
 }
@@ -603,9 +580,8 @@ void MainWindow::updateStatusLine()
 {
     statusItems_->setText(FileFormat::itemSummary(fileView_->itemCount(),
                                                   selectedCount_, selectedBytes_));
-    const QStorageInfo volume(fileView_->currentPath());
-    statusSpace_->setText(volume.isValid() ? FileFormat::available(volume.bytesAvailable())
-                                           : QString());
+    const std::optional<qint64> free = WorkspaceSystem::freeSpace(fileView_->currentPath());
+    statusSpace_->setText(free ? FileFormat::available(*free) : QString());
 }
 
 void MainWindow::setupAppearanceMenu() {

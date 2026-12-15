@@ -171,3 +171,8 @@ gtest_discover_tests(test_sidebar_places)
 add_executable(test_path_input test_path_input.cpp)
 target_link_libraries(test_path_input PRIVATE fm_core GTest::gtest_main)
 gtest_discover_tests(test_path_input)
+
+# WorkspaceSystem: settings and system lookups for the main window (QCoreApplication only)
+add_executable(test_workspace_system test_workspace_system.cpp)
+target_link_libraries(test_workspace_system PRIVATE fm_controllers GTest::gtest_main)
+gtest_discover_tests(test_workspace_system)
