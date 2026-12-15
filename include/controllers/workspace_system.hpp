@@ -21,6 +21,11 @@ using SortBy = workspace::SortBy;
 SortBy sortBy();
 void setSortBy(SortBy sort);
 
+// Settings > Files & folders > "Folders first" (files/foldersFirst); on until
+// turned off, as the list already put folders first by Name on Linux.
+bool foldersFirst();
+void setFoldersFirst(bool on);
+
 // Settings > Files & folders > "Visible columns" (files/visibleColumns), by
 // logical column (workspace::Columns). Every column until changed; Name
 // cannot be hidden.

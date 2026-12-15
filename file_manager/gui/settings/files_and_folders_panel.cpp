@@ -43,8 +43,11 @@ QWidget* SettingsPanels::filesAndFolders(SettingsPage* page)
     QObject::connect(sort, &QComboBox::currentIndexChanged, sort, [](int i) {
         if (i >= 0) WorkspaceSystem::setSortBy(static_cast<WorkspaceSystem::SortBy>(i));
     });
-    addSwitchRow(layout, QObject::tr("Folders first"),
-                 QObject::tr("Keep folders above files in sorted lists."), true);
+    SettingSwitch* foldersFirst = addSwitchRow(layout, QObject::tr("Folders first"),
+                                               QObject::tr("Keep folders above files in sorted lists."),
+                                               WorkspaceSystem::foldersFirst());
+    QObject::connect(foldersFirst, &QAbstractButton::toggled, foldersFirst,
+                     &WorkspaceSystem::setFoldersFirst);
     SettingSwitch* hidden = addSwitchRow(layout, QObject::tr("Show hidden files"),
                                          QObject::tr("Include files whose names begin with a dot."),
                                          WorkspaceSystem::showHiddenFiles());

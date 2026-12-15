@@ -56,6 +56,9 @@ public:
     // Name (0) always shows.
     void setVisibleColumns(const std::array<bool, 4>& visible);
 
+    // Settings > Files & folders > "Folders first", in every column and order.
+    void setFoldersFirst(bool on) { proxy_->setFoldersFirst(on); }
+
     // Sorts the shared model, so the grid follows the table's order.
     void setSortColumn(int column, Qt::SortOrder order);
 

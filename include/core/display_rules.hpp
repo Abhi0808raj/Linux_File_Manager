@@ -33,4 +33,12 @@ FolderLabel folderLabel(const fs::path& folder, const fs::path& home);
 // the folder is home or a root, which show their own name only.
 fs::path placeParent(const fs::path& folder, const fs::path& home);
 
+// Whether the left entry sorts before the right one in an ascending pass of
+// the file list. columnOrder and nameOrder are <0, 0 or >0 as left compares
+// to right on the sorted column and by name; name breaks ties. With
+// foldersFirst, a folder beats a file in either direction: a descending
+// sort asks the reverse question, so the answer flips with `descending`.
+bool sortsBefore(bool leftIsDir, bool rightIsDir, int columnOrder, int nameOrder,
+                 bool descending, bool foldersFirst);
+
 } // namespace display
