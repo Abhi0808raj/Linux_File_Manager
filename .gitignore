@@ -77,3 +77,6 @@ graphify-out/
 docs/*
 !docs/design/
 !docs/design/**
+
+# Claude Code agent worktrees
+.claude/worktrees/
