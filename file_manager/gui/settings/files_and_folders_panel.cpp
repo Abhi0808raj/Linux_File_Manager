@@ -4,6 +4,7 @@
 #include <QLabel>
 #include <QVBoxLayout>
 
+#include "controllers/workspace_system.hpp"
 #include "gui/settings_controls.hpp"
 #include "gui/theme.hpp"
 
@@ -23,8 +24,10 @@ QWidget* SettingsPanels::filesAndFolders(SettingsPage* page)
                  0);
     addSwitchRow(layout, QObject::tr("Folders first"),
                  QObject::tr("Keep folders above files in sorted lists."), true);
-    addSwitchRow(layout, QObject::tr("Show hidden files"),
-                 QObject::tr("Include files whose names begin with a dot."), false);
+    SettingSwitch* hidden = addSwitchRow(layout, QObject::tr("Show hidden files"),
+                                         QObject::tr("Include files whose names begin with a dot."),
+                                         WorkspaceSystem::showHiddenFiles());
+    QObject::connect(hidden, &QAbstractButton::toggled, hidden, &WorkspaceSystem::setShowHiddenFiles);
     addSwitchRow(layout, QObject::tr("Remember folder view"),
                  QObject::tr("Save sorting and view mode separately for each folder."), true);
 

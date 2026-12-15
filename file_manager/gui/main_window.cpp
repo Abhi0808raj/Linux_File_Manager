@@ -271,6 +271,7 @@ void MainWindow::showFiles()
     statusBar_->setVisible(WorkspaceSystem::showStatusBar());
     fileView_->setGridIconSize(display::iconPixels(WorkspaceSystem::iconSize()));
     setPreviewVisible(WorkspaceSystem::showPreviewPane());
+    fileView_->setShowHiddenFiles(WorkspaceSystem::showHiddenFiles());
     fileView_->setFocus(Qt::OtherFocusReason);
 }
 
@@ -654,7 +655,12 @@ void MainWindow::restoreViewSettings()
     fileView_->setGridIconSize(display::iconPixels(WorkspaceSystem::iconSize()));
     setPreviewVisible(WorkspaceSystem::showPreviewPane());
     fileView_->setViewMode(WorkspaceSystem::gridView() ? ViewMode::Grid : ViewMode::Table);
-    connect(fileView_, &FileView::showHiddenFilesChanged, this, &WorkspaceSystem::setShowHiddenFiles);
+    // Saved only when the user clicks it (or presses its shortcut), so applying
+    // the default after a reset does not write it back as a choice.
+    connect(fileView_->showHiddenAction(), &QAction::triggered, this, [this](bool show) {
+        WorkspaceSystem::setShowHiddenFiles(show);
+        settingsPage_->reloadCategory(SettingsPage::Category::FilesAndFolders);
+    });
     ui->menuView->addSeparator();
     ui->menuView->addAction(fileView_->showHiddenAction());
 }
