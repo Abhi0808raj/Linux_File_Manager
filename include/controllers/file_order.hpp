@@ -17,6 +17,9 @@ public:
     bool lessThan(const QFileSystemModel& model, const QModelIndex& left,
                   const QModelIndex& right, bool descending, bool foldersFirst) const;
 
+    // <0, 0 or >0: names (and kinds) as the list orders them.
+    int compareNames(const QString& left, const QString& right) const;
+
 private:
     QCollator collator_;  // one for all comparisons: building one per pair is slow
 };

@@ -1031,10 +1031,15 @@ TEST_F(FileViewTest, DoubleClickOnDirectoryNavigatesIntoIt) {
     ASSERT_NE(model, nullptr);
 
     // QFileSystemModel::index(path) returns a valid index synchronously
-    // for any path that exists on disk.
-    const QModelIndex subdirIdx = model->index(subdirPath);
-    ASSERT_TRUE(subdirIdx.isValid()) << "Could not resolve QModelIndex for " << subdirPath.toStdString();
-    ASSERT_TRUE(model->isDir(subdirIdx));
+    // for any path that exists on disk. The slot takes the view's (proxy)
+    // index, as a real double-click gives it.
+    const QModelIndex sourceIdx = model->index(subdirPath);
+    ASSERT_TRUE(sourceIdx.isValid()) << "Could not resolve QModelIndex for " << subdirPath.toStdString();
+    ASSERT_TRUE(model->isDir(sourceIdx));
+    auto* proxy = qobject_cast<QAbstractProxyModel*>(view.findChild<QTableView*>()->model());
+    ASSERT_NE(proxy, nullptr);
+    const QModelIndex subdirIdx = proxy->mapFromSource(sourceIdx);
+    ASSERT_TRUE(subdirIdx.isValid());
 
     // Invoke the private slot directly.  QMetaObject::invokeMethod bypasses
     // C++ access control because slots are part of the meta-object system.

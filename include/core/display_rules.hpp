@@ -41,4 +41,8 @@ fs::path placeParent(const fs::path& folder, const fs::path& home);
 bool sortsBefore(bool leftIsDir, bool rightIsDir, int columnOrder, int nameOrder,
                  bool descending, bool foldersFirst);
 
+// What the Size column sorts by. A folder has no size of its own, so it sorts
+// below every file (-1) and folders stay together even with foldersFirst off.
+std::int64_t sizeSortKey(bool isDir, std::int64_t bytes);
+
 } // namespace display

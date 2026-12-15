@@ -126,3 +126,10 @@ TEST(DisplayRulesSort, SameKindUsesTheColumnThenTheName) {
     EXPECT_TRUE(display::sortsBefore(false, false, 0, -1, false, true));
     EXPECT_FALSE(display::sortsBefore(false, false, 0, 0, false, true));
 }
+
+TEST(DisplayRulesSort, FoldersSortBelowEveryFileBySize) {
+    EXPECT_EQ(display::sizeSortKey(true, 4096), -1);
+    EXPECT_EQ(display::sizeSortKey(false, 0), 0);
+    EXPECT_EQ(display::sizeSortKey(false, 12345), 12345);
+    EXPECT_LT(display::sizeSortKey(true, 0), display::sizeSortKey(false, 0));
+}

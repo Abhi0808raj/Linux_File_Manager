@@ -71,4 +71,9 @@ bool sortsBefore(bool leftIsDir, bool rightIsDir, int columnOrder, int nameOrder
     return nameOrder < 0;
 }
 
+std::int64_t sizeSortKey(bool isDir, std::int64_t bytes)
+{
+    return isDir ? -1 : bytes;
+}
+
 } // namespace display

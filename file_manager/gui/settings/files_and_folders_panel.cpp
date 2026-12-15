@@ -2,7 +2,6 @@
 
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QSignalBlocker>
 #include <QVBoxLayout>
 
 #include "controllers/workspace_system.hpp"
@@ -20,16 +19,9 @@ QWidget* SettingsPanels::filesAndFolders(SettingsPage* page)
     SelectBox* view = addSelectRow(
         layout, QObject::tr("Default view"),
         QObject::tr("Use this view for folders without a saved preference."),
-        {QObject::tr("Details list"), QObject::tr("Icons"), QObject::tr("Compact list")}, savedView);
-    QObject::connect(view, &QComboBox::currentIndexChanged, view, [view, page](int i) {
-        if (i == 0 || i == 1) {
-            WorkspaceSystem::setGridView(i == 1);
-            return;
-        }
-        // No compact view yet: show "coming soon" and put the saved choice back.
-        const QSignalBlocker blocker(view);
-        view->setCurrentIndex(WorkspaceSystem::gridView() ? 1 : 0);
-        page->requestComingSoon(QObject::tr("Compact list"));
+        {QObject::tr("Details list"), QObject::tr("Icons")}, savedView);
+    QObject::connect(view, &QComboBox::currentIndexChanged, view, [](int i) {
+        if (i >= 0) WorkspaceSystem::setGridView(i == 1);
     });
     // In WorkspaceSystem::SortBy order.
     SelectBox* sort = addSelectRow(
