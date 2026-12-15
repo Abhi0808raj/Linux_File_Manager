@@ -11,6 +11,21 @@ namespace WorkspaceSystem {
 bool showHiddenFiles();
 void setShowHiddenFiles(bool show);
 
+// Settings > General > "Startup location", in the order the panel lists it.
+enum class StartupLocation { Home, Desktop, Documents, LastVisited };
+
+// Saved by name (general/startupLocation), so reordering the list keeps the
+// user's choice. Home when nothing, or an unknown name, is saved.
+StartupLocation startupLocation();
+void setStartupLocation(StartupLocation location);
+
+// Remembered on every folder change, for "Last visited folder".
+void setLastFolder(const QString& folder);
+
+// The folder a new window opens at: the chosen one, or Home if it is missing
+// (deleted, or on a drive that is no longer mounted).
+QString startupFolder();
+
 // The user's templates folder for "New from template"; empty if the system
 // has none.
 QString templatesFolder();

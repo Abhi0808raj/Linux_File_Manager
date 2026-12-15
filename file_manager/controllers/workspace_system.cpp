@@ -1,13 +1,22 @@
 #include "controllers/workspace_system.hpp"
 
+#include <iterator>
+
 #include <QDesktopServices>
 #include <QDir>
+#include <QFileInfo>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QUrl>
 
+#include "controllers/home_folder.hpp"
+
 namespace {
 const char* kShowHiddenKey = "view/showHiddenFiles";
+const char* kStartupKey = "general/startupLocation";
+const char* kLastFolderKey = "general/lastFolder";
+// Indexed by StartupLocation.
+const char* const kStartupNames[] = {"home", "desktop", "documents", "last"};
 } // namespace
 
 namespace WorkspaceSystem {
@@ -20,6 +29,44 @@ bool showHiddenFiles()
 void setShowHiddenFiles(bool show)
 {
     QSettings().setValue(kShowHiddenKey, show);
+}
+
+StartupLocation startupLocation()
+{
+    const QString saved = QSettings().value(kStartupKey).toString();
+    for (int i = 0; i < int(std::size(kStartupNames)); ++i)
+        if (saved == QLatin1String(kStartupNames[i]))
+            return static_cast<StartupLocation>(i);
+    return StartupLocation::Home;
+}
+
+void setStartupLocation(StartupLocation location)
+{
+    QSettings().setValue(kStartupKey, QLatin1String(kStartupNames[int(location)]));
+}
+
+void setLastFolder(const QString& folder)
+{
+    QSettings().setValue(kLastFolderKey, folder);
+}
+
+QString startupFolder()
+{
+    QString folder;
+    switch (startupLocation()) {
+    case StartupLocation::Home:
+        break;
+    case StartupLocation::Desktop:
+        folder = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
+        break;
+    case StartupLocation::Documents:
+        folder = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+        break;
+    case StartupLocation::LastVisited:
+        folder = QSettings().value(kLastFolderKey).toString();
+        break;
+    }
+    return !folder.isEmpty() && QFileInfo(folder).isDir() ? folder : homeFolder();
 }
 
 QString templatesFolder()
