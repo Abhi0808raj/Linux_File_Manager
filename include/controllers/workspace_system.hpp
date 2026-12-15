@@ -64,6 +64,11 @@ void setNewTabLocation(NewTabLocation location);
 // The folder a new tab opens at, or Home if the chosen one is missing.
 QString newTabFolder(const QString& currentFolder);
 
+// "Reset this category…" for General: its four preferences go back to their
+// defaults. The last folder and the saved tabs are kept: they are history,
+// not preferences.
+void resetGeneral();
+
 // The user's templates folder for "New from template"; empty if the system
 // has none.
 QString templatesFolder();

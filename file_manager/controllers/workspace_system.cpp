@@ -167,6 +167,13 @@ QString newTabFolder(const QString& currentFolder)
     return !folder.isEmpty() && QFileInfo(folder).isDir() ? folder : homeFolder();
 }
 
+void resetGeneral()
+{
+    QSettings settings;
+    for (const char* key : {kStartupKey, kRestoreTabsKey, kActivationKey, kNewTabKey})
+        settings.remove(QLatin1String(key));
+}
+
 QString templatesFolder()
 {
     return QStandardPaths::writableLocation(QStandardPaths::TemplatesLocation);

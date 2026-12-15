@@ -256,4 +256,25 @@ TEST_F(WorkspaceSystemTest, NewTabFallsBackToHomeWhenTheFolderIsGone)
     EXPECT_EQ(WorkspaceSystem::newTabFolder(QString()), QDir::homePath());
 }
 
+TEST_F(WorkspaceSystemTest, ResetGeneralRestoresDefaultsAndKeepsHistory)
+{
+    using namespace WorkspaceSystem;
+    setStartupLocation(StartupLocation::Documents);
+    setRestoreTabs(true);
+    setItemActivation(ItemActivation::SingleClick);
+    setNewTabLocation(NewTabLocation::Home);
+    setLastFolder(QStringLiteral("/tmp"));
+    setSavedTabs({QStringLiteral("/tmp")}, 0);
+
+    resetGeneral();
+
+    EXPECT_EQ(startupLocation(), StartupLocation::Home);
+    EXPECT_FALSE(restoreTabs());
+    EXPECT_EQ(itemActivation(), ItemActivation::DoubleClick);
+    EXPECT_EQ(newTabLocation(), NewTabLocation::CurrentFolder);
+    // History, not preferences: still there.
+    EXPECT_EQ(QSettings().value(QStringLiteral("general/lastFolder")).toString(), QStringLiteral("/tmp"));
+    EXPECT_EQ(savedTabs().folders, QStringList({QStringLiteral("/tmp")}));
+}
+
 } // namespace
