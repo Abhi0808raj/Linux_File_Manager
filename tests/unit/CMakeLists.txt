@@ -146,3 +146,8 @@ gtest_discover_tests(test_file_operation_queue PROPERTIES TIMEOUT 120 LABELS ui)
 add_executable(test_file_operation_queue_logic test_file_operation_queue_logic.cpp)
 target_link_libraries(test_file_operation_queue_logic PRIVATE fm_controllers GTest::gtest_main Qt6::Test)
 gtest_discover_tests(test_file_operation_queue_logic PROPERTIES TIMEOUT 120)
+
+# WorkspaceSystem: settings and system lookups for the main window (QCoreApplication only)
+add_executable(test_workspace_system test_workspace_system.cpp)
+target_link_libraries(test_workspace_system PRIVATE fm_controllers GTest::gtest_main)
+gtest_discover_tests(test_workspace_system)

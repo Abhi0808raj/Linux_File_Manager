@@ -14,7 +14,6 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QSettings>
 #include <QSignalBlocker>
 #include <QStackedWidget>
 #include <QStandardPaths>
@@ -30,6 +29,7 @@
 #include "gui/dropdown_button.hpp"
 #include "gui/file_format.hpp"
 #include "controllers/file_operation_queue.hpp"
+#include "controllers/workspace_system.hpp"
 #include "gui/file_operations_page.hpp"
 #include "gui/file_view.hpp"
 #include "gui/folder_tab_bar.hpp"
@@ -44,8 +44,6 @@
 #include "gui/workspace_layout.hpp"
 
 namespace {
-const char* kShowHiddenKey = "view/showHiddenFiles";
-
 QString templatesFolder()
 {
     return QStandardPaths::writableLocation(QStandardPaths::TemplatesLocation);
@@ -580,10 +578,8 @@ void MainWindow::setupTabs()
 // Hidden files are shown unless the user turned them off last time.
 void MainWindow::restoreViewSettings()
 {
-    fileView_->setShowHiddenFiles(QSettings().value(kShowHiddenKey, true).toBool());
-    connect(fileView_, &FileView::showHiddenFilesChanged, this, [](bool show) {
-        QSettings().setValue(kShowHiddenKey, show);
-    });
+    fileView_->setShowHiddenFiles(WorkspaceSystem::showHiddenFiles());
+    connect(fileView_, &FileView::showHiddenFilesChanged, this, &WorkspaceSystem::setShowHiddenFiles);
     ui->menuView->addSeparator();
     ui->menuView->addAction(fileView_->showHiddenAction());
 }
