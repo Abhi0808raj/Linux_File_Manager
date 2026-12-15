@@ -13,6 +13,11 @@ const char* kShowHiddenKey = "view/showHiddenFiles";
 
 namespace WorkspaceSystem {
 
+QString homeFolder()
+{
+    return QDir::homePath();
+}
+
 bool showHiddenFiles()
 {
     return QSettings().value(kShowHiddenKey, true).toBool();

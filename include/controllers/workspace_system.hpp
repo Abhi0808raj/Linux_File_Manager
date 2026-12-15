@@ -9,6 +9,9 @@
 // draws. Synchronous: callers run on the GUI thread.
 namespace WorkspaceSystem {
 
+// Where the first window and tab start.
+QString homeFolder();
+
 // Saved "show hidden files" choice; true when the user never changed it.
 bool showHiddenFiles();
 void setShowHiddenFiles(bool show);

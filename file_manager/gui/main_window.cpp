@@ -3,7 +3,6 @@
 
 #include <QActionGroup>
 #include <QCloseEvent>
-#include <QDir>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -39,8 +38,6 @@
 #include "gui/view_toggle.hpp"
 #include "gui/workspace_layout.hpp"
 
-namespace {} // namespace
-
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent),
       ui(new Ui::MainWindow)
@@ -62,7 +59,7 @@ MainWindow::MainWindow(QWidget* parent)
 
     // Start at Home. FileView owns navigation. The file list starts with
     // keyboard focus, as in other file managers.
-    fileView_->navigateTo(QDir::homePath());
+    fileView_->navigateTo(WorkspaceSystem::homeFolder());
     fileView_->setFocus(Qt::OtherFocusReason);
 }
 
@@ -530,7 +527,7 @@ void MainWindow::closeEvent(QCloseEvent* event)
 
 void MainWindow::setupTabs()
 {
-    tabs_->addFolderTab(QDir::homePath());
+    tabs_->addFolderTab(WorkspaceSystem::homeFolder());
 
     // Switching tabs opens that tab's folder. Tabs share one file list and
     // one Back/Forward history for now.
