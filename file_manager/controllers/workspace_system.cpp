@@ -17,6 +17,7 @@
 namespace {
 const char* kShowHiddenKey = "view/showHiddenFiles";
 const char* kVisibleColumnsKey = "files/visibleColumns";
+const char* kSortByKey = "files/sortBy";
 const char* kStartupKey = "general/startupLocation";
 const char* kLastFolderKey = "general/lastFolder";
 const char* kRestoreTabsKey = "general/restoreTabs";
@@ -49,6 +50,16 @@ void setShowHiddenFiles(bool show)
     QSettings().setValue(kShowHiddenKey, show);
 }
 
+SortBy sortBy()
+{
+    return workspace::parseSortBy(QSettings().value(kSortByKey).toString().toStdString());
+}
+
+void setSortBy(SortBy sort)
+{
+    QSettings().setValue(kSortByKey, QLatin1String(workspace::sortByName(sort)));
+}
+
 workspace::Columns visibleColumns()
 {
     return workspace::parseVisibleColumns(
@@ -68,7 +79,7 @@ void setColumnVisible(int column, bool visible)
 void resetFilesAndFolders()
 {
     QSettings settings;
-    for (const char* key : {kShowHiddenKey, kVisibleColumnsKey, kViewModeKey})
+    for (const char* key : {kShowHiddenKey, kVisibleColumnsKey, kViewModeKey, kSortByKey})
         settings.remove(QLatin1String(key));
 }
 

@@ -274,6 +274,7 @@ void MainWindow::showFiles()
     fileView_->setShowHiddenFiles(WorkspaceSystem::showHiddenFiles());
     fileView_->setVisibleColumns(WorkspaceSystem::visibleColumns());
     fileView_->setViewMode(WorkspaceSystem::gridView() ? ViewMode::Grid : ViewMode::Table);
+    applySortSetting(false);
     fileView_->setFocus(Qt::OtherFocusReason);
 }
 
@@ -661,6 +662,7 @@ void MainWindow::restoreViewSettings()
     fileView_->setGridIconSize(display::iconPixels(WorkspaceSystem::iconSize()));
     setPreviewVisible(WorkspaceSystem::showPreviewPane());
     fileView_->setViewMode(WorkspaceSystem::gridView() ? ViewMode::Grid : ViewMode::Table);
+    applySortSetting(true);
     // Saved only when the user clicks it (or presses its shortcut), so applying
     // the default after a reset does not write it back as a choice.
     connect(fileView_->showHiddenAction(), &QAction::triggered, this, [this](bool show) {
@@ -669,6 +671,16 @@ void MainWindow::restoreViewSettings()
     });
     ui->menuView->addSeparator();
     ui->menuView->addAction(fileView_->showHiddenAction());
+}
+
+void MainWindow::applySortSetting(bool always)
+{
+    const WorkspaceSystem::SortBy sort = WorkspaceSystem::sortBy();
+    if (!always && sort == appliedSort_)
+        return;
+    appliedSort_ = sort;
+    fileView_->setSortColumn(workspace::sortColumn(sort),
+                             workspace::sortDescending(sort) ? Qt::DescendingOrder : Qt::AscendingOrder);
 }
 
 void MainWindow::onPathChanged(const QString& path)

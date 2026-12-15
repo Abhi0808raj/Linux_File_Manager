@@ -31,11 +31,18 @@ QWidget* SettingsPanels::filesAndFolders(SettingsPage* page)
         view->setCurrentIndex(WorkspaceSystem::gridView() ? 1 : 0);
         page->requestComingSoon(QObject::tr("Compact list"));
     });
-    addSelectRow(layout, QObject::tr("Sort by"),
-                 QObject::tr("Folders are grouped before files when enabled below."),
-                 {QObject::tr("Name · ascending"), QObject::tr("Name · descending"),
-                  QObject::tr("Size · ascending"), QObject::tr("Modified · descending")},
-                 0);
+    // In WorkspaceSystem::SortBy order.
+    SelectBox* sort = addSelectRow(
+        layout, QObject::tr("Sort by"),
+        QObject::tr("Folders are grouped before files when enabled below."),
+        {QObject::tr("Name · ascending"), QObject::tr("Name · descending"),
+         QObject::tr("Size · ascending"), QObject::tr("Size · descending"),
+         QObject::tr("Kind · ascending"), QObject::tr("Kind · descending"),
+         QObject::tr("Modified · ascending"), QObject::tr("Modified · descending")},
+        static_cast<int>(WorkspaceSystem::sortBy()));
+    QObject::connect(sort, &QComboBox::currentIndexChanged, sort, [](int i) {
+        if (i >= 0) WorkspaceSystem::setSortBy(static_cast<WorkspaceSystem::SortBy>(i));
+    });
     addSwitchRow(layout, QObject::tr("Folders first"),
                  QObject::tr("Keep folders above files in sorted lists."), true);
     SettingSwitch* hidden = addSwitchRow(layout, QObject::tr("Show hidden files"),

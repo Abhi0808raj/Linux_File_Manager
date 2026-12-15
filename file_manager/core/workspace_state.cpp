@@ -24,6 +24,35 @@ int clampPreviewWidth(int saved, int available)
 }
 
 namespace {
+// Indexed by SortBy.
+const char* const kSortNames[] = {"name-asc",  "name-desc",  "size-asc",     "size-desc",
+                                  "kind-asc",  "kind-desc",  "modified-asc", "modified-desc"};
+} // namespace
+
+int sortColumn(SortBy sort)
+{
+    return int(sort) / 2;
+}
+
+bool sortDescending(SortBy sort)
+{
+    return int(sort) % 2 == 1;
+}
+
+const char* sortByName(SortBy sort)
+{
+    return kSortNames[int(sort)];
+}
+
+SortBy parseSortBy(std::string_view name)
+{
+    for (size_t i = 0; i < std::size(kSortNames); ++i)
+        if (name == kSortNames[i])
+            return SortBy(i);
+    return SortBy::NameAsc;
+}
+
+namespace {
 // Indexed by logical column.
 const char* const kColumnNames[] = {"name", "size", "kind", "modified"};
 } // namespace
