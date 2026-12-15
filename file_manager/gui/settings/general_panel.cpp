@@ -26,14 +26,26 @@ QWidget* SettingsPanels::general(SettingsPage* page)
         QObject::tr("Reopen your last workspace when the application starts."),
         WorkspaceSystem::restoreTabs());
     QObject::connect(restoreTabs, &QAbstractButton::toggled, restoreTabs, &WorkspaceSystem::setRestoreTabs);
-    SettingsUi::addSelectRow(panel.layout, QObject::tr("Open files and folders"),
-                             QObject::tr("Choose how pointer activation opens an item."),
-                             {QObject::tr("Double-click"), QObject::tr("Single-click")}, 0);
-    SettingsUi::addSelectRow(panel.layout, QObject::tr("New tab location"),
-                             QObject::tr("Choose the starting folder for a new tab."),
-                             {QObject::tr("Current folder"), QObject::tr("Home"),
-                              QObject::tr("Startup location")},
-                             0);
+    // Options in ItemActivation order.
+    SelectBox* activation = SettingsUi::addSelectRow(
+        panel.layout, QObject::tr("Open files and folders"),
+        QObject::tr("Choose how pointer activation opens an item."),
+        {QObject::tr("Double-click"), QObject::tr("Single-click")},
+        static_cast<int>(WorkspaceSystem::itemActivation()));
+    QObject::connect(activation, &QComboBox::currentIndexChanged, activation, [](int index) {
+        if (index >= 0)
+            WorkspaceSystem::setItemActivation(static_cast<WorkspaceSystem::ItemActivation>(index));
+    });
+    // Options in NewTabLocation order.
+    SelectBox* newTab = SettingsUi::addSelectRow(
+        panel.layout, QObject::tr("New tab location"),
+        QObject::tr("Choose the starting folder for a new tab."),
+        {QObject::tr("Current folder"), QObject::tr("Home"), QObject::tr("Startup location")},
+        static_cast<int>(WorkspaceSystem::newTabLocation()));
+    QObject::connect(newTab, &QComboBox::currentIndexChanged, newTab, [](int index) {
+        if (index >= 0)
+            WorkspaceSystem::setNewTabLocation(static_cast<WorkspaceSystem::NewTabLocation>(index));
+    });
     SettingsUi::addResetButton(panel.layout, page);
 
     return panel.widget;

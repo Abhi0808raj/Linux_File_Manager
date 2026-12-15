@@ -122,7 +122,7 @@ void MainWindow::setupWorkspace()
     newTabAction_ = new QAction(tr("New Tab"), this);
     newTabAction_->setObjectName(QStringLiteral("actionNewTab"));
     newTabAction_->setShortcut(QKeySequence::AddTab);
-    newTabAction_->setToolTip(tr("Open the current folder in a new tab"));
+    newTabAction_->setToolTip(tr("Open a new tab"));
     QToolButton* newTab = makeIconButton(newTabAction_, Theme::icon(QStringLiteral("plus"), iconRole));
     newTab->setObjectName(QStringLiteral("newTabButton"));
     toolbar->addWidget(newTab);
@@ -247,6 +247,9 @@ void MainWindow::showFiles()
     if (contentStack_->currentWidget() == filesPage_)
         return;
     contentStack_->setCurrentWidget(filesPage_);
+    // Re-read here so a change made in Settings applies as soon as the list is back.
+    fileView_->setSingleClickOpen(WorkspaceSystem::itemActivation()
+                                  == WorkspaceSystem::ItemActivation::SingleClick);
     fileView_->setFocus(Qt::OtherFocusReason);
 }
 
@@ -568,7 +571,8 @@ void MainWindow::setupTabs()
     });
 
     connect(newTabAction_, &QAction::triggered, this, [this] {
-        tabs_->setCurrentIndex(tabs_->addFolderTab(fileView_->currentPath()));
+        tabs_->setCurrentIndex(
+            tabs_->addFolderTab(WorkspaceSystem::newTabFolder(fileView_->currentPath())));
     });
     auto* closeTab = new QAction(tr("Close Tab"), this);
     closeTab->setShortcut(QKeySequence::Close);
@@ -582,6 +586,8 @@ void MainWindow::setupTabs()
 void MainWindow::restoreViewSettings()
 {
     fileView_->setShowHiddenFiles(WorkspaceSystem::showHiddenFiles());
+    fileView_->setSingleClickOpen(WorkspaceSystem::itemActivation()
+                                  == WorkspaceSystem::ItemActivation::SingleClick);
     connect(fileView_, &FileView::showHiddenFilesChanged, this, &WorkspaceSystem::setShowHiddenFiles);
     ui->menuView->addSeparator();
     ui->menuView->addAction(fileView_->showHiddenAction());

@@ -22,6 +22,12 @@ const char* kTabsKey = "general/tabs";
 const char* kCurrentTabKey = "general/currentTab";
 // Indexed by StartupLocation.
 const char* const kStartupNames[] = {"home", "desktop", "documents", "last"};
+const char* kActivationKey = "general/openItemsWith";
+// Indexed by ItemActivation.
+const char* const kActivationNames[] = {"double", "single"};
+const char* kNewTabKey = "general/newTabLocation";
+// Indexed by NewTabLocation.
+const char* const kNewTabNames[] = {"current", "home", "startup"};
 } // namespace
 
 namespace WorkspaceSystem {
@@ -115,6 +121,50 @@ Tabs startupTabs()
         }
     }
     return {{startupFolder()}, 0};
+}
+
+ItemActivation itemActivation()
+{
+    const QString saved = QSettings().value(kActivationKey).toString();
+    for (int i = 0; i < int(std::size(kActivationNames)); ++i)
+        if (saved == QLatin1String(kActivationNames[i]))
+            return static_cast<ItemActivation>(i);
+    return ItemActivation::DoubleClick;
+}
+
+void setItemActivation(ItemActivation activation)
+{
+    QSettings().setValue(kActivationKey, QLatin1String(kActivationNames[int(activation)]));
+}
+
+NewTabLocation newTabLocation()
+{
+    const QString saved = QSettings().value(kNewTabKey).toString();
+    for (int i = 0; i < int(std::size(kNewTabNames)); ++i)
+        if (saved == QLatin1String(kNewTabNames[i]))
+            return static_cast<NewTabLocation>(i);
+    return NewTabLocation::CurrentFolder;
+}
+
+void setNewTabLocation(NewTabLocation location)
+{
+    QSettings().setValue(kNewTabKey, QLatin1String(kNewTabNames[int(location)]));
+}
+
+QString newTabFolder(const QString& currentFolder)
+{
+    QString folder;
+    switch (newTabLocation()) {
+    case NewTabLocation::CurrentFolder:
+        folder = currentFolder;
+        break;
+    case NewTabLocation::Home:
+        break;
+    case NewTabLocation::StartupLocation:
+        folder = startupFolder();
+        break;
+    }
+    return !folder.isEmpty() && QFileInfo(folder).isDir() ? folder : homeFolder();
 }
 
 QString templatesFolder()

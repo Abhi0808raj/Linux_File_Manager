@@ -180,4 +180,80 @@ TEST_F(WorkspaceSystemTest, NoTemplatesInAMissingFolder)
     EXPECT_TRUE(WorkspaceSystem::templateFiles(folder.filePath(QStringLiteral("missing"))).isEmpty());
 }
 
+TEST_F(WorkspaceSystemTest, ItemsOpenWithDoubleClickUntilChosen)
+{
+    EXPECT_EQ(WorkspaceSystem::itemActivation(), WorkspaceSystem::ItemActivation::DoubleClick);
+}
+
+TEST_F(WorkspaceSystemTest, ItemActivationIsSavedByName)
+{
+    using WorkspaceSystem::ItemActivation;
+    WorkspaceSystem::setItemActivation(ItemActivation::SingleClick);
+    EXPECT_EQ(WorkspaceSystem::itemActivation(), ItemActivation::SingleClick);
+    EXPECT_EQ(QSettings().value(QStringLiteral("general/openItemsWith")).toString(),
+              QStringLiteral("single"));
+
+    WorkspaceSystem::setItemActivation(ItemActivation::DoubleClick);
+    EXPECT_EQ(WorkspaceSystem::itemActivation(), ItemActivation::DoubleClick);
+    EXPECT_EQ(QSettings().value(QStringLiteral("general/openItemsWith")).toString(),
+              QStringLiteral("double"));
+}
+
+TEST_F(WorkspaceSystemTest, UnknownItemActivationIsDoubleClick)
+{
+    QSettings().setValue(QStringLiteral("general/openItemsWith"), QStringLiteral("triple"));
+    EXPECT_EQ(WorkspaceSystem::itemActivation(), WorkspaceSystem::ItemActivation::DoubleClick);
+}
+
+TEST_F(WorkspaceSystemTest, NewTabIsCurrentFolderUntilChosen)
+{
+    EXPECT_EQ(WorkspaceSystem::newTabLocation(), WorkspaceSystem::NewTabLocation::CurrentFolder);
+}
+
+TEST_F(WorkspaceSystemTest, NewTabChoiceIsSavedByName)
+{
+    using WorkspaceSystem::NewTabLocation;
+    for (NewTabLocation location : {NewTabLocation::CurrentFolder, NewTabLocation::Home,
+                                    NewTabLocation::StartupLocation}) {
+        WorkspaceSystem::setNewTabLocation(location);
+        EXPECT_EQ(WorkspaceSystem::newTabLocation(), location);
+    }
+    EXPECT_EQ(QSettings().value(QStringLiteral("general/newTabLocation")).toString(),
+              QStringLiteral("startup"));
+}
+
+TEST_F(WorkspaceSystemTest, UnknownNewTabChoiceIsCurrentFolder)
+{
+    QSettings().setValue(QStringLiteral("general/newTabLocation"), QStringLiteral("nowhere"));
+    EXPECT_EQ(WorkspaceSystem::newTabLocation(), WorkspaceSystem::NewTabLocation::CurrentFolder);
+}
+
+TEST_F(WorkspaceSystemTest, NewTabOpensTheChosenFolder)
+{
+    using WorkspaceSystem::NewTabLocation;
+    QTemporaryDir current;
+    QTemporaryDir last;
+    ASSERT_TRUE(current.isValid());
+    ASSERT_TRUE(last.isValid());
+
+    EXPECT_EQ(WorkspaceSystem::newTabFolder(current.path()), current.path());
+
+    WorkspaceSystem::setNewTabLocation(NewTabLocation::Home);
+    EXPECT_EQ(WorkspaceSystem::newTabFolder(current.path()), QDir::homePath());
+
+    WorkspaceSystem::setNewTabLocation(NewTabLocation::StartupLocation);
+    WorkspaceSystem::setStartupLocation(WorkspaceSystem::StartupLocation::LastVisited);
+    WorkspaceSystem::setLastFolder(last.path());
+    EXPECT_EQ(WorkspaceSystem::newTabFolder(current.path()), last.path());
+}
+
+TEST_F(WorkspaceSystemTest, NewTabFallsBackToHomeWhenTheFolderIsGone)
+{
+    QTemporaryDir folder;
+    ASSERT_TRUE(folder.isValid());
+    EXPECT_EQ(WorkspaceSystem::newTabFolder(folder.filePath(QStringLiteral("deleted"))),
+              QDir::homePath());
+    EXPECT_EQ(WorkspaceSystem::newTabFolder(QString()), QDir::homePath());
+}
+
 } // namespace

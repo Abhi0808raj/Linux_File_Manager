@@ -1,6 +1,7 @@
 #include "gui/file_view.hpp"
 
 #include <QAction>
+#include <QGuiApplication>
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QMenu>
@@ -88,11 +89,21 @@ FileView::FileView(QWidget* parent)
     viewMode_     = ViewMode::Table;
     setFocusProxy(tableView_);  // focusing the FileView focuses the active list
 
-    // --- Double-click connections ---
-    connect(tableView_, &QTableView::doubleClicked,
-            this, &FileView::onItemActivated);
-    connect(listView_, &QListView::doubleClicked,
-            this, &FileView::onItemActivated);
+    // --- Click / double-click connections (which one opens is a setting) ---
+    const auto onClicked = [this](const QModelIndex& index) {
+        // A Ctrl/Shift/Cmd click adds to the selection, so it never opens.
+        const auto extend = Qt::ControlModifier | Qt::ShiftModifier | Qt::MetaModifier;
+        if (singleClickOpen_ && !(QGuiApplication::keyboardModifiers() & extend))
+            onItemActivated(index);
+    };
+    const auto onDoubleClicked = [this](const QModelIndex& index) {
+        if (!singleClickOpen_)  // the first click already opened it
+            onItemActivated(index);
+    };
+    connect(tableView_, &QTableView::clicked, this, onClicked);
+    connect(listView_, &QListView::clicked, this, onClicked);
+    connect(tableView_, &QTableView::doubleClicked, this, onDoubleClicked);
+    connect(listView_, &QListView::doubleClicked, this, onDoubleClicked);
 
     // --- Directory loaded → status signal ---
     connect(model_, &QFileSystemModel::directoryLoaded,
