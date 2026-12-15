@@ -2,6 +2,8 @@
 
 #include <QMainWindow>
 
+#include "controllers/workspace_system.hpp"
+
 // Forward declaration of the auto-generated UI class
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -83,6 +85,7 @@ private:
     void rebuildNewMenu();
     void setupTabs();
     void restoreViewSettings();
+    void applySortSetting(bool always);
     void applyThemeMetrics();
     void onPathChanged(const QString& path);
     void updateOperationStatus();
@@ -129,6 +132,10 @@ private:
     QAction*           openTemplates_   = nullptr;
     QAction*           newWindow_       = nullptr;
     QList<QToolButton*> iconButtons_;
+
+    // The "Sort by" setting last put on the list: re-applied only when it
+    // changes, so returning from Settings keeps a header-click sort.
+    WorkspaceSystem::SortBy appliedSort_ = WorkspaceSystem::SortBy::NameAsc;
 
     int    selectedCount_ = 0;
     qint64 selectedBytes_ = 0;

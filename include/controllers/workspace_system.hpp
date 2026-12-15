@@ -15,6 +15,12 @@ namespace WorkspaceSystem {
 bool showHiddenFiles();
 void setShowHiddenFiles(bool show);
 
+// Settings > Files & folders > "Sort by" (files/sortBy). Name ascending until
+// chosen. Clicking a column header sorts for now and does not change it.
+using SortBy = workspace::SortBy;
+SortBy sortBy();
+void setSortBy(SortBy sort);
+
 // Settings > Files & folders > "Visible columns" (files/visibleColumns), by
 // logical column (workspace::Columns). Every column until changed; Name
 // cannot be hidden.

@@ -65,7 +65,9 @@ TEST_F(WorkspaceSystemTest, ResetFilesAndFoldersRestoresDefaults)
     WorkspaceSystem::setShowHiddenFiles(false);
     WorkspaceSystem::setColumnVisible(2, false);
     WorkspaceSystem::setGridView(true);
+    WorkspaceSystem::setSortBy(WorkspaceSystem::SortBy::SizeDesc);
     WorkspaceSystem::resetFilesAndFolders();
+    EXPECT_EQ(WorkspaceSystem::sortBy(), WorkspaceSystem::SortBy::NameAsc);
     EXPECT_FALSE(WorkspaceSystem::gridView());
     EXPECT_TRUE(WorkspaceSystem::showHiddenFiles());
     EXPECT_TRUE(WorkspaceSystem::visibleColumns()[2]);
@@ -88,6 +90,14 @@ TEST_F(WorkspaceSystemTest, NameColumnCannotBeHidden)
     WorkspaceSystem::setColumnVisible(0, false);
     EXPECT_TRUE(WorkspaceSystem::visibleColumns()[0]);
     EXPECT_FALSE(QSettings().contains(QStringLiteral("files/visibleColumns")));
+}
+
+TEST_F(WorkspaceSystemTest, SortIsNameAscendingUntilChosen)
+{
+    EXPECT_EQ(WorkspaceSystem::sortBy(), WorkspaceSystem::SortBy::NameAsc);
+    WorkspaceSystem::setSortBy(WorkspaceSystem::SortBy::ModifiedDesc);
+    EXPECT_EQ(WorkspaceSystem::sortBy(), WorkspaceSystem::SortBy::ModifiedDesc);
+    EXPECT_EQ(QSettings().value(QStringLiteral("files/sortBy")).toString(), "modified-desc");
 }
 
 TEST_F(WorkspaceSystemTest, StartupIsHomeUntilChosen)

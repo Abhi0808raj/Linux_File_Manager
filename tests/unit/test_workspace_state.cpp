@@ -71,3 +71,28 @@ TEST(WorkspaceState, VisibleColumnsRoundTrip)
     // Name is written even when hidden was asked for, so "only Name" is not "nothing saved".
     EXPECT_EQ(workspace::visibleColumnsText({false, false, false, false}), "name");
 }
+
+TEST(WorkspaceState, SortNamesRoundTrip)
+{
+    for (int i = 0; i < 8; ++i) {
+        const auto sort = workspace::SortBy(i);
+        EXPECT_EQ(workspace::parseSortBy(workspace::sortByName(sort)), sort);
+    }
+}
+
+TEST(WorkspaceState, UnknownSortIsNameAscending)
+{
+    EXPECT_EQ(workspace::parseSortBy(""), workspace::SortBy::NameAsc);
+    EXPECT_EQ(workspace::parseSortBy("size"), workspace::SortBy::NameAsc);
+}
+
+TEST(WorkspaceState, SortMapsToTheListsLogicalColumns)
+{
+    // QFileSystemModel's columns: 0 Name, 1 Size, 2 Kind, 3 Modified.
+    EXPECT_EQ(workspace::sortColumn(workspace::SortBy::NameDesc), 0);
+    EXPECT_EQ(workspace::sortColumn(workspace::SortBy::SizeAsc), 1);
+    EXPECT_EQ(workspace::sortColumn(workspace::SortBy::KindDesc), 2);
+    EXPECT_EQ(workspace::sortColumn(workspace::SortBy::ModifiedAsc), 3);
+    EXPECT_FALSE(workspace::sortDescending(workspace::SortBy::ModifiedAsc));
+    EXPECT_TRUE(workspace::sortDescending(workspace::SortBy::ModifiedDesc));
+}

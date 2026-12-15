@@ -19,6 +19,17 @@ bool parseGridView(std::string_view name);
 // nothing is saved or there is no room yet: keep the default split.
 int clampPreviewWidth(int saved, int available);
 
+// Settings > Files & folders > "Sort by", in the panel's order: each logical
+// column ascending, then descending.
+enum class SortBy { NameAsc, NameDesc, SizeAsc, SizeDesc, KindAsc, KindDesc, ModifiedAsc, ModifiedDesc };
+
+int sortColumn(SortBy sort);       // the file list's logical column
+bool sortDescending(SortBy sort);
+// Saved by name ("name-asc" … "modified-desc"), so reordering the list keeps
+// the choice. NameAsc when nothing, or an unknown name, is saved.
+const char* sortByName(SortBy sort);
+SortBy parseSortBy(std::string_view name);
+
 // Settings > Files & folders > "Visible columns", by the file list's logical
 // column: 0 Name, 1 Size, 2 Kind, 3 Modified.
 using Columns = std::array<bool, 4>;
