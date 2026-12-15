@@ -146,3 +146,8 @@ gtest_discover_tests(test_file_operation_queue PROPERTIES TIMEOUT 120 LABELS ui)
 add_executable(test_file_operation_queue_logic test_file_operation_queue_logic.cpp)
 target_link_libraries(test_file_operation_queue_logic PRIVATE fm_controllers GTest::gtest_main Qt6::Test)
 gtest_discover_tests(test_file_operation_queue_logic PROPERTIES TIMEOUT 120)
+
+# Saved Light/Dark and density choice (QCoreApplication, temporary settings)
+add_executable(test_theme_settings test_theme_settings.cpp)
+target_link_libraries(test_theme_settings PRIVATE fm_controllers GTest::gtest_main)
+gtest_discover_tests(test_theme_settings)

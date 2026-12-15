@@ -39,7 +39,6 @@ set(_baseline
     "file_manager/gui/properties_dialog.cpp|filesystem"
     "file_manager/gui/theme.cpp|QDir"
     "file_manager/gui/theme.cpp|QFile"
-    "file_manager/gui/theme.cpp|QSettings"
 )
 
 set(_globs)

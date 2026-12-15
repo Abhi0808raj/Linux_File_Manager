@@ -1,5 +1,7 @@
 #include "gui/theme.hpp"
 
+#include "controllers/theme_settings.hpp"
+
 #include <QApplication>
 #include <QBuffer>
 #include <QDebug>
@@ -12,20 +14,12 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QRegularExpression>
-#include <QSettings>
 #include <QStyleFactory>
 #include <QStyleHints>
 
 #include <cstdlib>
 
 namespace {
-
-const auto kModeKey    = QStringLiteral("appearance/mode");
-const auto kDensityKey = QStringLiteral("appearance/density");
-
-QString modeName(Theme::Mode m) {
-    return m == Theme::Mode::Dark ? QStringLiteral("dark") : QStringLiteral("light");
-}
 
 QString densityName(Theme::Density d) {
     return d == Theme::Density::Compact ? QStringLiteral("compact")
@@ -244,31 +238,18 @@ void Theme::setDensity(Density density)
 
 void Theme::restoreSettings()
 {
-    QSettings settings;
-
-    const QString mode = settings.value(kModeKey).toString();
-    if (mode == modeName(Mode::Dark)) {
-        mode_ = Mode::Dark;
-    } else if (mode == modeName(Mode::Light)) {
-        mode_ = Mode::Light;
-    } else {
-        mode_ = Mode::Light;
+    bool systemDark = false;
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
-        if (QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark)
-            mode_ = Mode::Dark;
+    systemDark = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
 #endif
-    }
-
-    density_ = settings.value(kDensityKey).toString() == densityName(Density::Compact)
-                   ? Density::Compact
-                   : Density::Comfortable;
+    const ThemeChoice choice = loadThemeChoice(systemDark);
+    mode_    = choice.dark ? Mode::Dark : Mode::Light;
+    density_ = choice.compact ? Density::Compact : Density::Comfortable;
 }
 
 void Theme::saveSettings() const
 {
-    QSettings settings;
-    settings.setValue(kModeKey, modeName(mode_));
-    settings.setValue(kDensityKey, densityName(density_));
+    saveThemeChoice({mode_ == Mode::Dark, density_ == Density::Compact});
 }
 
 // ---------------------------------------------------------------------------
