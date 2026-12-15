@@ -226,6 +226,12 @@ add_test(NAME NoGuiInControllers
                 -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckNoGuiInControllers.cmake
 )
 
+# Layering guard: gui/ never includes disk, settings or system headers.
+add_test(NAME NoSystemInGui
+        COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckNoSystemInGui.cmake
+)
+
 #Only for testing
 # --- Modular Testing ---
 option(TEST_PLUGIN_MANAGER_ONLY "Plugin Manager test only" OFF)
