@@ -33,7 +33,6 @@ set(_baseline
     "file_manager/gui/main_window.cpp|QStandardPaths"
     "file_manager/gui/main_window.cpp|QStorageInfo"
     "file_manager/gui/operation_text.cpp|QDir"
-    "file_manager/gui/properties_dialog.cpp|filesystem"
     "file_manager/gui/theme.cpp|QDir"
     "file_manager/gui/theme.cpp|QFile"
 )
