@@ -146,3 +146,13 @@ gtest_discover_tests(test_file_operation_queue PROPERTIES TIMEOUT 120 LABELS ui)
 add_executable(test_file_operation_queue_logic test_file_operation_queue_logic.cpp)
 target_link_libraries(test_file_operation_queue_logic PRIVATE fm_controllers GTest::gtest_main Qt6::Test)
 gtest_discover_tests(test_file_operation_queue_logic PROPERTIES TIMEOUT 120)
+
+# volume_rules: which mounted drives the sidebar lists (Qt-free)
+add_executable(test_volume_rules test_volume_rules.cpp)
+target_link_libraries(test_volume_rules PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_volume_rules)
+
+# sidebar_places: system lookups behind the sidebar (QtCore only, no window)
+add_executable(test_sidebar_places test_sidebar_places.cpp)
+target_link_libraries(test_sidebar_places PRIVATE fm_controllers GTest::gtest_main)
+gtest_discover_tests(test_sidebar_places)
