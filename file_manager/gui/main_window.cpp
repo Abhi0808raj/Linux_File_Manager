@@ -17,7 +17,6 @@
 #include <QSignalBlocker>
 #include <QStackedWidget>
 #include <QStandardPaths>
-#include <QStorageInfo>
 #include <QString>
 #include <QToolButton>
 #include <QUrl>
@@ -599,9 +598,8 @@ void MainWindow::updateStatusLine()
 {
     statusItems_->setText(FileFormat::itemSummary(fileView_->itemCount(),
                                                   selectedCount_, selectedBytes_));
-    const QStorageInfo volume(fileView_->currentPath());
-    statusSpace_->setText(volume.isValid() ? FileFormat::available(volume.bytesAvailable())
-                                           : QString());
+    const std::optional<qint64> free = WorkspaceSystem::freeSpace(fileView_->currentPath());
+    statusSpace_->setText(free ? FileFormat::available(*free) : QString());
 }
 
 void MainWindow::setupAppearanceMenu() {

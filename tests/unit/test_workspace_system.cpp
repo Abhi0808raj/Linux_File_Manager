@@ -7,6 +7,7 @@
 #include <QCoreApplication>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QDir>
 
 #include "controllers/workspace_system.hpp"
 
@@ -56,6 +57,18 @@ TEST_F(WorkspaceSystemTest, HiddenFilesUseTheExistingKey)
     // Users who already chose keep their choice.
     QSettings().setValue(QStringLiteral("view/showHiddenFiles"), false);
     EXPECT_FALSE(WorkspaceSystem::showHiddenFiles());
+}
+
+TEST_F(WorkspaceSystemTest, FreeSpaceOfAnExistingFolder)
+{
+    const std::optional<qint64> free = WorkspaceSystem::freeSpace(QDir::tempPath());
+    ASSERT_TRUE(free.has_value());
+    EXPECT_GE(*free, 0);
+}
+
+TEST_F(WorkspaceSystemTest, FreeSpaceUnknownForEmptyPath)
+{
+    EXPECT_FALSE(WorkspaceSystem::freeSpace(QString()).has_value());
 }
 
 } // namespace
