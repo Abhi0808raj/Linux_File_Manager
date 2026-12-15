@@ -368,6 +368,9 @@ void FileView::onCopy()      { actions_->onCopy(); }
 void FileView::onPaste()     { actions_->onPaste(); }
 void FileView::onDelete()    { actions_->onDelete(); }
 void FileView::onNewFolder() { actions_->onNewFolder(); }
+void FileView::onOpen()      { actions_->onOpen(); }
+void FileView::onOpenWith()  { actions_->onOpenWith(); }
+void FileView::onProperties() { actions_->onProperties(); }
 
 void FileView::setCutPaths(const QStringList& paths)
 {

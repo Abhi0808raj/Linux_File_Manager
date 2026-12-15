@@ -173,6 +173,10 @@ void MainWindow::setupWorkspace()
     previewPane_->hide();
     splitter->addWidget(fileView_);
     splitter->addWidget(previewPane_);
+    // The pane shows the selection, so its buttons act on it like the context menu.
+    connect(previewPane_, &PreviewPane::openRequested, fileView_, &FileView::onOpen);
+    connect(previewPane_, &PreviewPane::openWithRequested, fileView_, &FileView::onOpenWith);
+    connect(previewPane_, &PreviewPane::propertiesRequested, fileView_, &FileView::onProperties);
     splitter->setStretchFactor(0, 3);
     splitter->setStretchFactor(1, 1);
     content->addWidget(splitter, 1);

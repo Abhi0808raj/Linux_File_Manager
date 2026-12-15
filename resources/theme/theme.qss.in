@@ -540,6 +540,15 @@ QFrame[role="card"] {
     border-radius: {{radius.large}};
 }
 
+/* Preview pane: the start of a text file, as Body text inside the card */
+QPlainTextEdit#previewText {
+    background-color: transparent;
+    color: {{color.on-surface-variant}};
+    font-size: {{type.Body.size}};
+    font-weight: {{type.Body.weight}};
+    border: none;
+}
+
 /* Plugin status badge. Height is Caption line + 2 x 8 px padding, so half
    of it (space.16) makes the pill; radius.pill is capped at half the
    control height, which is too round here. */

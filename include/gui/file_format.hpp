@@ -28,6 +28,12 @@ QString kind(const QFileInfo& info);
 QString itemSummary(int items, int selected, qint64 selectedBytes,
                     const QLocale& locale = QLocale());
 
+/// Several selected items, for the preview pane: "3 files · 4.2 MB",
+/// "2 files · 1 folder · 24 KB", "2 folders". bytes counts files only and
+/// is left out when it is 0.
+QString selectionSummary(int files, int folders, qint64 bytes,
+                         const QLocale& locale = QLocale());
+
 /// "42 GB free of 256 GB"
 QString freeOf(qint64 available, qint64 total, const QLocale& locale = QLocale());
 

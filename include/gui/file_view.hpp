@@ -99,6 +99,9 @@ public slots:
     void onPaste();
     void onDelete();
     void onNewFolder();
+    void onOpen();
+    void onOpenWith();
+    void onProperties();
 
 signals:
     void pathChanged(const QString& newPath);

@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QMimeDatabase>
+#include <QStringList>
 
 #include "controllers/home_folder.hpp"
 #include "controllers/path_conversion.hpp"
@@ -77,6 +78,17 @@ QString itemSummary(int items, int selected, qint64 selectedBytes, const QLocale
         if (selectedBytes > 0) text += dot + size(selectedBytes, locale);
     }
     return text;
+}
+
+QString selectionSummary(int files, int folders, qint64 bytes, const QLocale& locale)
+{
+    QStringList parts;
+    if (files > 0)
+        parts << (files == 1 ? tr("1 file") : tr("%1 files").arg(locale.toString(files)));
+    if (folders > 0)
+        parts << (folders == 1 ? tr("1 folder") : tr("%1 folders").arg(locale.toString(folders)));
+    if (bytes > 0) parts << size(bytes, locale);
+    return parts.join(QStringLiteral(" · "));
 }
 
 QString freeOf(qint64 available, qint64 total, const QLocale& locale)

@@ -69,6 +69,13 @@ TEST(FileFormatSummary, MatchesDesign) {
     EXPECT_EQ(FileFormat::itemSummary(6, 2, 0, kC), "6 items" + kDot + "2 selected");
 }
 
+TEST(FileFormatSelection, MatchesPreviewDesign) {
+    EXPECT_EQ(FileFormat::selectionSummary(3, 0, 4200000, kC), "3 files" + kDot + "4.2 MB");
+    EXPECT_EQ(FileFormat::selectionSummary(1, 1, 24000, kC), "1 file" + kDot + "1 folder" + kDot + "24 KB");
+    // Only folders: no size part.
+    EXPECT_EQ(FileFormat::selectionSummary(0, 2, 0, kC), "2 folders");
+}
+
 TEST(FileFormatSpace, FreeOfAndAvailable) {
     EXPECT_EQ(FileFormat::freeOf(42LL * 1000 * 1000 * 1000, 256LL * 1000 * 1000 * 1000, kC),
               "42 GB free of 256 GB");
