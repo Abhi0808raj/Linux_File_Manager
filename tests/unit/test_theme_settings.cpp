@@ -1,6 +1,6 @@
 // tests/unit/test_theme_settings.cpp
 //
-// The saved Light/Dark and density choice. QCoreApplication only, settings in
+// The saved Light/Dark/System and density choice. QCoreApplication only, settings in
 // a temporary folder, never the developer's real preferences.
 
 #include <gtest/gtest.h>
@@ -40,33 +40,53 @@ protected:
     static inline QTemporaryDir* settingsDir_ = nullptr;
 };
 
-TEST_F(ThemeSettingsTest, NothingSavedFollowsTheSystemAndIsComfortable)
+TEST(ModeChoiceName, EachValueRoundTrips)
 {
-    EXPECT_FALSE(loadThemeChoice(false).dark);
-    EXPECT_TRUE(loadThemeChoice(true).dark);
-    EXPECT_FALSE(loadThemeChoice(true).compact);
+    for (ModeChoice c : {ModeChoice::Light, ModeChoice::Dark, ModeChoice::System})
+        EXPECT_EQ(parseModeChoice(modeChoiceName(c)), c);
+    EXPECT_EQ(modeChoiceName(ModeChoice::Light), "light");
+    EXPECT_EQ(modeChoiceName(ModeChoice::Dark), "dark");
+    EXPECT_EQ(modeChoiceName(ModeChoice::System), "system");
 }
 
-TEST_F(ThemeSettingsTest, SavedModeWinsOverTheSystem)
+TEST(ModeChoiceName, MissingOrUnknownIsSystem)
 {
-    saveThemeChoice({false, false});
-    EXPECT_FALSE(loadThemeChoice(true).dark);
-    saveThemeChoice({true, false});
-    EXPECT_TRUE(loadThemeChoice(false).dark);
+    EXPECT_EQ(parseModeChoice(QString()), ModeChoice::System);
+    EXPECT_EQ(parseModeChoice("purple"), ModeChoice::System);
+    EXPECT_EQ(parseModeChoice("Dark"), ModeChoice::System);
 }
 
-TEST_F(ThemeSettingsTest, RoundTripsDensity)
+TEST(ModeChoiceName, OnlySystemFollowsTheSystem)
 {
-    saveThemeChoice({false, true});
-    EXPECT_TRUE(loadThemeChoice(false).compact);
-    saveThemeChoice({false, false});
-    EXPECT_FALSE(loadThemeChoice(false).compact);
+    EXPECT_FALSE(showsDark(ModeChoice::Light, true));
+    EXPECT_TRUE(showsDark(ModeChoice::Dark, false));
+    EXPECT_TRUE(showsDark(ModeChoice::System, true));
+    EXPECT_FALSE(showsDark(ModeChoice::System, false));
+}
+
+TEST_F(ThemeSettingsTest, NothingSavedIsSystemAndComfortable)
+{
+    const ThemeChoice c = loadThemeChoice();
+    EXPECT_EQ(c.mode, ModeChoice::System);
+    EXPECT_FALSE(c.compact);
+}
+
+TEST_F(ThemeSettingsTest, RoundTripsEveryModeAndDensity)
+{
+    for (ModeChoice mode : {ModeChoice::Light, ModeChoice::Dark, ModeChoice::System}) {
+        for (bool compact : {false, true}) {
+            saveThemeChoice({mode, compact});
+            const ThemeChoice c = loadThemeChoice();
+            EXPECT_EQ(c.mode, mode);
+            EXPECT_EQ(c.compact, compact);
+        }
+    }
 }
 
 // Users who saved a choice before this code moved must keep it.
 TEST_F(ThemeSettingsTest, UsesTheExistingKeysAndValues)
 {
-    saveThemeChoice({true, true});
+    saveThemeChoice({ModeChoice::Dark, true});
     QSettings s;
     EXPECT_EQ(s.value("appearance/mode").toString(), "dark");
     EXPECT_EQ(s.value("appearance/density").toString(), "compact");
@@ -74,8 +94,8 @@ TEST_F(ThemeSettingsTest, UsesTheExistingKeysAndValues)
     s.setValue("appearance/mode", "light");
     s.setValue("appearance/density", "comfortable");
     s.sync();
-    const ThemeChoice c = loadThemeChoice(true);
-    EXPECT_FALSE(c.dark);
+    const ThemeChoice c = loadThemeChoice();
+    EXPECT_EQ(c.mode, ModeChoice::Light);
     EXPECT_FALSE(c.compact);
 }
 
@@ -85,8 +105,20 @@ TEST_F(ThemeSettingsTest, UnknownValuesFallBackToSystemAndComfortable)
     s.setValue("appearance/mode", "purple");
     s.setValue("appearance/density", "tiny");
     s.sync();
-    EXPECT_TRUE(loadThemeChoice(true).dark);
-    EXPECT_FALSE(loadThemeChoice(true).compact);
+    EXPECT_EQ(loadThemeChoice().mode, ModeChoice::System);
+    EXPECT_FALSE(loadThemeChoice().compact);
+}
+
+TEST_F(ThemeSettingsTest, ResetRemovesBothKeysOnly)
+{
+    QSettings s;
+    s.setValue("appearance/other", "kept");
+    saveThemeChoice({ModeChoice::Dark, true});
+    resetThemeChoice();
+    EXPECT_FALSE(s.contains("appearance/mode"));
+    EXPECT_FALSE(s.contains("appearance/density"));
+    EXPECT_EQ(s.value("appearance/other").toString(), "kept");
+    EXPECT_EQ(loadThemeChoice().mode, ModeChoice::System);
 }
 
 } // namespace

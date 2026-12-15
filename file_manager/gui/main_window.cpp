@@ -625,12 +625,13 @@ void MainWindow::setupAppearanceMenu() {
     auto* modeGroup = new QActionGroup(this);
     QAction* light = modeGroup->addAction(tr("&Light"));
     QAction* dark  = modeGroup->addAction(tr("&Dark"));
+    QAction* system = modeGroup->addAction(tr("&System"));
 
     auto* densityGroup = new QActionGroup(this);
     QAction* comfortable = densityGroup->addAction(tr("&Comfortable"));
     QAction* compact     = densityGroup->addAction(tr("C&ompact"));
 
-    for (QAction* a : {light, dark, comfortable, compact})
+    for (QAction* a : {light, dark, system, comfortable, compact})
         a->setCheckable(true);
 
     themeMenu_ = ui->menuView->addMenu(tr("&Theme"));
@@ -639,15 +640,18 @@ void MainWindow::setupAppearanceMenu() {
     densityMenu_->addActions(densityGroup->actions());
 
     auto syncChecks = [=, &theme] {
-        light->setChecked(theme.mode() == Theme::Mode::Light);
-        dark->setChecked(theme.mode() == Theme::Mode::Dark);
+        light->setChecked(theme.modeChoice() == ModeChoice::Light);
+        dark->setChecked(theme.modeChoice() == ModeChoice::Dark);
+        system->setChecked(theme.modeChoice() == ModeChoice::System);
         comfortable->setChecked(theme.density() == Theme::Density::Comfortable);
         compact->setChecked(theme.density() == Theme::Density::Compact);
     };
     syncChecks();
 
-    connect(light, &QAction::triggered, this, [&theme] { theme.setMode(Theme::Mode::Light); });
-    connect(dark,  &QAction::triggered, this, [&theme] { theme.setMode(Theme::Mode::Dark); });
+    connect(light, &QAction::triggered, this, [&theme] { theme.setModeChoice(ModeChoice::Light); });
+    connect(dark,  &QAction::triggered, this, [&theme] { theme.setModeChoice(ModeChoice::Dark); });
+    connect(system, &QAction::triggered, this,
+            [&theme] { theme.setModeChoice(ModeChoice::System); });
     connect(comfortable, &QAction::triggered, this,
             [&theme] { theme.setDensity(Theme::Density::Comfortable); });
     connect(compact, &QAction::triggered, this,
