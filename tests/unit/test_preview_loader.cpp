@@ -7,8 +7,11 @@
 #include <QCoreApplication>
 #include <QFile>
 #include <QImage>
+#include <QSemaphore>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+
+#include <memory>
 
 #include "controllers/preview_loader.hpp"
 
@@ -46,6 +49,33 @@ protected:
 
     QTemporaryDir dir_;
 };
+
+// Reads whose path starts with "stuck" block until released, like a dead network share.
+class StuckReads {
+public:
+    // Frees the shared pool's threads for later tests; they hold the gate, so it outlives this.
+    ~StuckReads() { gate_->release(1000); }
+
+    PreviewLoader::ReadFn fn() const
+    {
+        return [gate = gate_](const QString& path) {
+            if (path.startsWith(QLatin1String("stuck")))
+                gate->acquire();
+            PreviewContent content;
+            content.path = path;
+            return content;
+        };
+    }
+    void releaseOne() { gate_->release(); }
+
+private:
+    std::shared_ptr<QSemaphore> gate_ = std::make_shared<QSemaphore>();
+};
+
+QString answeredPath(const QSignalSpy& spy, int i)
+{
+    return spy.at(i).first().value<PreviewContent>().path;
+}
 
 } // namespace
 
@@ -102,5 +132,49 @@ TEST_F(PreviewLoaderTest, CancelDropsTheAnswer)
     QSignalSpy spy(&loader, &PreviewLoader::loaded);
     loader.load(write(QStringLiteral("a.txt"), "a"));
     loader.cancel();
+    EXPECT_FALSE(spy.wait(300));
+}
+
+TEST_F(PreviewLoaderTest, NewerRequestAnswersWhileAnOlderReadIsStuck)
+{
+    StuckReads stuck;
+    PreviewLoader loader(nullptr, stuck.fn());
+    QSignalSpy spy(&loader, &PreviewLoader::loaded);
+    loader.load(QStringLiteral("stuck"));
+    loader.load(QStringLiteral("fine"));
+    ASSERT_TRUE(spy.wait(5000));
+    EXPECT_EQ(answeredPath(spy, 0), QStringLiteral("fine"));
+    stuck.releaseOne();
+    EXPECT_FALSE(spy.wait(300));  // the stuck read is stale once it ends
+    EXPECT_EQ(spy.size(), 1);
+}
+
+TEST_F(PreviewLoaderTest, WhenEverySlotIsStuckTheNewestWaitsForOne)
+{
+    StuckReads stuck;
+    PreviewLoader loader(nullptr, stuck.fn());
+    QSignalSpy spy(&loader, &PreviewLoader::loaded);
+    for (int i = 0; i < PreviewLoader::kMaxReads; ++i)
+        loader.load(QStringLiteral("stuck%1").arg(i));
+    loader.load(QStringLiteral("older"));
+    loader.load(QStringLiteral("newest"));
+    EXPECT_FALSE(spy.wait(300));  // no free slot yet
+    stuck.releaseOne();
+    ASSERT_TRUE(spy.wait(5000));
+    EXPECT_FALSE(spy.wait(300));
+    ASSERT_EQ(spy.size(), 1);
+    EXPECT_EQ(answeredPath(spy, 0), QStringLiteral("newest"));
+}
+
+TEST_F(PreviewLoaderTest, CancelWhileStuckDropsTheWaitingRequest)
+{
+    StuckReads stuck;
+    PreviewLoader loader(nullptr, stuck.fn());
+    QSignalSpy spy(&loader, &PreviewLoader::loaded);
+    for (int i = 0; i < PreviewLoader::kMaxReads; ++i)
+        loader.load(QStringLiteral("stuck%1").arg(i));
+    loader.load(QStringLiteral("waiting"));
+    loader.cancel();
+    stuck.releaseOne();
     EXPECT_FALSE(spy.wait(300));
 }

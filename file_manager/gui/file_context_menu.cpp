@@ -125,9 +125,9 @@ void FileContextMenu::buildBackgroundMenu(QWidget* parent)
     actShowHidden_->setShortcutVisibleInContextMenu(true);
     connect(actShowHidden_, &QAction::triggered, this, &FileContextMenu::showHiddenToggled);
 
-    QAction* preview = backgroundMenu_->addAction(tr("Preview Pane"));
-    connect(preview, &QAction::triggered, this,
-            [this] { emit comingSoonRequested(tr("Preview pane")); });
+    // Checkable; the owner shows or hides the pane and keeps the check current.
+    actPreviewPane_ = backgroundMenu_->addAction(tr("Preview Pane"));
+    actPreviewPane_->setCheckable(true);
     QAction* terminal = backgroundMenu_->addAction(tr("Open Terminal Here"));
     connect(terminal, &QAction::triggered, this,
             [this] { emit comingSoonRequested(tr("Terminal integration")); });

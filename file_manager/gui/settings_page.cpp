@@ -244,13 +244,18 @@ void SettingsPage::resetCategory(Category category)
     const Entry& entry = entries_[static_cast<int>(category)];
     if (!entry.reset) return;
     entry.reset();
+    reloadCategory(category);
+    // Keyboard focus was on the deleted panel's reset button; keep it there.
+    if (auto* button = panel(category)->findChild<QPushButton*>(QStringLiteral("resetCategoryButton")))
+        button->setFocus(Qt::OtherFocusReason);
+}
+
+void SettingsPage::reloadCategory(Category category)
+{
     // Rebuilt rather than updated control by control, so every category
-    // resets the same way. setWidget deletes the old panel.
+    // reloads the same way. setWidget deletes the old panel.
     auto* scroll = qobject_cast<QScrollArea*>(panels_->widget(static_cast<int>(category)));
-    QWidget* content = makeContent(entry.make);
+    QWidget* content = makeContent(entries_[static_cast<int>(category)].make);
     scroll->setWidget(content);
     content->show();
-    // Keyboard focus was on the deleted panel's reset button; keep it there.
-    if (auto* button = content->findChild<QPushButton*>(QStringLiteral("resetCategoryButton")))
-        button->setFocus(Qt::OtherFocusReason);
 }

@@ -1,9 +1,10 @@
 #pragma once
 
-#include <QFutureWatcher>
 #include <QImage>
 #include <QObject>
 #include <QString>
+
+#include <functional>
 
 #include "core/preview_rules.hpp"
 
@@ -16,14 +17,21 @@ struct PreviewContent {
     QString text;  // Kind::Text, the first preview::kTextBytes
 };
 
-// Reads and decodes previews on a worker thread, so a slow disk or network
-// share never freezes the window. Only the newest request is answered: one
-// read runs at a time, and requests made meanwhile replace each other.
+// Reads and decodes previews on worker threads, so a slow disk or network
+// share never freezes the window. Only the newest request is answered. Each
+// request starts at once, beside older reads, so one read stuck on a dead
+// share does not hold back the next selection.
 class PreviewLoader : public QObject {
     Q_OBJECT
 
 public:
-    explicit PreviewLoader(QObject* parent = nullptr);
+    using ReadFn = std::function<PreviewContent(const QString& path)>;
+
+    // Reads in flight per loader, stuck or not; also the shared pool's thread cap.
+    static constexpr int kMaxReads = 4;
+
+    // read replaces the real file read; tests use it to simulate a stuck read.
+    explicit PreviewLoader(QObject* parent = nullptr, ReadFn read = {});
 
     // Starts loading path; an older request that has not answered never will.
     void load(const QString& path);
@@ -36,8 +44,8 @@ signals:
 private:
     void startNext();
 
-    QFutureWatcher<PreviewContent> watcher_;
-    QString next_;               // waiting for the running read to end
-    bool running_ = false;
-    bool runningWanted_ = false; // false once a newer request or cancel() came in
+    ReadFn read_;
+    QString next_;          // waiting for a free slot: all kMaxReads reads are running
+    int running_ = 0;
+    quint64 generation_ = 0; // bumped by every load() and cancel(); older answers are dropped
 };

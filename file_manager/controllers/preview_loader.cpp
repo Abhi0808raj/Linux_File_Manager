@@ -2,16 +2,32 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QFutureWatcher>
 #include <QImageReader>
 #include <QMimeDatabase>
+#include <QThreadPool>
 #include <QtConcurrent/QtConcurrentRun>
 
 #include <utility>
 
 namespace {
 
+// Never deleted, on purpose: ~QThreadPool waits for every read, so a read stuck
+// on a dead share would hang quit. Trade-off: reads still running at exit are
+// cut off by the OS (they only read, so nothing is lost), and the pool's few
+// idle threads are not joined. Not the global pool, which QCoreApplication waits for.
+QThreadPool* pool()
+{
+    static QThreadPool* const instance = [] {
+        auto* p = new QThreadPool;
+        p->setMaxThreadCount(PreviewLoader::kMaxReads);
+        return p;
+    }();
+    return instance;
+}
+
 // Runs on a worker thread.
-PreviewContent read(const QString& path)
+PreviewContent readFile(const QString& path)
 {
     PreviewContent content;
     content.path = path;
@@ -56,35 +72,38 @@ PreviewContent read(const QString& path)
 
 } // namespace
 
-PreviewLoader::PreviewLoader(QObject* parent) : QObject(parent)
+PreviewLoader::PreviewLoader(QObject* parent, ReadFn read)
+    : QObject(parent), read_(read ? std::move(read) : ReadFn(readFile))
 {
-    connect(&watcher_, &QFutureWatcher<PreviewContent>::finished, this, [this] {
-        running_ = false;
-        if (runningWanted_)
-            emit loaded(watcher_.result());
-        startNext();
-    });
 }
 
 void PreviewLoader::load(const QString& path)
 {
     next_ = path;
-    runningWanted_ = false;
-    if (!running_)
-        startNext();
+    ++generation_;
+    startNext();
 }
 
 void PreviewLoader::cancel()
 {
     next_.clear();
-    runningWanted_ = false;
+    ++generation_;
 }
 
 void PreviewLoader::startNext()
 {
-    if (next_.isEmpty())
+    // Stuck reads keep their slot, so at most kMaxReads pile up; past that the newest request waits for a free slot.
+    if (next_.isEmpty() || running_ >= kMaxReads)
         return;
-    running_ = true;
-    runningWanted_ = true;
-    watcher_.setFuture(QtConcurrent::run(read, std::exchange(next_, QString())));
+    ++running_;
+    auto* watcher = new QFutureWatcher<PreviewContent>(this);
+    connect(watcher, &QFutureWatcher<PreviewContent>::finished, this,
+            [this, watcher, generation = generation_] {
+                --running_;
+                if (generation == generation_)
+                    emit loaded(watcher->result());
+                watcher->deleteLater();
+                startNext();
+            });
+    watcher->setFuture(QtConcurrent::run(pool(), read_, std::exchange(next_, QString())));
 }

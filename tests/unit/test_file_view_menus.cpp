@@ -112,12 +112,26 @@ TEST_F(FileViewMenusTest, UnbuiltFeaturesAskForTheComingSoonScreen) {
     FileView view;
     QSignalSpy spy(&view, &FileView::comingSoonRequested);
 
-    find(view.backgroundMenu(), "Preview Pane")->trigger();
     find(view.backgroundMenu(), "Open Terminal Here")->trigger();
 
-    ASSERT_EQ(spy.count(), 2);
-    EXPECT_EQ(spy.at(0).at(0).toString(), "Preview pane");
-    EXPECT_EQ(spy.at(1).at(0).toString(), "Terminal integration");
+    ASSERT_EQ(spy.count(), 1);
+    EXPECT_EQ(spy.at(0).at(0).toString(), "Terminal integration");
+}
+
+TEST_F(FileViewMenusTest, PreviewPaneIsACheckableToggle) {
+    FileView view;
+    QSignalSpy comingSoon(&view, &FileView::comingSoonRequested);
+    QAction* preview = find(view.backgroundMenu(), "Preview Pane");
+    ASSERT_EQ(preview, view.previewPaneAction());
+    QSignalSpy triggered(preview, &QAction::triggered);
+
+    EXPECT_TRUE(preview->isCheckable());
+    EXPECT_FALSE(preview->isChecked());
+    preview->trigger();
+
+    ASSERT_EQ(triggered.count(), 1);
+    EXPECT_TRUE(triggered.at(0).at(0).toBool());
+    EXPECT_EQ(comingSoon.count(), 0);
 }
 
 TEST_F(FileViewMenusTest, ViewModeMenuSwitchesBetweenListAndGrid) {

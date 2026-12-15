@@ -31,6 +31,9 @@ public:
     // The checkable "Show Hidden Files" action. The owner adds it to a
     // widget so its shortcut works and keeps its checked state current.
     QAction* showHiddenAction() const { return actShowHidden_; }
+    // The checkable "Preview Pane" action. The owner acts on triggered(bool)
+    // and keeps its checked state current.
+    QAction* previewPaneAction() const { return actPreviewPane_; }
 
     // Enables the file actions allowed for the current selection.
     void applyActionState(const ContextMenuActionState& state);
@@ -57,7 +60,7 @@ signals:
     // View Mode > List and View Mode > Grid.
     void listViewRequested();
     void gridViewRequested();
-    // A menu item for a designed but unbuilt feature, e.g. "Preview pane".
+    // A menu item for a designed but unbuilt feature, e.g. "Terminal integration".
     void comingSoonRequested(const QString& feature);
     void showHiddenToggled(bool show);
     void folderPropertiesRequested();
@@ -74,6 +77,7 @@ private:
     QAction*      actSortDescending_ = nullptr;
     QAction*      actSortAscending_  = nullptr;
     QAction*      actShowHidden_     = nullptr;
+    QAction*      actPreviewPane_    = nullptr;
     QAction*      actListView_       = nullptr;
     QAction*      actGridView_       = nullptr;
     QAction*      actFolderProperties_ = nullptr;
