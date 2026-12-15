@@ -273,6 +273,7 @@ void MainWindow::showFiles()
     setPreviewVisible(WorkspaceSystem::showPreviewPane());
     fileView_->setShowHiddenFiles(WorkspaceSystem::showHiddenFiles());
     fileView_->setVisibleColumns(WorkspaceSystem::visibleColumns());
+    fileView_->setViewMode(WorkspaceSystem::gridView() ? ViewMode::Grid : ViewMode::Table);
     fileView_->setFocus(Qt::OtherFocusReason);
 }
 
@@ -477,7 +478,10 @@ void MainWindow::setupConnections() {
     });
     connect(fv, &FileView::viewModeChanged, this, [this](ViewMode mode) {
         viewToggle_->setView(mode == ViewMode::Grid ? ViewToggle::View::Grid : ViewToggle::View::List);
+        if (WorkspaceSystem::gridView() == (mode == ViewMode::Grid))
+            return;  // applying the saved view, not a new choice
         WorkspaceSystem::setGridView(mode == ViewMode::Grid);
+        settingsPage_->reloadCategory(SettingsPage::Category::FilesAndFolders);
     });
 
     // Preview Pane in the file list's menu: the same saved value as Settings > Appearance.
