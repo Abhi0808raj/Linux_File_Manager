@@ -60,6 +60,15 @@ TEST_F(WorkspaceSystemTest, HiddenFilesUseTheExistingKey)
     EXPECT_FALSE(WorkspaceSystem::showHiddenFiles());
 }
 
+TEST_F(WorkspaceSystemTest, ResetFilesAndFoldersRestoresDefaults)
+{
+    WorkspaceSystem::setShowHiddenFiles(false);
+    WorkspaceSystem::resetFilesAndFolders();
+    EXPECT_TRUE(WorkspaceSystem::showHiddenFiles());
+    // Removed, not written: a later default change reaches users who never chose.
+    EXPECT_FALSE(QSettings().contains(QStringLiteral("view/showHiddenFiles")));
+}
+
 TEST_F(WorkspaceSystemTest, StartupIsHomeUntilChosen)
 {
     EXPECT_EQ(WorkspaceSystem::startupLocation(), WorkspaceSystem::StartupLocation::Home);

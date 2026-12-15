@@ -14,6 +14,10 @@ namespace WorkspaceSystem {
 bool showHiddenFiles();
 void setShowHiddenFiles(bool show);
 
+// "Reset this category…" for Files & folders: its preferences go back to
+// their defaults.
+void resetFilesAndFolders();
+
 // Settings > General > "Startup location", in the order the panel lists it.
 enum class StartupLocation { Home, Desktop, Documents, LastVisited };
 

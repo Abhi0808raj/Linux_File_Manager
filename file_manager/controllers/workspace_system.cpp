@@ -48,6 +48,13 @@ void setShowHiddenFiles(bool show)
     QSettings().setValue(kShowHiddenKey, show);
 }
 
+void resetFilesAndFolders()
+{
+    QSettings settings;
+    for (const char* key : {kShowHiddenKey})
+        settings.remove(QLatin1String(key));
+}
+
 StartupLocation startupLocation()
 {
     const QString saved = QSettings().value(kStartupKey).toString();

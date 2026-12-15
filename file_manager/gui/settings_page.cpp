@@ -158,7 +158,7 @@ SettingsPage::SettingsPage(QWidget* parent)
              WorkspaceSystem::resetPreviewPane();
              WorkspaceSystem::resetStatusBar();
          }},
-        {&SettingsPanels::filesAndFolders,          nullptr},
+        {&SettingsPanels::filesAndFolders,          &WorkspaceSystem::resetFilesAndFolders},
         {&SettingsPanels::previews,                 nullptr},
         {&SettingsPanels::fileOperations,           nullptr},
         {&SettingsPanels::plugins,                  nullptr},
