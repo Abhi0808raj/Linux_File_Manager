@@ -10,8 +10,10 @@ FileHeaderView::FileHeaderView(QWidget* parent)
 {
     setObjectName(QStringLiteral("fileHeader"));
     setSectionsClickable(true);
-    // Settings promises drag-to-reorder; Name stays first (first section is not movable).
+    // Settings promises drag-to-reorder. Name stays first: unlike a tree's, a
+    // table's first column is movable unless told otherwise.
     setSectionsMovable(true);
+    setFirstSectionMovable(false);
     setHighlightSections(false);
     setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 }
