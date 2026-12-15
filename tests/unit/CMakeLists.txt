@@ -166,3 +166,8 @@ gtest_discover_tests(test_volume_rules)
 add_executable(test_sidebar_places test_sidebar_places.cpp)
 target_link_libraries(test_sidebar_places PRIVATE fm_controllers GTest::gtest_main)
 gtest_discover_tests(test_sidebar_places)
+
+# Location field and breadcrumb path rules: "~", cleaning, crumbs (Qt-free)
+add_executable(test_path_input test_path_input.cpp)
+target_link_libraries(test_path_input PRIVATE fm_core GTest::gtest_main)
+gtest_discover_tests(test_path_input)
